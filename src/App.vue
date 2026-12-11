@@ -388,7 +388,6 @@ cat << 'EOF' > src/App.vue
         />
       </div>
     </div>
-    </div>
   </div>
 </template>
 
