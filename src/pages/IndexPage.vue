@@ -4016,146 +4016,223 @@ onBeforeUnmount(() => {
 /* ===== OPTIMIZACIÓN PARA CELULAR EN HORIZONTAL (PANTALLA BAJA <= 540px) ===== */
 @media (max-height: 540px) {
   /* 1. Pantalla de selección de Show (Inicio) */
-  .home-header,
-  .top-nav-row {
-    padding: 4px 12px !important;
-    min-height: auto !important;
-  }
   .show-selector-card {
-    padding: 10px 14px !important;
-    margin: 4px auto !important;
+    padding: 8px 12px !important;
+    margin: 2px auto !important;
     max-width: 96vw !important;
-    border-radius: 20px !important;
-  }
-  .home-greeting {
-    font-size: 1.15rem !important;
-    margin: 0 0 2px 0 !important;
-    line-height: 1.15 !important;
-  }
-  .home-question {
-    font-size: 0.85rem !important;
-    margin: 0 0 8px 0 !important;
-    line-height: 1.15 !important;
-  }
-  .show-carousel-tray {
-    padding: 8px 10px !important;
-    gap: 12px !important;
     border-radius: 16px !important;
   }
-  .show-item-card {
-    min-width: 82px !important;
-    gap: 4px !important;
-  }
-  .show-circle-avatar {
-    width: 58px !important;
-    height: 58px !important;
-    font-size: 1.7rem !important;
-  }
-  .show-item-label {
-    font-size: 0.76rem !important;
+  .home-greeting {
+    font-size: 1.05rem !important;
+    margin: 0 0 2px 0 !important;
     line-height: 1.1 !important;
   }
-  .home-footer,
-  .home-bottom-row {
-    padding: 4px 12px !important;
-    margin-top: 4px !important;
-  }
-  .round-nav-btn {
-    width: 38px !important;
-    height: 38px !important;
-    font-size: 1rem !important;
-  }
-  .quick-load-btn {
-    height: 36px !important;
-    padding: 0 12px !important;
+  .home-question {
     font-size: 0.8rem !important;
+    margin: 0 0 6px 0 !important;
+    line-height: 1.1 !important;
   }
-  .home-storage-info {
+  .show-carousel-tray {
+    padding: 6px 8px !important;
+    gap: 10px !important;
+    border-radius: 14px !important;
+  }
+  .show-item-card {
+    min-width: 74px !important;
+    gap: 3px !important;
+  }
+  .show-circle-avatar {
+    width: 52px !important;
+    height: 52px !important;
+    font-size: 1.5rem !important;
+  }
+  .show-item-label {
     font-size: 0.72rem !important;
   }
+  .round-nav-btn {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 0.9rem !important;
+  }
+  .quick-load-btn {
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 0.75rem !important;
+  }
 
-  /* 2. Mesa de sonido en vivo (todo visible sin scroll) */
+  /* 2. Mesa de sonido en vivo: TODO EN 1 SOLA PANTALLA SIN SCROLL */
   .board-shell {
-    padding: 4px 8px !important;
+    padding: 4px 6px !important;
     margin: 2px auto !important;
     border-radius: 12px !important;
+    min-height: calc(100dvh - 34px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
   }
+
+  /* Barra blanca superior en 1 sola línea compacta */
+  .board-top-bar,
+  .top-bar,
   .top-controls-row {
-    padding: 2px 6px 4px 6px !important;
-    min-height: auto !important;
-    gap: 6px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 3px 6px !important;
+    margin-bottom: 4px !important;
+    border-radius: 12px !important;
+    gap: 4px !important;
+    min-height: 34px !important;
+    overflow-x: auto !important;
   }
+  .top-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+  .pill-btn {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 9px !important;
+    font-size: 0.72rem !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+  .btn-back,
+  .btn-reset {
+    width: 28px !important;
+    padding: 0 !important;
+  }
+  .vol-slider-wrap {
+    height: 28px !important;
+    padding: 0 8px !important;
+    gap: 4px !important;
+  }
+  .vol-slider {
+    width: 68px !important;
+  }
+  .vol-percent {
+    font-size: 0.7rem !important;
+  }
+  .transport-pill {
+    height: 28px !important;
+    padding: 0 6px !important;
+    gap: 4px !important;
+  }
+  .transport-pill button {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 0.75rem !important;
+  }
+  .profile-pill-info {
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap !important;
+  }
+
+  /* Cuerpo central de pads + derecha */
   .main-grid {
-    grid-template-columns: 1.38fr 1fr !important;
-    gap: 8px !important;
-    padding: 0 4px !important;
+    grid-template-columns: 1.42fr 1fr !important;
+    gap: 6px !important;
+    padding: 0 2px !important;
+    flex: 1 !important;
   }
   .right-panel {
     order: 0 !important;
-    gap: 6px !important;
+    gap: 4px !important;
   }
   .left-pad-grid {
     grid-template-columns: repeat(4, 1fr) !important;
-    grid-template-rows: repeat(4, 48px) !important;
-    gap: 5px !important;
+    grid-template-rows: repeat(4, minmax(36px, 1fr)) !important;
+    gap: 4px !important;
   }
   .right-blue-grid {
     grid-template-columns: repeat(2, 1fr) !important;
-    grid-template-rows: repeat(3, 46px) !important;
-    gap: 5px !important;
+    grid-template-rows: repeat(3, minmax(34px, 1fr)) !important;
+    gap: 4px !important;
   }
   .progress-card {
-    height: 54px !important;
-    min-height: 54px !important;
-    padding: 4px 10px !important;
-    border-radius: 10px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 3px 8px !important;
+    border-radius: 9px !important;
   }
   .now-playing-banner {
-    font-size: 0.72rem !important;
+    font-size: 0.66rem !important;
+    line-height: 1.1 !important;
+  }
+  .progress-track {
+    height: 4px !important;
+  }
+  .progress-thumb {
+    width: 11px !important;
+    height: 11px !important;
   }
   .time-row {
-    font-size: 0.68rem !important;
+    font-size: 0.6rem !important;
   }
   .hot-cue-row {
     grid-template-columns: repeat(5, 1fr) !important;
-    grid-template-rows: 46px !important;
-    gap: 4px !important;
+    grid-template-rows: minmax(36px, 1fr) !important;
+    gap: 3px !important;
   }
   .hot-cue-btn {
-    border-radius: 10px !important;
+    border-radius: 8px !important;
+    border-width: 1.5px !important;
     gap: 0 !important;
   }
   .hot-cue-badge {
-    font-size: 0.55rem !important;
+    font-size: 0.5rem !important;
     line-height: 1 !important;
   }
   .hot-cue-number {
-    font-size: 0.82rem !important;
+    font-size: 0.76rem !important;
     line-height: 1 !important;
   }
   .hot-cue-time {
-    font-size: 0.52rem !important;
-    padding: 0 3px !important;
+    display: none !important;
   }
   .pad-btn,
   .blue-slot-btn {
-    border-radius: 10px !important;
-    padding: 3px 5px !important;
+    border-radius: 8px !important;
+    padding: 2px 4px !important;
   }
   .pad-title,
   .blue-slot-btn {
-    font-size: 0.72rem !important;
-    line-height: 1.1 !important;
+    font-size: 0.66rem !important;
+    line-height: 1.05 !important;
+  }
+  .empty-plus {
+    font-size: 0.95rem !important;
   }
   .playing-badge {
     display: none !important;
   }
+
+  /* Barra inferior de mesas y transporte en 1 sola línea delgada */
   .bottom-bar {
-    padding: 4px 6px 2px 6px !important;
-    gap: 6px !important;
+    padding: 4px 4px 0 4px !important;
+    margin-top: 2px !important;
+    min-height: 30px !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+  .desk-page-btn {
+    width: 26px !important;
+    height: 26px !important;
+    font-size: 0.72rem !important;
+  }
+  .skip-2s-btn,
+  .bottom-transport button {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 7px !important;
+    font-size: 0.68rem !important;
   }
 }
-
 
 /* ===== OPTIMIZACIÓN PARA TABLET EN HORIZONTAL (ALTURA 541px - 820px) ===== */
 @media (min-height: 541px) and (max-height: 820px) {
