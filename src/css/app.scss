@@ -1,1 +1,7 @@
 // app global css
+
+// Fondo oscuro para que nunca se vea blanco al hacer overscroll o en bordes
+html,
+body {
+  background: #0b192c;
+}

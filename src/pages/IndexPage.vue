@@ -4553,4 +4553,105 @@ onBeforeUnmount(() => {
     border-radius: 12px;
   }
 }
+
+/* ===== Magic Studio en celular horizontal: todo en una sola pantalla ===== */
+@media (max-height: 540px) {
+  .studio-screen.view-screen.active {
+    overflow: hidden;
+  }
+  .studio-topbar {
+    padding: 4px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .studio-topbar .row-gap {
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .studio-back-btn {
+    font-size: 1.2rem;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  .studio-title {
+    font-size: 0.85rem;
+    max-width: 22vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .studio-pill {
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+  .studio-main {
+    min-height: 0;
+  }
+  .studio-workarea {
+    padding: 6px 8px;
+    gap: 6px;
+    min-height: 0;
+    min-width: 0;
+  }
+  .studio-wave-box {
+    position: relative;
+    min-height: 0;
+    border-radius: 12px;
+  }
+  .studio-wave-box .studio-canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .studio-overview-box {
+    height: 28px;
+    flex: none;
+    border-radius: 10px;
+  }
+  .studio-subtoolbar {
+    padding: 4px 8px;
+    gap: 8px;
+    flex: none;
+  }
+  .studio-slider-lbl {
+    font-size: 0.7rem;
+    gap: 4px;
+  }
+  .studio-workarea .row-between {
+    flex: none;
+    gap: 8px;
+  }
+  .studio-round-btn {
+    width: 40px;
+    height: 30px;
+    font-size: 0.95rem;
+  }
+  .studio-hint-pill {
+    font-size: 0.66rem;
+    padding: 4px 10px;
+    gap: 8px;
+    min-width: 0;
+  }
+  .studio-play-btn {
+    width: 48px;
+    height: 30px;
+    font-size: 0.95rem;
+  }
+  .studio-sidebar {
+    width: 64px;
+    padding: 4px 2px;
+  }
+  .studio-tool-btn {
+    width: 56px;
+    padding: 3px 2px;
+    gap: 1px;
+    font-size: 0.6rem;
+    border-radius: 10px;
+  }
+  .studio-tool-btn span:first-child {
+    font-size: 1rem;
+    line-height: 1;
+  }
+}
 </style>
