@@ -371,14 +371,23 @@ cat << 'EOF' > src/App.vue
     </q-dialog>
 
     <router-view />
-    <div class="portrait-lock-overlay">
+    <div class="portrait-lock-overlay" :class="{ 'force-rotated': forceLandscapeCss }">
       <div class="portrait-lock-card">
         <div class="rotate-phone-icon">📱↻</div>
         <div class="text-h6 text-weight-bold text-white q-mt-sm">Gira tu dispositivo</div>
-        <div class="text-body2 text-blue-2 q-mt-xs">
+        <div class="text-body2 text-blue-2 q-mt-xs q-mb-md">
           ShowBeat está diseñado para usarse en modo horizontal (landscape).
         </div>
+        <q-btn
+          color="primary"
+          unelevated
+          rounded
+          icon="screen_rotation"
+          label="Girar pantalla ahora"
+          @click="activateLandscapeMode"
+        />
       </div>
+    </div>
     </div>
   </div>
 </template>
@@ -782,6 +791,23 @@ onMounted(async () => {
     min-height: 22px !important;
     padding: 2px 8px !important;
     font-size: 0.7rem !important;
+  }
+}
+
+.portrait-lock-overlay.force-rotated {
+  display: none !important;
+}
+
+@media screen and (orientation: portrait) and (max-width: 1024px) {
+  body:has(.portrait-lock-overlay.force-rotated) #q-app {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100vh;
+    height: 100vw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    overflow: hidden;
   }
 }
 </style>
