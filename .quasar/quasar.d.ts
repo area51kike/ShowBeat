@@ -118,4 +118,5 @@ interface ImportMetaEnv {
   readonly INIT_CWD?: string;
   readonly EDITOR?: string;
   readonly NODE_ENV?: string;
+  readonly CONSOLE_NINJA_WELCOME_SHOWN?: string;
 }

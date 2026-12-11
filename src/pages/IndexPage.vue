@@ -411,7 +411,18 @@
                     v-for="pin in cueMarkers"
                     :key="pin.idx"
                     class="cue-track-pin"
-                    :style="{ left: `${pin.pct}%`, backgroundColor: pin.color, width: '4px', height: '18px', top: '50%', transform: 'translate(-50%, -50%)', border: '1.5px solid #ffffff', borderRadius: '3px', boxShadow: '0 0 6px rgba(0,0,0,0.65)', zIndex: 5 }"
+                    :style="{
+                      left: `${pin.pct}%`,
+                      backgroundColor: pin.color,
+                      width: '4px',
+                      height: '18px',
+                      top: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      border: '1.5px solid #ffffff',
+                      borderRadius: '3px',
+                      boxShadow: '0 0 6px rgba(0,0,0,0.65)',
+                      zIndex: 5
+                    }"
                   ></div>
                 </div>
                 <div
@@ -1876,7 +1887,8 @@ const activeHotCues = computed(() =>
 const cueMarkers = computed(() => {
   void progressPct.value;
   const audio = audioRef.value;
-  if (!activeTaperRef.value || !audio?.duration || Number.isNaN(audio.duration)) return [];
+  if (!activeTaperRef.value || !audio?.duration || Number.isNaN(audio.duration))
+    return [];
   const startLimit = activeTrackBounds.start || 0;
   const endLimit = activeTrackBounds.end || audio.duration || 0;
   const span = endLimit - startLimit;
@@ -2643,14 +2655,26 @@ const handleCloudShowsUpdated = async () => {
   await hydrateAudioMapFromDexie(audioFilesMap);
 };
 if (typeof window !== "undefined") {
-  window.addEventListener("showbeat:cloud-shows-updated", handleCloudShowsUpdated);
-  window.addEventListener("showbeat:cloud-audios-hydrated", handleCloudShowsUpdated);
+  window.addEventListener(
+    "showbeat:cloud-shows-updated",
+    handleCloudShowsUpdated
+  );
+  window.addEventListener(
+    "showbeat:cloud-audios-hydrated",
+    handleCloudShowsUpdated
+  );
 }
 
 onBeforeUnmount(() => {
   if (typeof window !== "undefined") {
-    window.removeEventListener("showbeat:cloud-shows-updated", handleCloudShowsUpdated);
-    window.removeEventListener("showbeat:cloud-audios-hydrated", handleCloudShowsUpdated);
+    window.removeEventListener(
+      "showbeat:cloud-shows-updated",
+      handleCloudShowsUpdated
+    );
+    window.removeEventListener(
+      "showbeat:cloud-audios-hydrated",
+      handleCloudShowsUpdated
+    );
   }
   stopStudioPlayback();
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
@@ -2674,11 +2698,14 @@ onBeforeUnmount(() => {
 
   background-color: #0b192c;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: max(8px, env(safe-area-inset-top))
+    max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
   font-family: "Inter", system-ui, -apple-system, sans-serif;
   user-select: none;
 }
@@ -4212,7 +4239,6 @@ onBeforeUnmount(() => {
     display: none !important;
   }
 
-  
   /* Igualar altura exacta de los 16 pads con el panel derecho en pantalla baja */
   .main-grid {
     align-items: stretch !important;
@@ -4343,4 +4369,17 @@ onBeforeUnmount(() => {
   }
 }
 
+/* PC grande: aprovechar más pantalla */
+@media (min-width: 1500px) {
+  .app-shell {
+    max-width: 1360px;
+  }
+}
+
+/* Touch: botones cómodos */
+@media (pointer: coarse) {
+  button {
+    min-height: 44px;
+  }
+}
 </style>

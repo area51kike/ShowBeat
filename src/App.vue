@@ -1,4 +1,3 @@
-cat << 'EOF' > src/App.vue
 <template>
   <div>
     <!-- Barra superior flotante no intrusiva -->
@@ -371,10 +370,15 @@ cat << 'EOF' > src/App.vue
     </q-dialog>
 
     <router-view />
-    <div class="portrait-lock-overlay" :class="{ 'force-rotated': forceLandscapeCss }">
+    <div
+      class="portrait-lock-overlay"
+      :class="{ 'force-rotated': forceLandscapeCss }"
+    >
       <div class="portrait-lock-card">
         <div class="rotate-phone-icon">📱↻</div>
-        <div class="text-h6 text-weight-bold text-white q-mt-sm">Gira tu dispositivo</div>
+        <div class="text-h6 text-weight-bold text-white q-mt-sm"
+          >Gira tu dispositivo</div
+        >
         <div class="text-body2 text-blue-2 q-mt-xs q-mb-md">
           ShowBeat está diseñado para usarse en modo horizontal (landscape).
         </div>
@@ -429,6 +433,29 @@ const email = ref("");
 const password = ref("");
 const feedbackError = ref("");
 const feedbackSuccess = ref("");
+
+// Overlay "Gira tu dispositivo": si el navegador no deja bloquear la orientación
+// (iPhone/Safari), se rota la app por CSS.
+const forceLandscapeCss = ref(false);
+
+async function activateLandscapeMode() {
+  try {
+    if (
+      !document.fullscreenElement &&
+      document.documentElement.requestFullscreen
+    ) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (window.screen?.orientation?.lock) {
+      await window.screen.orientation.lock("landscape");
+      forceLandscapeCss.value = false;
+      return;
+    }
+    forceLandscapeCss.value = true;
+  } catch {
+    forceLandscapeCss.value = true;
+  }
+}
 
 const magicianDisplayName = computed(() => {
   return (
@@ -700,6 +727,9 @@ onMounted(async () => {
   background: linear-gradient(90deg, #091322 0%, #0d213d 50%, #091322 100%);
   border-bottom: 1px solid rgba(66, 165, 245, 0.25);
   backdrop-filter: blur(8px);
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .showbeat-auth-card {
@@ -749,7 +779,7 @@ onMounted(async () => {
   display: none;
 }
 
-@media screen and (orientation: portrait) and (max-width: 1024px) {
+@media screen and (orientation: portrait) and (max-width: 700px) {
   .portrait-lock-overlay {
     position: fixed;
     inset: 0;
@@ -776,8 +806,13 @@ onMounted(async () => {
 }
 
 @keyframes tiltPhone {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-90deg); }
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-90deg);
+  }
 }
 
 @media (max-height: 540px) {
@@ -797,7 +832,7 @@ onMounted(async () => {
   display: none !important;
 }
 
-@media screen and (orientation: portrait) and (max-width: 1024px) {
+@media screen and (orientation: portrait) and (max-width: 700px) {
   body:has(.portrait-lock-overlay.force-rotated) #q-app {
     position: fixed;
     top: 0;
@@ -810,4 +845,3 @@ onMounted(async () => {
   }
 }
 </style>
-EOF
