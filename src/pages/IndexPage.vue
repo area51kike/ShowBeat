@@ -4667,17 +4667,14 @@ onBeforeUnmount(() => {
    ===================================================================== */
 @media (min-width: 700px) and (min-height: 470px) {
   .showbeat-host {
-    --tb-h: 40px; /* alto de la barra superior de App.vue */
-    --gap: clamp(6px, 1.4vh, 12px);
-    --ctl-h: clamp(36px, 6.8vh, 48px);
-    --radius: clamp(10px, 1.9vh, 16px);
-    height: calc(100dvh - var(--tb-h)) !important;
+    --tb-h: 40px;
+    --gap: 8px;
+    --ctl-h: 38px;
+    --radius: 12px;
+    height: calc(100vh - 40px) !important;
     min-height: 0 !important;
     justify-content: stretch !important;
-    padding: clamp(4px, 1vh, 10px)
-      max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-right))
-      clamp(4px, 1vh, 10px)
-      max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-left)) !important;
+    padding: 6px 8px !important;
   }
   .app-shell {
     max-width: 1500px !important;
@@ -4693,52 +4690,50 @@ onBeforeUnmount(() => {
   .settings-screen.active {
     overflow-y: auto;
   }
-
-  /* ---------- 1. INICIO (selección de show) ---------- */
   .home-screen.active {
-    padding: clamp(10px, 2vh, 20px) clamp(14px, 2.4vw, 28px) !important;
+    padding: 10px 14px !important;
   }
   .logo-title {
-    font-size: clamp(1.3rem, 3.8vh, 1.75rem) !important;
+    font-size: 1.3rem !important;
   }
   .magic-logo-badge {
     padding: 4px 16px !important;
   }
   .show-selector-card {
-    max-width: min(920px, 94%) !important;
-    padding: clamp(12px, 2.6vh, 24px) clamp(16px, 2.6vw, 28px) !important;
+    max-width: 94% !important;
+    padding: 12px 16px !important;
     margin: auto !important;
     border-radius: 28px !important;
   }
   .home-greeting {
-    font-size: clamp(1.5rem, 4.6vh, 2.2rem) !important;
+    font-size: 1.5rem !important;
     margin: 0 0 4px !important;
   }
   .home-question {
-    font-size: clamp(1rem, 2.8vh, 1.4rem) !important;
-    margin: 0 0 clamp(8px, 2vh, 16px) !important;
+    font-size: 1rem !important;
+    margin: 0 0 8px !important;
   }
   .show-carousel-tray {
-    padding: clamp(10px, 2vh, 18px) 16px !important;
-    gap: clamp(12px, 2vw, 20px) !important;
+    padding: 10px 16px !important;
+    gap: 12px !important;
     border-radius: 22px !important;
   }
   .show-item-card {
-    min-width: clamp(90px, 12vw, 124px) !important;
+    min-width: 90px !important;
     gap: 6px !important;
   }
   .show-circle-avatar {
-    width: clamp(64px, 14vh, 96px) !important;
-    height: clamp(64px, 14vh, 96px) !important;
-    font-size: clamp(1.8rem, 5vh, 2.6rem) !important;
+    width: 64px !important;
+    height: 64px !important;
+    font-size: 1.8rem !important;
   }
   .show-item-label {
-    font-size: clamp(0.78rem, 1.8vh, 0.95rem) !important;
+    font-size: 0.78rem !important;
     max-width: 130px !important;
   }
   .round-nav-btn {
-    width: clamp(44px, 8.4vh, 58px) !important;
-    height: clamp(44px, 8.4vh, 58px) !important;
+    width: 44px !important;
+    height: 44px !important;
   }
   .quick-load-btn {
     height: auto !important;
@@ -4746,48 +4741,42 @@ onBeforeUnmount(() => {
     font-size: 0.85rem !important;
   }
   .home-storage-info {
-    font-size: clamp(0.66rem, 1.4vh, 0.78rem) !important;
+    font-size: 0.66rem !important;
     text-align: center;
   }
-
-  /* ---------- 2. AJUSTES ---------- */
   .settings-header {
-    padding: clamp(8px, 1.6vh, 14px) clamp(14px, 2vw, 24px) !important;
+    padding: 8px 14px !important;
   }
   .settings-title {
-    font-size: clamp(1.25rem, 3.6vh, 1.8rem) !important;
+    font-size: 1.25rem !important;
   }
   .settings-body {
-    padding: clamp(10px, 2vh, 24px) clamp(14px, 2vw, 20px) !important;
+    padding: 10px 14px !important;
     justify-content: flex-start !important;
   }
   .settings-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: clamp(10px, 1.8vh, 18px) !important;
+    gap: 10px !important;
   }
   .settings-pill-btn {
-    height: clamp(48px, 9vh, 66px) !important;
-    font-size: clamp(0.95rem, 2.2vh, 1.15rem) !important;
-    padding: 0 clamp(16px, 2vw, 26px) !important;
+    height: 48px !important;
+    font-size: 0.95rem !important;
+    padding: 0 16px !important;
   }
   .settings-pill-btn.span-2 {
     grid-column: span 2 !important;
   }
   .settings-subpanel {
-    margin-top: clamp(12px, 2vh, 22px) !important;
-    padding: clamp(12px, 2vh, 20px) !important;
+    margin-top: 12px !important;
+    padding: 12px !important;
   }
   .settings-footer {
     padding-top: 8px;
   }
-
-  /* ---------- 3. MESA DE SONIDO ---------- */
   .desk-screen.active {
     gap: var(--gap) !important;
-    padding: 0 0 clamp(6px, 1.2vh, 12px) !important;
+    padding: 0 0 6px !important;
   }
-
-  /* Barra superior: UNA sola línea */
   .top-bar {
     flex: 0 0 auto !important;
     flex-wrap: nowrap !important;
@@ -4795,7 +4784,7 @@ onBeforeUnmount(() => {
     margin: 0 !important;
     min-height: 0 !important;
     overflow: hidden !important;
-    padding: clamp(6px, 1.1vh, 10px) clamp(8px, 1.2vw, 14px) !important;
+    padding: 6px 8px !important;
     border-radius: 0 0 16px 16px !important;
   }
   .top-group {
@@ -4809,8 +4798,8 @@ onBeforeUnmount(() => {
   .pill-btn {
     height: var(--ctl-h) !important;
     min-height: 0 !important;
-    padding: 0 clamp(10px, 1.4vw, 16px) !important;
-    font-size: clamp(0.8rem, 1.7vh, 0.95rem) !important;
+    padding: 0 10px !important;
+    font-size: 0.8rem !important;
     border-radius: 16px !important;
     white-space: nowrap !important;
   }
@@ -4818,10 +4807,10 @@ onBeforeUnmount(() => {
   .btn-reset {
     width: calc(var(--ctl-h) * 1.15) !important;
     padding: 0 !important;
-    font-size: clamp(1.1rem, 2.6vh, 1.35rem) !important;
+    font-size: 1.1rem !important;
   }
   .btn-timer {
-    min-width: clamp(92px, 12vw, 132px) !important;
+    min-width: 92px !important;
   }
   .vol-slider-wrap {
     height: var(--ctl-h) !important;
@@ -4830,7 +4819,7 @@ onBeforeUnmount(() => {
     flex: 0 1 auto;
   }
   .vol-slider {
-    width: clamp(70px, 11vw, 170px) !important;
+    width: 70px !important;
   }
   .vol-percent {
     font-size: 0.8rem !important;
@@ -4845,13 +4834,13 @@ onBeforeUnmount(() => {
   .transport-pill button {
     width: calc(var(--ctl-h) * 1.2) !important;
     height: 100% !important;
-    font-size: clamp(1rem, 2.4vh, 1.2rem) !important;
+    font-size: 1rem !important;
   }
   .profile-pill-info {
     height: var(--ctl-h) !important;
     padding: 0 12px !important;
-    font-size: clamp(0.76rem, 1.7vh, 0.88rem) !important;
-    max-width: clamp(110px, 18vw, 240px);
+    font-size: 0.76rem !important;
+    max-width: 110px;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap !important;
@@ -4860,15 +4849,13 @@ onBeforeUnmount(() => {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
-  /* Cuerpo: 16 pads a la izquierda, panel a la derecha, MISMA altura */
   .main-grid {
     flex: 1 1 0 !important;
     min-height: 0 !important;
     grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
     gap: var(--gap) !important;
-    padding: 0 clamp(8px, 1.4vw, 16px) !important;
+    padding: 0 8px !important;
     align-items: stretch !important;
     overflow: visible !important;
   }
@@ -4890,27 +4877,27 @@ onBeforeUnmount(() => {
   }
   .progress-card {
     flex: 0 0 auto !important;
-    height: clamp(62px, 13vh, 96px) !important;
+    height: 62px !important;
     min-height: 0 !important;
-    padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.4vw, 16px) !important;
+    padding: 6px 10px !important;
     border-radius: var(--radius) !important;
   }
   .now-playing-banner {
-    font-size: clamp(0.78rem, 1.7vh, 0.98rem) !important;
+    font-size: 0.78rem !important;
     line-height: 1.2 !important;
   }
   .progress-track {
-    height: clamp(6px, 1.2vh, 9px) !important;
+    height: 6px !important;
   }
   .progress-thumb {
-    width: clamp(14px, 2.4vh, 20px) !important;
-    height: clamp(14px, 2.4vh, 20px) !important;
+    width: 14px !important;
+    height: 14px !important;
   }
   .progress-card .cue-track-pin {
-    height: clamp(12px, 2.4vh, 18px) !important;
+    height: 12px !important;
   }
   .time-row {
-    font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
+    font-size: 0.7rem !important;
   }
   .right-blue-grid {
     flex: 1 1 0 !important;
@@ -4921,14 +4908,12 @@ onBeforeUnmount(() => {
   }
   .hot-cue-row {
     flex: 0 0 auto !important;
-    height: clamp(52px, 11vh, 84px) !important;
+    height: 52px !important;
     min-height: 0 !important;
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     grid-template-rows: minmax(0, 1fr) !important;
-    gap: clamp(4px, 0.9vh, 8px) !important;
+    gap: 4px !important;
   }
-
-  /* Pads */
   .pad-btn,
   .blue-slot-btn,
   .hot-cue-btn {
@@ -4944,7 +4929,7 @@ onBeforeUnmount(() => {
   }
   .pad-title,
   .blue-slot-btn {
-    font-size: clamp(0.78rem, 0.9vw + 0.9vh, 1.05rem) !important;
+    font-size: 0.78rem !important;
     line-height: 1.12 !important;
   }
   .pad-title {
@@ -4956,43 +4941,39 @@ onBeforeUnmount(() => {
   }
   .playing-badge {
     display: inline-block !important;
-    font-size: clamp(0.56rem, 1.3vh, 0.68rem) !important;
+    font-size: 0.56rem !important;
     margin-top: 3px !important;
     padding: 1px 7px !important;
   }
   .empty-plus {
-    font-size: clamp(1.1rem, 3vh, 1.5rem) !important;
+    font-size: 1.1rem !important;
   }
   .edit-pencil-tag {
-    font-size: clamp(0.6rem, 1.4vh, 0.74rem) !important;
+    font-size: 0.6rem !important;
   }
-
-  /* Hot cues */
   .hot-cue-btn {
     border-width: 2px !important;
     gap: 1px !important;
   }
   .hot-cue-badge {
-    font-size: clamp(0.55rem, 1.3vh, 0.7rem) !important;
+    font-size: 0.55rem !important;
     line-height: 1 !important;
   }
   .hot-cue-number {
-    font-size: clamp(0.9rem, 2.4vh, 1.2rem) !important;
+    font-size: 0.9rem !important;
     line-height: 1 !important;
   }
   .hot-cue-time {
     display: inline-block !important;
-    font-size: clamp(0.52rem, 1.2vh, 0.66rem) !important;
+    font-size: 0.52rem !important;
   }
-
-  /* Barra inferior */
   .bottom-bar {
     flex: 0 0 auto !important;
     flex-wrap: nowrap !important;
     gap: 10px !important;
     margin: 0 !important;
     min-height: 0 !important;
-    padding: 0 clamp(10px, 1.6vw, 18px) !important;
+    padding: 0 10px !important;
   }
   .desk-selector {
     gap: 6px !important;
@@ -5004,7 +4985,7 @@ onBeforeUnmount(() => {
     width: calc(var(--ctl-h) * 1.1) !important;
     height: var(--ctl-h) !important;
     min-height: 0 !important;
-    font-size: clamp(0.9rem, 2.2vh, 1.1rem) !important;
+    font-size: 0.9rem !important;
     border-radius: 14px !important;
   }
   .bottom-right-controls {
@@ -5017,7 +4998,7 @@ onBeforeUnmount(() => {
     min-height: 0 !important;
     padding: 0 !important;
     line-height: 1.05 !important;
-    font-size: clamp(0.7rem, 1.6vh, 0.82rem) !important;
+    font-size: 0.7rem !important;
     border-radius: 14px !important;
     white-space: nowrap;
   }
@@ -5030,10 +5011,8 @@ onBeforeUnmount(() => {
     height: 100% !important;
     min-height: 0 !important;
     padding: 0 !important;
-    font-size: clamp(0.95rem, 2.3vh, 1.15rem) !important;
+    font-size: 0.95rem !important;
   }
-
-  /* ---------- 4. MAGIC STUDIO ---------- */
   .studio-screen.view-screen.active {
     overflow: hidden;
   }
@@ -5041,7 +5020,7 @@ onBeforeUnmount(() => {
     flex: 0 0 auto;
     flex-wrap: nowrap !important;
     gap: 8px !important;
-    padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.6vw, 16px) !important;
+    padding: 6px 10px !important;
   }
   .studio-topbar .row-gap {
     flex-wrap: nowrap !important;
@@ -5049,19 +5028,19 @@ onBeforeUnmount(() => {
     min-width: 0;
   }
   .studio-back-btn {
-    font-size: clamp(1.2rem, 3vh, 1.5rem) !important;
+    font-size: 1.2rem !important;
     line-height: 1;
   }
   .studio-title {
-    font-size: clamp(0.9rem, 2vh, 1.05rem) !important;
+    font-size: 0.9rem !important;
     max-width: 24vw;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .studio-pill {
-    padding: clamp(5px, 1vh, 8px) clamp(10px, 1.4vw, 16px) !important;
-    font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
+    padding: 5px 10px !important;
+    font-size: 0.72rem !important;
     white-space: nowrap;
   }
   .studio-main {
@@ -5069,8 +5048,8 @@ onBeforeUnmount(() => {
     min-height: 0 !important;
   }
   .studio-workarea {
-    padding: clamp(8px, 1.6vh, 16px) clamp(10px, 1.6vw, 16px) !important;
-    gap: clamp(6px, 1.2vh, 12px) !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
     min-height: 0 !important;
     min-width: 0 !important;
   }
@@ -5081,56 +5060,57 @@ onBeforeUnmount(() => {
   }
   .studio-wave-box .studio-canvas {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
   }
   .studio-overview-box {
     flex: none !important;
-    height: clamp(30px, 6vh, 44px) !important;
+    height: 30px !important;
   }
   .studio-subtoolbar {
     flex: none;
-    padding: clamp(6px, 1.2vh, 10px) 14px !important;
+    padding: 6px 14px !important;
     gap: 12px !important;
   }
   .studio-slider-lbl {
-    font-size: clamp(0.72rem, 1.6vh, 0.82rem) !important;
+    font-size: 0.72rem !important;
   }
   .studio-workarea .row-between {
     flex: none;
     gap: 10px;
   }
   .studio-round-btn {
-    width: clamp(44px, 7vw, 56px) !important;
+    width: 44px !important;
     height: var(--ctl-h) !important;
   }
   .studio-play-btn {
-    width: clamp(52px, 8vw, 68px) !important;
+    width: 52px !important;
     height: var(--ctl-h) !important;
   }
   .studio-hint-pill {
     min-width: 0;
-    font-size: clamp(0.68rem, 1.5vh, 0.8rem) !important;
-    padding: clamp(4px, 1vh, 8px) 14px !important;
+    font-size: 0.68rem !important;
+    padding: 4px 14px !important;
     gap: 10px !important;
   }
   .studio-sidebar {
-    width: clamp(64px, 8vw, 88px) !important;
+    width: 64px !important;
     padding: 8px 4px !important;
   }
   .studio-tool-btn {
-    width: clamp(54px, 7vw, 72px) !important;
-    padding: clamp(5px, 1vh, 10px) 4px !important;
+    width: 54px !important;
+    padding: 5px 4px !important;
     gap: 2px !important;
-    font-size: clamp(0.6rem, 1.5vh, 0.74rem) !important;
+    font-size: 0.6rem !important;
   }
   .studio-tool-btn span:first-child {
-    font-size: clamp(1.05rem, 2.8vh, 1.4rem) !important;
+    font-size: 1.05rem !important;
     line-height: 1;
   }
-
-  /* ---------- 5. PANEL DE EDICIÓN DEL BOTÓN (modal) ---------- */
   .modal-backdrop {
-    padding: 22px clamp(16px, 2.4vw, 28px) 30px !important;
+    padding: 22px 16px 30px !important;
     align-items: flex-start !important;
     overflow-y: auto !important;
   }
@@ -5139,12 +5119,12 @@ onBeforeUnmount(() => {
     margin: auto !important;
   }
   .button-editor-card {
-    max-width: min(980px, 100%) !important;
+    max-width: 100% !important;
     max-height: none !important;
     overflow: visible !important;
     border-width: 5px !important;
     border-radius: 22px !important;
-    padding: clamp(12px, 2.2vh, 20px) clamp(14px, 2vw, 24px) 26px !important;
+    padding: 12px 14px 26px !important;
   }
   .close-x-circle {
     top: -16px !important;
@@ -5157,10 +5137,10 @@ onBeforeUnmount(() => {
   }
   .editor-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: clamp(12px, 2vw, 22px) !important;
+    gap: 12px !important;
   }
   .editor-col {
-    gap: clamp(6px, 1.2vh, 10px) !important;
+    gap: 6px !important;
     min-width: 0;
   }
   .editor-two-col {
@@ -5172,19 +5152,19 @@ onBeforeUnmount(() => {
   .ed-color-bar,
   .ed-delay-row,
   .ed-file-bar {
-    height: clamp(36px, 6.4vh, 46px) !important;
+    height: 36px !important;
     border-radius: 14px !important;
-    font-size: clamp(0.82rem, 1.8vh, 1rem) !important;
+    font-size: 0.82rem !important;
   }
-  .ed-btn.ed-sm,
+  .ed-btn.sm,
   .ed-select {
-    height: clamp(36px, 6.4vh, 44px) !important;
+    height: 36px !important;
     border-radius: 14px !important;
-    font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
+    font-size: 0.7rem !important;
   }
   .ed-color-bar {
     padding: 0 12px !important;
-    font-size: clamp(0.72rem, 1.6vh, 0.88rem) !important;
+    font-size: 0.72rem !important;
   }
   .ed-delay-row {
     padding: 0 12px !important;
@@ -5193,44 +5173,312 @@ onBeforeUnmount(() => {
     padding: 2px 10px !important;
   }
   .color-swatch {
-    width: clamp(20px, 3.4vh, 26px) !important;
-    height: clamp(20px, 3.4vh, 26px) !important;
+    width: 20px !important;
+    height: 20px !important;
   }
   .color-picker-native {
-    width: clamp(24px, 4vh, 30px) !important;
-    height: clamp(24px, 4vh, 30px) !important;
+    width: 24px !important;
+    height: 24px !important;
   }
   .ed-preview-btn {
     width: 44px !important;
-    height: clamp(28px, 5vh, 38px) !important;
+    height: 28px !important;
     border-radius: 10px !important;
   }
   .ed-wave-box {
-    height: clamp(48px, 9vh, 72px) !important;
+    height: 48px !important;
     border-radius: 14px !important;
   }
   .ed-time-badge {
-    height: clamp(28px, 5vh, 36px) !important;
-    font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
+    height: 28px !important;
+    font-size: 0.72rem !important;
   }
   .ed-slider-hdr {
-    font-size: clamp(0.66rem, 1.4vh, 0.76rem) !important;
+    font-size: 0.66rem !important;
     margin-bottom: 2px !important;
   }
   .ed-green-track {
-    height: clamp(30px, 5.4vh, 38px) !important;
+    height: 30px !important;
   }
   .editor-footer-actions {
     margin: 12px 0 -40px !important;
     gap: 16px !important;
   }
   .ed-footer-btn {
-    height: clamp(36px, 6vh, 44px) !important;
-    padding: 0 clamp(26px, 4vw, 40px) !important;
+    height: 36px !important;
+    padding: 0 26px !important;
     border-radius: 14px !important;
   }
   .new-show-card {
     max-width: 460px !important;
+  }
+  @supports (height: 100dvh) {
+    .showbeat-host {
+      height: calc(100dvh - 40px) !important;
+    }
+  }
+  @supports (width: clamp(1px, 2px, 3px)) {
+    .showbeat-host {
+      --gap: clamp(6px, 1.4vh, 12px);
+      --ctl-h: clamp(36px, 6.8vh, 48px);
+      --radius: clamp(10px, 1.9vh, 16px);
+      padding: clamp(4px, 1vh, 10px)
+        max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-right))
+        clamp(4px, 1vh, 10px)
+        max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-left)) !important;
+    }
+    .home-screen.active {
+      padding: clamp(10px, 2vh, 20px) clamp(14px, 2.4vw, 28px) !important;
+    }
+    .logo-title {
+      font-size: clamp(1.3rem, 3.8vh, 1.75rem) !important;
+    }
+    .show-selector-card {
+      max-width: min(920px, 94%) !important;
+      padding: clamp(12px, 2.6vh, 24px) clamp(16px, 2.6vw, 28px) !important;
+    }
+    .home-greeting {
+      font-size: clamp(1.5rem, 4.6vh, 2.2rem) !important;
+    }
+    .home-question {
+      font-size: clamp(1rem, 2.8vh, 1.4rem) !important;
+      margin: 0 0 clamp(8px, 2vh, 16px) !important;
+    }
+    .show-carousel-tray {
+      padding: clamp(10px, 2vh, 18px) 16px !important;
+      gap: clamp(12px, 2vw, 20px) !important;
+    }
+    .show-item-card {
+      min-width: clamp(90px, 12vw, 124px) !important;
+    }
+    .show-circle-avatar {
+      width: clamp(64px, 14vh, 96px) !important;
+      height: clamp(64px, 14vh, 96px) !important;
+      font-size: clamp(1.8rem, 5vh, 2.6rem) !important;
+    }
+    .show-item-label {
+      font-size: clamp(0.78rem, 1.8vh, 0.95rem) !important;
+    }
+    .round-nav-btn {
+      width: clamp(44px, 8.4vh, 58px) !important;
+      height: clamp(44px, 8.4vh, 58px) !important;
+    }
+    .home-storage-info {
+      font-size: clamp(0.66rem, 1.4vh, 0.78rem) !important;
+    }
+    .settings-header {
+      padding: clamp(8px, 1.6vh, 14px) clamp(14px, 2vw, 24px) !important;
+    }
+    .settings-title {
+      font-size: clamp(1.25rem, 3.6vh, 1.8rem) !important;
+    }
+    .settings-body {
+      padding: clamp(10px, 2vh, 24px) clamp(14px, 2vw, 20px) !important;
+    }
+    .settings-grid {
+      gap: clamp(10px, 1.8vh, 18px) !important;
+    }
+    .settings-pill-btn {
+      height: clamp(48px, 9vh, 66px) !important;
+      font-size: clamp(0.95rem, 2.2vh, 1.15rem) !important;
+      padding: 0 clamp(16px, 2vw, 26px) !important;
+    }
+    .settings-subpanel {
+      margin-top: clamp(12px, 2vh, 22px) !important;
+      padding: clamp(12px, 2vh, 20px) !important;
+    }
+    .desk-screen.active {
+      padding: 0 0 clamp(6px, 1.2vh, 12px) !important;
+    }
+    .top-bar {
+      padding: clamp(6px, 1.1vh, 10px) clamp(8px, 1.2vw, 14px) !important;
+    }
+    .pill-btn {
+      padding: 0 clamp(10px, 1.4vw, 16px) !important;
+      font-size: clamp(0.8rem, 1.7vh, 0.95rem) !important;
+    }
+    .btn-back,
+    .btn-reset {
+      font-size: clamp(1.1rem, 2.6vh, 1.35rem) !important;
+    }
+    .btn-timer {
+      min-width: clamp(92px, 12vw, 132px) !important;
+    }
+    .vol-slider {
+      width: clamp(70px, 11vw, 170px) !important;
+    }
+    .transport-pill button {
+      font-size: clamp(1rem, 2.4vh, 1.2rem) !important;
+    }
+    .profile-pill-info {
+      font-size: clamp(0.76rem, 1.7vh, 0.88rem) !important;
+      max-width: clamp(110px, 18vw, 240px);
+    }
+    .main-grid {
+      padding: 0 clamp(8px, 1.4vw, 16px) !important;
+    }
+    .progress-card {
+      height: clamp(62px, 13vh, 96px) !important;
+      padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.4vw, 16px) !important;
+    }
+    .now-playing-banner {
+      font-size: clamp(0.78rem, 1.7vh, 0.98rem) !important;
+    }
+    .progress-track {
+      height: clamp(6px, 1.2vh, 9px) !important;
+    }
+    .progress-thumb {
+      width: clamp(14px, 2.4vh, 20px) !important;
+      height: clamp(14px, 2.4vh, 20px) !important;
+    }
+    .progress-card .cue-track-pin {
+      height: clamp(12px, 2.4vh, 18px) !important;
+    }
+    .time-row {
+      font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
+    }
+    .hot-cue-row {
+      height: clamp(52px, 11vh, 84px) !important;
+      gap: clamp(4px, 0.9vh, 8px) !important;
+    }
+    .pad-title,
+    .blue-slot-btn {
+      font-size: clamp(0.78rem, 0.9vw + 0.9vh, 1.05rem) !important;
+    }
+    .playing-badge {
+      font-size: clamp(0.56rem, 1.3vh, 0.68rem) !important;
+    }
+    .empty-plus {
+      font-size: clamp(1.1rem, 3vh, 1.5rem) !important;
+    }
+    .edit-pencil-tag {
+      font-size: clamp(0.6rem, 1.4vh, 0.74rem) !important;
+    }
+    .hot-cue-badge {
+      font-size: clamp(0.55rem, 1.3vh, 0.7rem) !important;
+    }
+    .hot-cue-number {
+      font-size: clamp(0.9rem, 2.4vh, 1.2rem) !important;
+    }
+    .hot-cue-time {
+      font-size: clamp(0.52rem, 1.2vh, 0.66rem) !important;
+    }
+    .bottom-bar {
+      padding: 0 clamp(10px, 1.6vw, 18px) !important;
+    }
+    .desk-page-btn {
+      font-size: clamp(0.9rem, 2.2vh, 1.1rem) !important;
+    }
+    .skip-2s-btn {
+      font-size: clamp(0.7rem, 1.6vh, 0.82rem) !important;
+    }
+    .bottom-transport button {
+      font-size: clamp(0.95rem, 2.3vh, 1.15rem) !important;
+    }
+    .studio-topbar {
+      padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.6vw, 16px) !important;
+    }
+    .studio-back-btn {
+      font-size: clamp(1.2rem, 3vh, 1.5rem) !important;
+    }
+    .studio-title {
+      font-size: clamp(0.9rem, 2vh, 1.05rem) !important;
+    }
+    .studio-pill {
+      padding: clamp(5px, 1vh, 8px) clamp(10px, 1.4vw, 16px) !important;
+      font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
+    }
+    .studio-workarea {
+      padding: clamp(8px, 1.6vh, 16px) clamp(10px, 1.6vw, 16px) !important;
+      gap: clamp(6px, 1.2vh, 12px) !important;
+    }
+    .studio-overview-box {
+      height: clamp(30px, 6vh, 44px) !important;
+    }
+    .studio-subtoolbar {
+      padding: clamp(6px, 1.2vh, 10px) 14px !important;
+    }
+    .studio-slider-lbl {
+      font-size: clamp(0.72rem, 1.6vh, 0.82rem) !important;
+    }
+    .studio-round-btn {
+      width: clamp(44px, 7vw, 56px) !important;
+    }
+    .studio-play-btn {
+      width: clamp(52px, 8vw, 68px) !important;
+    }
+    .studio-hint-pill {
+      font-size: clamp(0.68rem, 1.5vh, 0.8rem) !important;
+      padding: clamp(4px, 1vh, 8px) 14px !important;
+    }
+    .studio-sidebar {
+      width: clamp(64px, 8vw, 88px) !important;
+    }
+    .studio-tool-btn {
+      width: clamp(54px, 7vw, 72px) !important;
+      padding: clamp(5px, 1vh, 10px) 4px !important;
+      font-size: clamp(0.6rem, 1.5vh, 0.74rem) !important;
+    }
+    .studio-tool-btn span:first-child {
+      font-size: clamp(1.05rem, 2.8vh, 1.4rem) !important;
+    }
+    .modal-backdrop {
+      padding: 22px clamp(16px, 2.4vw, 28px) 30px !important;
+    }
+    .button-editor-card {
+      max-width: min(980px, 100%) !important;
+      padding: clamp(12px, 2.2vh, 20px) clamp(14px, 2vw, 24px) 26px !important;
+    }
+    .editor-grid {
+      gap: clamp(12px, 2vw, 22px) !important;
+    }
+    .editor-col {
+      gap: clamp(6px, 1.2vh, 10px) !important;
+    }
+    .ed-btn,
+    .ed-name-input,
+    .ed-color-bar,
+    .ed-delay-row,
+    .ed-file-bar {
+      height: clamp(36px, 6.4vh, 46px) !important;
+      font-size: clamp(0.82rem, 1.8vh, 1rem) !important;
+    }
+    .ed-btn.sm,
+    .ed-select {
+      height: clamp(36px, 6.4vh, 44px) !important;
+      font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
+    }
+    .ed-color-bar {
+      font-size: clamp(0.72rem, 1.6vh, 0.88rem) !important;
+    }
+    .color-swatch {
+      width: clamp(20px, 3.4vh, 26px) !important;
+      height: clamp(20px, 3.4vh, 26px) !important;
+    }
+    .color-picker-native {
+      width: clamp(24px, 4vh, 30px) !important;
+      height: clamp(24px, 4vh, 30px) !important;
+    }
+    .ed-preview-btn {
+      height: clamp(28px, 5vh, 38px) !important;
+    }
+    .ed-wave-box {
+      height: clamp(48px, 9vh, 72px) !important;
+    }
+    .ed-time-badge {
+      height: clamp(28px, 5vh, 36px) !important;
+      font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
+    }
+    .ed-slider-hdr {
+      font-size: clamp(0.66rem, 1.4vh, 0.76rem) !important;
+    }
+    .ed-green-track {
+      height: clamp(30px, 5.4vh, 38px) !important;
+    }
+    .ed-footer-btn {
+      height: clamp(36px, 6vh, 44px) !important;
+      padding: 0 clamp(26px, 4vw, 40px) !important;
+    }
   }
 }
 </style>
@@ -5248,8 +5496,15 @@ onBeforeUnmount(() => {
     min-height: 0 !important;
   }
   .q-layout {
-    height: calc(100dvh - 40px);
+    height: calc(100vh - 40px);
     overflow: hidden;
+  }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 700px) and (min-height: 470px) {
+    .q-layout {
+      height: calc(100dvh - 40px);
+    }
   }
 }
 </style>
