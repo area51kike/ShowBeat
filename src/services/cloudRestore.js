@@ -1,0 +1,118 @@
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../db/showbeatDb";
+import { getSafeAuth, getSafeFirestore } from "./firebaseApp";
+import { getAudioBlob } from "./r2Storage";
+import { syncState } from "./syncEngine";
+
+const STORAGE_KEY = "showbeat_state_v1";
+
+function extractHashesFromShow(show) {
+  const hashes = new Set();
+  const statics = show?.profile?.statics || [];
+  const desks = show?.desks || [];
+  for (const t of statics) {
+    if (t?.file?.hash) hashes.add(t.file.hash);
+  }
+  for (const d of desks) {
+    for (const t of d?.tapers || []) {
+      if (t?.file?.hash) hashes.add(t.file.hash);
+    }
+  }
+  return Array.from(hashes);
+}
+
+export async function pullAllUserShowsFromCloud() {
+  const auth = getSafeAuth();
+  const firestore = getSafeFirestore();
+  const user = auth?.currentUser;
+  if (!user || !firestore || !navigator.onLine) return { showsCount: 0, audiosDownloaded: 0 };
+
+  try {
+    syncState.isSyncing = true;
+    syncState.status = "syncing";
+    syncState.currentLabel = "Buscando shows en la nube...";
+
+    const showsCol = collection(firestore, "users", user.uid, "shows");
+    const snap = await getDocs(showsCol);
+    if (snap.empty) {
+      syncState.isSyncing = false;
+      syncState.status = "completed";
+      syncState.currentLabel = "";
+      return { showsCount: 0, audiosDownloaded: 0 };
+    }
+
+    const cloudShows = [];
+    const allNeededHashes = new Set();
+
+    snap.forEach(docSnap => {
+      const data = docSnap.data();
+      const showObj = {
+        id: docSnap.id,
+        title: data.title || data.profile?.name || "Show",
+        profile: data.profile || { id: docSnap.id, name: data.title || "Show", statics: [] },
+        desks: Array.isArray(data.desks) ? data.desks : [],
+        updatedAt: data.updatedAt?.toMillis ? data.updatedAt.toMillis() : (data.updatedAt || Date.now()),
+        syncStatus: "synced"
+      };
+      cloudShows.push(showObj);
+      for (const h of extractHashesFromShow(showObj)) {
+        allNeededHashes.add(h);
+      }
+    });
+
+    // Guardar shows en Dexie
+    for (const s of cloudShows) {
+      await db.shows.put(s);
+    }
+
+    // Mezclar con localStorage para que IndexPage los muestre inmediatamente
+    let currentState = { magicianName: user.displayName || "Mago", language: "es", profiles: [] };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) currentState = { ...currentState, ...JSON.parse(raw) };
+    } catch (err) { console.debug("[ShowBeat] localStorage vacío o inválido:", err); }
+
+    const localMap = new Map((currentState.profiles || []).map(p => [p?.profile?.id, p]));
+    for (const s of cloudShows) {
+      if (!localMap.has(s.id)) {
+        localMap.set(s.id, { profile: s.profile, desks: s.desks });
+      }
+    }
+    currentState.profiles = Array.from(localMap.values());
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("showbeat:cloud-shows-updated", { detail: currentState }));
+    }
+
+    // Descargar los audios faltantes desde R2 a IndexedDB
+    const missingHashes = [];
+    for (const hash of allNeededHashes) {
+      const exists = await db.audios.get(hash);
+      if (!exists?.blob) missingHashes.push(hash);
+    }
+
+    let downloaded = 0;
+    for (const hash of missingHashes) {
+      downloaded++;
+      syncState.currentLabel = `Descargando audio ${downloaded} de ${missingHashes.length}...`;
+      await getAudioBlob(hash);
+    }
+
+    if (typeof window !== "undefined" && downloaded > 0) {
+      window.dispatchEvent(new CustomEvent("showbeat:cloud-audios-hydrated"));
+    }
+
+    syncState.currentLabel = "";
+    syncState.status = "completed";
+    syncState.lastCompletedAt = Date.now();
+    return { showsCount: cloudShows.length, audiosDownloaded: downloaded };
+  } catch (err) {
+    console.warn("[ShowBeat] Error descargando shows desde la nube:", err);
+    syncState.currentLabel = "";
+    syncState.status = "error";
+    return { showsCount: 0, audiosDownloaded: 0 };
+  } finally {
+    syncState.isSyncing = false;
+  }
+}

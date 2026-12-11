@@ -1,26 +1,7 @@
-.DS_Store
-.thumbs.db
-node_modules
-
-# .env files
-.env*
-
-# Quasar core related directories
-.quasar
-/dist
-/quasar.config.*.temporary.compiled*
-
-# Cordova related directories and files
-/src-cordova/node_modules
-/src-cordova/platforms
-/src-cordova/plugins
-/src-cordova/www
-
-# Capacitor related directories and files
-/src-capacitor/www
-/src-capacitor/node_modules
-
-# Log files
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+QCLI_FIREBASE_API_KEY=AIzaSyAQUY7nOfUV3TCZfSJjUMRR3U2MO2EJ0vM
+QCLI_FIREBASE_AUTH_DOMAIN=showbeat-c40ff.firebaseapp.com
+QCLI_FIREBASE_PROJECT_ID=showbeat-c40ff
+QCLI_FIREBASE_STORAGE_BUCKET=showbeat-c40ff.firebasestorage.app
+QCLI_FIREBASE_MESSAGING_SENDER_ID=743528327721
+QCLI_FIREBASE_APP_ID=1:743528327721:web:64f3da490ec6f36ba7ca38
+QCLI_FIREBASE_MEASUREMENT_ID=G-G6V5RM7XZ1

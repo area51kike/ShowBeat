@@ -411,7 +411,7 @@
                     v-for="pin in cueMarkers"
                     :key="pin.idx"
                     class="cue-track-pin"
-                    :style="{ left: `${pin.pct}%`, backgroundColor: pin.color }"
+                    :style="{ left: `${pin.pct}%`, backgroundColor: pin.color, width: '4px', height: '18px', top: '50%', transform: 'translate(-50%, -50%)', border: '1.5px solid #ffffff', borderRadius: '3px', boxShadow: '0 0 6px rgba(0,0,0,0.65)', zIndex: 5 }"
                   ></div>
                 </div>
                 <div
@@ -1457,11 +1457,16 @@ async function exportShowZip() {
     JSON.stringify({ profiles: appState.profiles }, null, 2)
   );
   const folder = zip.folder("files");
-  collectTapers(appState.profiles).forEach(taper => {
+  for (const taper of collectTapers(appState.profiles)) {
     const name = taper.file?.filename;
-    const fileObj = name ? audioFilesMap.get(name) : null;
-    if (fileObj) folder.file(name, fileObj);
-  });
+    if (!name && !taper.file?.hash) continue;
+    const fileObj = await resolveAudioFile({
+      filename: name || `${taper.file.hash}.mp3`,
+      hash: taper.file?.hash,
+      audioFilesMap
+    });
+    if (fileObj) folder.file(name || fileObj.name, fileObj);
+  }
   const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1869,8 +1874,9 @@ const activeHotCues = computed(() =>
 );
 
 const cueMarkers = computed(() => {
+  void progressPct.value;
   const audio = audioRef.value;
-  if (!activeTaperRef.value || !audio?.duration) return [];
+  if (!activeTaperRef.value || !audio?.duration || Number.isNaN(audio.duration)) return [];
   const startLimit = activeTrackBounds.start || 0;
   const endLimit = activeTrackBounds.end || audio.duration || 0;
   const span = endLimit - startLimit;
@@ -2632,7 +2638,20 @@ onMounted(async () => {
   await hydrateAudioMapFromDexie(audioFilesMap);
 });
 
+const handleCloudShowsUpdated = async () => {
+  loadState();
+  await hydrateAudioMapFromDexie(audioFilesMap);
+};
+if (typeof window !== "undefined") {
+  window.addEventListener("showbeat:cloud-shows-updated", handleCloudShowsUpdated);
+  window.addEventListener("showbeat:cloud-audios-hydrated", handleCloudShowsUpdated);
+}
+
 onBeforeUnmount(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("showbeat:cloud-shows-updated", handleCloudShowsUpdated);
+    window.removeEventListener("showbeat:cloud-audios-hydrated", handleCloudShowsUpdated);
+  }
   stopStudioPlayback();
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
 });
