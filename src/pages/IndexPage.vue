@@ -788,7 +788,10 @@
                 <option value="radio">Efecto: Radio Retro</option>
               </select>
 
-              <button class="ed-btn green sm" @click="removeSilenceFromModal">
+              <button
+                class="ed-btn green ed-sm"
+                @click="removeSilenceFromModal"
+              >
                 Remover silencio
               </button>
             </div>
@@ -3700,7 +3703,7 @@ onBeforeUnmount(() => {
   font-size: 1.05rem;
   cursor: pointer;
 }
-.ed-btn.sm {
+.ed-btn.ed-sm {
   height: 44px;
   font-size: 0.85rem;
 }
@@ -4492,7 +4495,7 @@ onBeforeUnmount(() => {
     gap: 6px;
   }
   .ed-btn,
-  .ed-btn.sm,
+  .ed-btn.ed-sm,
   .ed-name-input,
   .ed-color-bar,
   .ed-delay-row,
@@ -4502,7 +4505,7 @@ onBeforeUnmount(() => {
     border-radius: 12px;
     font-size: 0.8rem;
   }
-  .ed-btn.sm {
+  .ed-btn.ed-sm {
     font-size: 0.7rem;
   }
   .ed-color-bar {
@@ -4652,6 +4655,601 @@ onBeforeUnmount(() => {
   .studio-tool-btn span:first-child {
     font-size: 1rem;
     line-height: 1;
+  }
+}
+
+/* =====================================================================
+   TABLET (Y PC) EN HORIZONTAL  ·  >= 700px de ancho y >= 470px de alto
+   Todo se escala con el tamaño real de la pantalla (vh / vw / clamp),
+   así que cabe completo sin scroll en cualquier tablet.
+   Va al FINAL del <style> para ganar sobre las reglas de celular.
+   El celular horizontal (alto < 470px) NO se toca.
+   ===================================================================== */
+@media (min-width: 700px) and (min-height: 470px) {
+  .showbeat-host {
+    --tb-h: 40px; /* alto de la barra superior de App.vue */
+    --gap: clamp(6px, 1.4vh, 12px);
+    --ctl-h: clamp(36px, 6.8vh, 48px);
+    --radius: clamp(10px, 1.9vh, 16px);
+    height: calc(100dvh - var(--tb-h)) !important;
+    min-height: 0 !important;
+    justify-content: stretch !important;
+    padding: clamp(4px, 1vh, 10px)
+      max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-right))
+      clamp(4px, 1vh, 10px)
+      max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-left)) !important;
+  }
+  .app-shell {
+    max-width: 1500px !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    border-radius: 16px !important;
+  }
+  .view-screen.active {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .home-screen.active,
+  .settings-screen.active {
+    overflow-y: auto;
+  }
+
+  /* ---------- 1. INICIO (selección de show) ---------- */
+  .home-screen.active {
+    padding: clamp(10px, 2vh, 20px) clamp(14px, 2.4vw, 28px) !important;
+  }
+  .logo-title {
+    font-size: clamp(1.3rem, 3.8vh, 1.75rem) !important;
+  }
+  .magic-logo-badge {
+    padding: 4px 16px !important;
+  }
+  .show-selector-card {
+    max-width: min(920px, 94%) !important;
+    padding: clamp(12px, 2.6vh, 24px) clamp(16px, 2.6vw, 28px) !important;
+    margin: auto !important;
+    border-radius: 28px !important;
+  }
+  .home-greeting {
+    font-size: clamp(1.5rem, 4.6vh, 2.2rem) !important;
+    margin: 0 0 4px !important;
+  }
+  .home-question {
+    font-size: clamp(1rem, 2.8vh, 1.4rem) !important;
+    margin: 0 0 clamp(8px, 2vh, 16px) !important;
+  }
+  .show-carousel-tray {
+    padding: clamp(10px, 2vh, 18px) 16px !important;
+    gap: clamp(12px, 2vw, 20px) !important;
+    border-radius: 22px !important;
+  }
+  .show-item-card {
+    min-width: clamp(90px, 12vw, 124px) !important;
+    gap: 6px !important;
+  }
+  .show-circle-avatar {
+    width: clamp(64px, 14vh, 96px) !important;
+    height: clamp(64px, 14vh, 96px) !important;
+    font-size: clamp(1.8rem, 5vh, 2.6rem) !important;
+  }
+  .show-item-label {
+    font-size: clamp(0.78rem, 1.8vh, 0.95rem) !important;
+    max-width: 130px !important;
+  }
+  .round-nav-btn {
+    width: clamp(44px, 8.4vh, 58px) !important;
+    height: clamp(44px, 8.4vh, 58px) !important;
+  }
+  .quick-load-btn {
+    height: auto !important;
+    padding: 10px 16px !important;
+    font-size: 0.85rem !important;
+  }
+  .home-storage-info {
+    font-size: clamp(0.66rem, 1.4vh, 0.78rem) !important;
+    text-align: center;
+  }
+
+  /* ---------- 2. AJUSTES ---------- */
+  .settings-header {
+    padding: clamp(8px, 1.6vh, 14px) clamp(14px, 2vw, 24px) !important;
+  }
+  .settings-title {
+    font-size: clamp(1.25rem, 3.6vh, 1.8rem) !important;
+  }
+  .settings-body {
+    padding: clamp(10px, 2vh, 24px) clamp(14px, 2vw, 20px) !important;
+    justify-content: flex-start !important;
+  }
+  .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: clamp(10px, 1.8vh, 18px) !important;
+  }
+  .settings-pill-btn {
+    height: clamp(48px, 9vh, 66px) !important;
+    font-size: clamp(0.95rem, 2.2vh, 1.15rem) !important;
+    padding: 0 clamp(16px, 2vw, 26px) !important;
+  }
+  .settings-pill-btn.span-2 {
+    grid-column: span 2 !important;
+  }
+  .settings-subpanel {
+    margin-top: clamp(12px, 2vh, 22px) !important;
+    padding: clamp(12px, 2vh, 20px) !important;
+  }
+  .settings-footer {
+    padding-top: 8px;
+  }
+
+  /* ---------- 3. MESA DE SONIDO ---------- */
+  .desk-screen.active {
+    gap: var(--gap) !important;
+    padding: 0 0 clamp(6px, 1.2vh, 12px) !important;
+  }
+
+  /* Barra superior: UNA sola línea */
+  .top-bar {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: clamp(6px, 1.1vh, 10px) clamp(8px, 1.2vw, 14px) !important;
+    border-radius: 0 0 16px 16px !important;
+  }
+  .top-group {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    min-width: 0;
+  }
+  .top-group:last-child {
+    flex: 0 1 auto;
+  }
+  .pill-btn {
+    height: var(--ctl-h) !important;
+    min-height: 0 !important;
+    padding: 0 clamp(10px, 1.4vw, 16px) !important;
+    font-size: clamp(0.8rem, 1.7vh, 0.95rem) !important;
+    border-radius: 16px !important;
+    white-space: nowrap !important;
+  }
+  .btn-back,
+  .btn-reset {
+    width: calc(var(--ctl-h) * 1.15) !important;
+    padding: 0 !important;
+    font-size: clamp(1.1rem, 2.6vh, 1.35rem) !important;
+  }
+  .btn-timer {
+    min-width: clamp(92px, 12vw, 132px) !important;
+  }
+  .vol-slider-wrap {
+    height: var(--ctl-h) !important;
+    padding: 0 12px 0 10px !important;
+    gap: 8px !important;
+    flex: 0 1 auto;
+  }
+  .vol-slider {
+    width: clamp(70px, 11vw, 170px) !important;
+  }
+  .vol-percent {
+    font-size: 0.8rem !important;
+    min-width: 38px !important;
+  }
+  .transport-pill {
+    height: var(--ctl-h) !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 16px !important;
+  }
+  .transport-pill button {
+    width: calc(var(--ctl-h) * 1.2) !important;
+    height: 100% !important;
+    font-size: clamp(1rem, 2.4vh, 1.2rem) !important;
+  }
+  .profile-pill-info {
+    height: var(--ctl-h) !important;
+    padding: 0 12px !important;
+    font-size: clamp(0.76rem, 1.7vh, 0.88rem) !important;
+    max-width: clamp(110px, 18vw, 240px);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap !important;
+  }
+  .profile-pill-info span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Cuerpo: 16 pads a la izquierda, panel a la derecha, MISMA altura */
+  .main-grid {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: var(--gap) !important;
+    padding: 0 clamp(8px, 1.4vw, 16px) !important;
+    align-items: stretch !important;
+    overflow: visible !important;
+  }
+  .left-pad-grid {
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+    gap: var(--gap) !important;
+  }
+  .right-panel {
+    order: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: var(--gap) !important;
+  }
+  .progress-card {
+    flex: 0 0 auto !important;
+    height: clamp(62px, 13vh, 96px) !important;
+    min-height: 0 !important;
+    padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.4vw, 16px) !important;
+    border-radius: var(--radius) !important;
+  }
+  .now-playing-banner {
+    font-size: clamp(0.78rem, 1.7vh, 0.98rem) !important;
+    line-height: 1.2 !important;
+  }
+  .progress-track {
+    height: clamp(6px, 1.2vh, 9px) !important;
+  }
+  .progress-thumb {
+    width: clamp(14px, 2.4vh, 20px) !important;
+    height: clamp(14px, 2.4vh, 20px) !important;
+  }
+  .progress-card .cue-track-pin {
+    height: clamp(12px, 2.4vh, 18px) !important;
+  }
+  .time-row {
+    font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
+  }
+  .right-blue-grid {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: var(--gap) !important;
+  }
+  .hot-cue-row {
+    flex: 0 0 auto !important;
+    height: clamp(52px, 11vh, 84px) !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: clamp(4px, 0.9vh, 8px) !important;
+  }
+
+  /* Pads */
+  .pad-btn,
+  .blue-slot-btn,
+  .hot-cue-btn {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    border-radius: var(--radius) !important;
+  }
+  .pad-btn,
+  .blue-slot-btn {
+    padding: 4px 6px !important;
+  }
+  .pad-title,
+  .blue-slot-btn {
+    font-size: clamp(0.78rem, 0.9vw + 0.9vh, 1.05rem) !important;
+    line-height: 1.12 !important;
+  }
+  .pad-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .playing-badge {
+    display: inline-block !important;
+    font-size: clamp(0.56rem, 1.3vh, 0.68rem) !important;
+    margin-top: 3px !important;
+    padding: 1px 7px !important;
+  }
+  .empty-plus {
+    font-size: clamp(1.1rem, 3vh, 1.5rem) !important;
+  }
+  .edit-pencil-tag {
+    font-size: clamp(0.6rem, 1.4vh, 0.74rem) !important;
+  }
+
+  /* Hot cues */
+  .hot-cue-btn {
+    border-width: 2px !important;
+    gap: 1px !important;
+  }
+  .hot-cue-badge {
+    font-size: clamp(0.55rem, 1.3vh, 0.7rem) !important;
+    line-height: 1 !important;
+  }
+  .hot-cue-number {
+    font-size: clamp(0.9rem, 2.4vh, 1.2rem) !important;
+    line-height: 1 !important;
+  }
+  .hot-cue-time {
+    display: inline-block !important;
+    font-size: clamp(0.52rem, 1.2vh, 0.66rem) !important;
+  }
+
+  /* Barra inferior */
+  .bottom-bar {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    padding: 0 clamp(10px, 1.6vw, 18px) !important;
+  }
+  .desk-selector {
+    gap: 6px !important;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .desk-page-btn {
+    flex: 0 0 auto;
+    width: calc(var(--ctl-h) * 1.1) !important;
+    height: var(--ctl-h) !important;
+    min-height: 0 !important;
+    font-size: clamp(0.9rem, 2.2vh, 1.1rem) !important;
+    border-radius: 14px !important;
+  }
+  .bottom-right-controls {
+    gap: 8px !important;
+    flex: 0 0 auto;
+  }
+  .skip-2s-btn {
+    width: calc(var(--ctl-h) * 1.5) !important;
+    height: var(--ctl-h) !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    line-height: 1.05 !important;
+    font-size: clamp(0.7rem, 1.6vh, 0.82rem) !important;
+    border-radius: 14px !important;
+    white-space: nowrap;
+  }
+  .bottom-transport {
+    height: var(--ctl-h) !important;
+    border-radius: 14px !important;
+  }
+  .bottom-transport button {
+    width: calc(var(--ctl-h) * 1.3) !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    font-size: clamp(0.95rem, 2.3vh, 1.15rem) !important;
+  }
+
+  /* ---------- 4. MAGIC STUDIO ---------- */
+  .studio-screen.view-screen.active {
+    overflow: hidden;
+  }
+  .studio-topbar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.6vw, 16px) !important;
+  }
+  .studio-topbar .row-gap {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    min-width: 0;
+  }
+  .studio-back-btn {
+    font-size: clamp(1.2rem, 3vh, 1.5rem) !important;
+    line-height: 1;
+  }
+  .studio-title {
+    font-size: clamp(0.9rem, 2vh, 1.05rem) !important;
+    max-width: 24vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .studio-pill {
+    padding: clamp(5px, 1vh, 8px) clamp(10px, 1.4vw, 16px) !important;
+    font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
+    white-space: nowrap;
+  }
+  .studio-main {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+  }
+  .studio-workarea {
+    padding: clamp(8px, 1.6vh, 16px) clamp(10px, 1.6vw, 16px) !important;
+    gap: clamp(6px, 1.2vh, 12px) !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+  }
+  .studio-wave-box {
+    position: relative;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+  }
+  .studio-wave-box .studio-canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .studio-overview-box {
+    flex: none !important;
+    height: clamp(30px, 6vh, 44px) !important;
+  }
+  .studio-subtoolbar {
+    flex: none;
+    padding: clamp(6px, 1.2vh, 10px) 14px !important;
+    gap: 12px !important;
+  }
+  .studio-slider-lbl {
+    font-size: clamp(0.72rem, 1.6vh, 0.82rem) !important;
+  }
+  .studio-workarea .row-between {
+    flex: none;
+    gap: 10px;
+  }
+  .studio-round-btn {
+    width: clamp(44px, 7vw, 56px) !important;
+    height: var(--ctl-h) !important;
+  }
+  .studio-play-btn {
+    width: clamp(52px, 8vw, 68px) !important;
+    height: var(--ctl-h) !important;
+  }
+  .studio-hint-pill {
+    min-width: 0;
+    font-size: clamp(0.68rem, 1.5vh, 0.8rem) !important;
+    padding: clamp(4px, 1vh, 8px) 14px !important;
+    gap: 10px !important;
+  }
+  .studio-sidebar {
+    width: clamp(64px, 8vw, 88px) !important;
+    padding: 8px 4px !important;
+  }
+  .studio-tool-btn {
+    width: clamp(54px, 7vw, 72px) !important;
+    padding: clamp(5px, 1vh, 10px) 4px !important;
+    gap: 2px !important;
+    font-size: clamp(0.6rem, 1.5vh, 0.74rem) !important;
+  }
+  .studio-tool-btn span:first-child {
+    font-size: clamp(1.05rem, 2.8vh, 1.4rem) !important;
+    line-height: 1;
+  }
+
+  /* ---------- 5. PANEL DE EDICIÓN DEL BOTÓN (modal) ---------- */
+  .modal-backdrop {
+    padding: 22px clamp(16px, 2.4vw, 28px) 30px !important;
+    align-items: flex-start !important;
+    overflow-y: auto !important;
+  }
+  .button-editor-card,
+  .new-show-card {
+    margin: auto !important;
+  }
+  .button-editor-card {
+    max-width: min(980px, 100%) !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-width: 5px !important;
+    border-radius: 22px !important;
+    padding: clamp(12px, 2.2vh, 20px) clamp(14px, 2vw, 24px) 26px !important;
+  }
+  .close-x-circle {
+    top: -16px !important;
+    right: -16px !important;
+    width: 40px !important;
+    height: 40px !important;
+    font-size: 1.15rem !important;
+    border-width: 3px !important;
+    z-index: 3;
+  }
+  .editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: clamp(12px, 2vw, 22px) !important;
+  }
+  .editor-col {
+    gap: clamp(6px, 1.2vh, 10px) !important;
+    min-width: 0;
+  }
+  .editor-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .ed-btn,
+  .ed-name-input,
+  .ed-color-bar,
+  .ed-delay-row,
+  .ed-file-bar {
+    height: clamp(36px, 6.4vh, 46px) !important;
+    border-radius: 14px !important;
+    font-size: clamp(0.82rem, 1.8vh, 1rem) !important;
+  }
+  .ed-btn.ed-sm,
+  .ed-select {
+    height: clamp(36px, 6.4vh, 44px) !important;
+    border-radius: 14px !important;
+    font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
+  }
+  .ed-color-bar {
+    padding: 0 12px !important;
+    font-size: clamp(0.72rem, 1.6vh, 0.88rem) !important;
+  }
+  .ed-delay-row {
+    padding: 0 12px !important;
+  }
+  .ed-delay-pill {
+    padding: 2px 10px !important;
+  }
+  .color-swatch {
+    width: clamp(20px, 3.4vh, 26px) !important;
+    height: clamp(20px, 3.4vh, 26px) !important;
+  }
+  .color-picker-native {
+    width: clamp(24px, 4vh, 30px) !important;
+    height: clamp(24px, 4vh, 30px) !important;
+  }
+  .ed-preview-btn {
+    width: 44px !important;
+    height: clamp(28px, 5vh, 38px) !important;
+    border-radius: 10px !important;
+  }
+  .ed-wave-box {
+    height: clamp(48px, 9vh, 72px) !important;
+    border-radius: 14px !important;
+  }
+  .ed-time-badge {
+    height: clamp(28px, 5vh, 36px) !important;
+    font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
+  }
+  .ed-slider-hdr {
+    font-size: clamp(0.66rem, 1.4vh, 0.76rem) !important;
+    margin-bottom: 2px !important;
+  }
+  .ed-green-track {
+    height: clamp(30px, 5.4vh, 38px) !important;
+  }
+  .editor-footer-actions {
+    margin: 12px 0 -40px !important;
+    gap: 16px !important;
+  }
+  .ed-footer-btn {
+    height: clamp(36px, 6vh, 44px) !important;
+    padding: 0 clamp(26px, 4vw, 40px) !important;
+    border-radius: 14px !important;
+  }
+  .new-show-card {
+    max-width: 460px !important;
+  }
+}
+</style>
+
+<!-- Global (sin scoped): evita que el layout de Quasar agregue scroll extra en tablet -->
+<style>
+@media (min-width: 700px) and (min-height: 470px) {
+  html,
+  body {
+    overflow: hidden;
+    height: 100%;
+  }
+  .q-layout,
+  .q-page-container {
+    min-height: 0 !important;
+  }
+  .q-layout {
+    height: calc(100dvh - 40px);
+    overflow: hidden;
   }
 }
 </style>

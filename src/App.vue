@@ -856,4 +856,31 @@ onMounted(async () => {
     overflow: hidden;
   }
 }
+
+/* ===== Tablet / PC horizontal: barra superior de 40px exactos en una línea ===== */
+@media (min-width: 700px) and (min-height: 470px) {
+  .showbeat-topbar {
+    height: 40px !important;
+    min-height: 40px !important;
+    box-sizing: border-box;
+    flex-wrap: nowrap !important;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: 0 !important;
+    font-size: 0.8rem !important;
+  }
+  .showbeat-topbar .gt-xs {
+    display: inline !important;
+  }
+  .showbeat-topbar .q-btn {
+    min-height: 28px !important;
+    padding: 2px 10px !important;
+    font-size: 0.72rem !important;
+  }
+}
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 470px) {
+  .showbeat-topbar .gt-xs {
+    display: none !important;
+  }
+}
 </style>
