@@ -66,7 +66,13 @@
             style="font-size: 11px"
           >
             <q-icon name="cloud_alert" color="red-4" size="16px" />
-            <span>Pendiente de reintento</span>
+            <span
+              class="ellipsis"
+              style="max-width: 260px"
+              :title="syncState.lastError"
+            >
+              {{ syncState.lastError || "Pendiente de reintento" }}
+            </span>
           </div>
 
           <!-- Botón principal: Subir todo el show -->
@@ -816,7 +822,13 @@ onMounted(async () => {
 }
 
 @media (max-height: 540px) {
+  .showbeat-topbar .gt-xs {
+    display: none !important;
+  }
   .showbeat-topbar {
+    height: 34px;
+    box-sizing: border-box;
+    overflow: hidden;
     min-height: 28px !important;
     padding: 2px 10px !important;
     font-size: 0.75rem !important;

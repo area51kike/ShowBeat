@@ -13,6 +13,7 @@ export const syncState = reactive({
   completedTasks: 0,
   failedTasks: 0,
   currentLabel: "",
+  lastError: "",
   lastCompletedAt: null,
   status: "idle"
 });
@@ -41,16 +42,20 @@ export async function syncShowMetaToFirestore(showId) {
   if (!show) return;
 
   const showRef = doc(firestore, "users", user.uid, "shows", show.id);
-  await setDoc(showRef, {
-    id: show.id,
-    title: show.title || show.name || "Show sin título",
-    artistName: user.displayName || show.artistName || "",
-    tracks: Array.isArray(show.tracks) ? show.tracks : [],
-    profile: show.profile || null,
-    desks: show.desks || null,
-    updatedAt: show.updatedAt || Date.now(),
-    syncedAt: serverTimestamp()
-  }, { merge: true });
+  await setDoc(
+    showRef,
+    {
+      id: show.id,
+      title: show.title || show.name || "Show sin título",
+      artistName: user.displayName || show.artistName || "",
+      tracks: Array.isArray(show.tracks) ? show.tracks : [],
+      profile: show.profile || null,
+      desks: show.desks || null,
+      updatedAt: show.updatedAt || Date.now(),
+      syncedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
 }
 
 export async function processSyncQueue() {
@@ -120,7 +125,8 @@ export async function processSyncQueue() {
 
     syncState.currentLabel = "";
     syncState.status = syncState.failedTasks > 0 ? "error" : "completed";
-    if (syncState.status === "completed") syncState.lastCompletedAt = Date.now();
+    if (syncState.status === "completed")
+      syncState.lastCompletedAt = Date.now();
   } finally {
     syncState.isSyncing = false;
   }
@@ -129,7 +135,9 @@ export async function processSyncQueue() {
 export function initAutoSyncListeners() {
   if (typeof window === "undefined" || listenersInitialized) return;
   listenersInitialized = true;
-  window.addEventListener("online", () => { void processSyncQueue(); });
+  window.addEventListener("online", () => {
+    void processSyncQueue();
+  });
   const auth = getSafeAuth();
   if (!auth) return;
   auth.onAuthStateChanged(user => {

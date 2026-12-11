@@ -4382,4 +4382,42 @@ onBeforeUnmount(() => {
     min-height: 44px;
   }
 }
+
+/* ===== Ajuste de altura real: la barra superior (App.vue) ocupa espacio y
+   q-page ya no debe medir 100vh completo, o toda la app queda "scrolleable" ===== */
+.showbeat-host {
+  min-height: calc(100dvh - 38px) !important;
+}
+
+/* Celular en horizontal: todo en una sola pantalla, sin scroll de página */
+@media (max-height: 540px) {
+  .showbeat-host {
+    min-height: calc(100dvh - 34px) !important;
+    height: calc(100dvh - 34px);
+    padding: 2px max(4px, env(safe-area-inset-right)) 2px
+      max(4px, env(safe-area-inset-left)) !important;
+    justify-content: stretch;
+  }
+  .app-shell {
+    min-height: 0 !important;
+    height: 100%;
+    border-radius: 12px;
+  }
+  .view-screen.active {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .board-shell {
+    min-height: 0 !important;
+    height: 100%;
+    margin: 0 auto !important;
+  }
+}
+
+/* Tablet en horizontal: que el contenedor llene el alto disponible */
+@media (min-height: 541px) and (max-height: 820px) {
+  .app-shell {
+    min-height: calc(100dvh - 54px);
+  }
+}
 </style>

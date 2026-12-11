@@ -21,15 +21,35 @@ function extractHashesFromShow(show) {
   return Array.from(hashes);
 }
 
+const DOWNLOAD_ATTEMPTS = 3;
+
+// Un audio que falla no debe cancelar la descarga de todos los demás.
+async function downloadAudioWithRetry(hash) {
+  let lastErr;
+  for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
+    try {
+      return await getAudioBlob(hash);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < DOWNLOAD_ATTEMPTS) {
+        await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
+      }
+    }
+  }
+  throw lastErr;
+}
+
 export async function pullAllUserShowsFromCloud() {
   const auth = getSafeAuth();
   const firestore = getSafeFirestore();
   const user = auth?.currentUser;
-  if (!user || !firestore || !navigator.onLine) return { showsCount: 0, audiosDownloaded: 0 };
+  if (!user || !firestore || !navigator.onLine)
+    return { showsCount: 0, audiosDownloaded: 0 };
 
   try {
     syncState.isSyncing = true;
     syncState.status = "syncing";
+    syncState.lastError = "";
     syncState.currentLabel = "Buscando shows en la nube...";
 
     const showsCol = collection(firestore, "users", user.uid, "shows");
@@ -49,9 +69,15 @@ export async function pullAllUserShowsFromCloud() {
       const showObj = {
         id: docSnap.id,
         title: data.title || data.profile?.name || "Show",
-        profile: data.profile || { id: docSnap.id, name: data.title || "Show", statics: [] },
+        profile: data.profile || {
+          id: docSnap.id,
+          name: data.title || "Show",
+          statics: []
+        },
         desks: Array.isArray(data.desks) ? data.desks : [],
-        updatedAt: data.updatedAt?.toMillis ? data.updatedAt.toMillis() : (data.updatedAt || Date.now()),
+        updatedAt: data.updatedAt?.toMillis
+          ? data.updatedAt.toMillis()
+          : data.updatedAt || Date.now(),
         syncStatus: "synced"
       };
       cloudShows.push(showObj);
@@ -66,13 +92,21 @@ export async function pullAllUserShowsFromCloud() {
     }
 
     // Mezclar con localStorage para que IndexPage los muestre inmediatamente
-    let currentState = { magicianName: user.displayName || "Mago", language: "es", profiles: [] };
+    let currentState = {
+      magicianName: user.displayName || "Mago",
+      language: "es",
+      profiles: []
+    };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) currentState = { ...currentState, ...JSON.parse(raw) };
-    } catch (err) { console.debug("[ShowBeat] localStorage vacío o inválido:", err); }
+    } catch (err) {
+      console.debug("[ShowBeat] localStorage vacío o inválido:", err);
+    }
 
-    const localMap = new Map((currentState.profiles || []).map(p => [p?.profile?.id, p]));
+    const localMap = new Map(
+      (currentState.profiles || []).map(p => [p?.profile?.id, p])
+    );
     for (const s of cloudShows) {
       if (!localMap.has(s.id)) {
         localMap.set(s.id, { profile: s.profile, desks: s.desks });
@@ -82,7 +116,11 @@ export async function pullAllUserShowsFromCloud() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
 
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("showbeat:cloud-shows-updated", { detail: currentState }));
+      window.dispatchEvent(
+        new CustomEvent("showbeat:cloud-shows-updated", {
+          detail: currentState
+        })
+      );
     }
 
     // Descargar los audios faltantes desde R2 a IndexedDB
@@ -93,10 +131,21 @@ export async function pullAllUserShowsFromCloud() {
     }
 
     let downloaded = 0;
+    const failed = [];
+    syncState.totalTasks = missingHashes.length;
+    syncState.completedTasks = 0;
+    syncState.failedTasks = 0;
     for (const hash of missingHashes) {
-      downloaded++;
-      syncState.currentLabel = `Descargando audio ${downloaded} de ${missingHashes.length}...`;
-      await getAudioBlob(hash);
+      syncState.currentLabel = `Descargando audio ${downloaded + failed.length + 1} de ${missingHashes.length}...`;
+      try {
+        await downloadAudioWithRetry(hash);
+        downloaded++;
+      } catch (err) {
+        console.warn(`[ShowBeat] No se pudo descargar el audio ${hash}:`, err);
+        failed.push({ hash, message: err?.message || String(err) });
+      }
+      syncState.completedTasks = downloaded + failed.length;
+      syncState.failedTasks = failed.length;
     }
 
     if (typeof window !== "undefined" && downloaded > 0) {
@@ -104,13 +153,26 @@ export async function pullAllUserShowsFromCloud() {
     }
 
     syncState.currentLabel = "";
-    syncState.status = "completed";
-    syncState.lastCompletedAt = Date.now();
-    return { showsCount: cloudShows.length, audiosDownloaded: downloaded };
+    syncState.totalTasks = 0;
+    syncState.completedTasks = 0;
+    if (failed.length > 0) {
+      syncState.status = "error";
+      syncState.lastError = `${failed.length} audio(s) sin descargar: ${failed[0].message}`;
+    } else {
+      syncState.status = "completed";
+      syncState.lastError = "";
+      syncState.lastCompletedAt = Date.now();
+    }
+    return {
+      showsCount: cloudShows.length,
+      audiosDownloaded: downloaded,
+      audiosFailed: failed.length
+    };
   } catch (err) {
     console.warn("[ShowBeat] Error descargando shows desde la nube:", err);
     syncState.currentLabel = "";
     syncState.status = "error";
+    syncState.lastError = err?.message || String(err);
     return { showsCount: 0, audiosDownloaded: 0 };
   } finally {
     syncState.isSyncing = false;
