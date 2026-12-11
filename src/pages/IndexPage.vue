@@ -4156,4 +4156,71 @@ onBeforeUnmount(() => {
   }
 }
 
+
+/* ===== OPTIMIZACIÓN PARA TABLET EN HORIZONTAL (ALTURA 541px - 820px) ===== */
+@media (min-height: 541px) and (max-height: 820px) {
+  /* 1. Pantalla de selección de Show en Tablet */
+  .show-selector-card {
+    padding: 18px 24px !important;
+    margin: 8px auto !important;
+    max-width: 92vw !important;
+  }
+  .home-greeting {
+    font-size: 1.65rem !important;
+    margin-bottom: 4px !important;
+  }
+  .home-question {
+    font-size: 1.05rem !important;
+    margin-bottom: 14px !important;
+  }
+  .show-carousel-tray {
+    padding: 14px 18px !important;
+    gap: 18px !important;
+  }
+  .show-circle-avatar {
+    width: 84px !important;
+    height: 84px !important;
+    font-size: 2.3rem !important;
+  }
+
+  /* 2. Mesa de sonido en vivo en Tablet (aprovecha todo el alto sin scroll) */
+  .board-shell {
+    padding: 8px 12px !important;
+    margin: 4px auto !important;
+  }
+  .main-grid {
+    grid-template-columns: 1.35fr 1fr !important;
+    gap: 10px !important;
+    padding: 0 8px !important;
+  }
+  .right-panel {
+    order: 0 !important;
+    gap: 8px !important;
+  }
+  .left-pad-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    grid-template-rows: repeat(4, clamp(62px, 11.5vh, 78px)) !important;
+    gap: 8px !important;
+  }
+  .right-blue-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-rows: repeat(3, clamp(60px, 11vh, 76px)) !important;
+    gap: 8px !important;
+  }
+  .progress-card {
+    height: clamp(66px, 12vh, 80px) !important;
+    min-height: 66px !important;
+    padding: 6px 12px !important;
+  }
+  .hot-cue-row {
+    grid-template-columns: repeat(5, 1fr) !important;
+    grid-template-rows: clamp(60px, 11vh, 76px) !important;
+    gap: 6px !important;
+  }
+  .pad-title,
+  .blue-slot-btn {
+    font-size: 0.85rem !important;
+  }
+}
+
 </style>
