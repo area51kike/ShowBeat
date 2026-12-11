@@ -3644,7 +3644,7 @@ onBeforeUnmount(() => {
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: 10000;
   padding: 12px;
 }
 .modal-backdrop.open {
@@ -4376,13 +4376,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Touch: botones cómodos */
-@media (pointer: coarse) {
-  button {
-    min-height: 44px;
-  }
-}
-
 /* ===== Ajuste de altura real: la barra superior (App.vue) ocupa espacio y
    q-page ya no debe medir 100vh completo, o toda la app queda "scrolleable" ===== */
 .showbeat-host {
@@ -4418,6 +4411,146 @@ onBeforeUnmount(() => {
 @media (min-height: 541px) and (max-height: 820px) {
   .app-shell {
     min-height: calc(100dvh - 54px);
+  }
+}
+
+/* ===== Celular en horizontal: barra inferior, reproductor y panel de edición ===== */
+@media (max-height: 540px) {
+  /* Barra inferior: botones centrados y del mismo alto */
+  .bottom-right-controls {
+    gap: 6px;
+    align-items: center;
+  }
+  .skip-2s-btn {
+    width: 46px !important;
+    height: 30px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    line-height: 1.05 !important;
+    font-size: 0.62rem !important;
+    white-space: nowrap;
+  }
+  .bottom-transport {
+    height: 30px !important;
+    align-items: stretch;
+    border-radius: 10px;
+  }
+  .bottom-transport button {
+    height: 100% !important;
+    min-height: 0 !important;
+    width: 44px;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .desk-page-btn {
+    min-height: 0 !important;
+  }
+
+  /* Reproductor: que el texto no se pise con los marcadores CUE */
+  .progress-card {
+    height: 50px !important;
+    min-height: 50px !important;
+    gap: 2px;
+  }
+  .progress-card .cue-track-pin {
+    height: 12px !important;
+  }
+  .now-playing-banner {
+    line-height: 1.2 !important;
+  }
+
+  /* Panel de edición del botón: 2 columnas compactas, sin salirse de la pantalla */
+  .modal-backdrop {
+    padding: 6px;
+  }
+  .button-editor-card {
+    max-width: min(900px, 96vw);
+    max-height: calc(100dvh - 12px);
+    overflow-y: auto;
+    border-width: 4px;
+    border-radius: 18px;
+    padding: 10px 14px 12px;
+  }
+  .close-x-circle {
+    top: 4px;
+    right: 4px;
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+    border-width: 3px;
+    z-index: 2;
+  }
+  .editor-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .editor-col,
+  .editor-two-col {
+    gap: 6px;
+  }
+  .ed-btn,
+  .ed-btn.sm,
+  .ed-name-input,
+  .ed-color-bar,
+  .ed-delay-row,
+  .ed-file-bar,
+  .ed-select {
+    height: 34px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+  }
+  .ed-btn.sm {
+    font-size: 0.7rem;
+  }
+  .ed-color-bar {
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+  .ed-delay-row {
+    padding: 0 10px;
+  }
+  .ed-delay-pill {
+    padding: 2px 10px;
+  }
+  .color-swatch {
+    width: 18px;
+    height: 18px;
+  }
+  .color-picker-native {
+    width: 22px;
+    height: 22px;
+  }
+  .ed-preview-btn {
+    width: 36px;
+    height: 28px;
+    border-radius: 10px;
+  }
+  .ed-wave-box {
+    height: 52px;
+    border-radius: 12px;
+  }
+  .ed-time-badge {
+    height: 28px;
+    font-size: 0.75rem;
+  }
+  .ed-slider-hdr {
+    font-size: 0.68rem;
+    margin-bottom: 2px;
+  }
+  .ed-green-track {
+    height: 28px;
+  }
+  .editor-footer-actions {
+    margin: 8px 0 0;
+    gap: 12px;
+  }
+  .ed-footer-btn {
+    height: 34px;
+    padding: 0 26px;
+    border-radius: 12px;
   }
 }
 </style>
