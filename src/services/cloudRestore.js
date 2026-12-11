@@ -61,10 +61,17 @@ export async function pullAllUserShowsFromCloud() {
       return { showsCount: 0, audiosDownloaded: 0 };
     }
 
+    const pendingDeletes = new Set(
+      (await db.syncQueue.where("type").equals("delete_show").toArray()).map(
+        i => i.targetId
+      )
+    );
+
     const cloudShows = [];
     const allNeededHashes = new Set();
 
     snap.forEach(docSnap => {
+      if (pendingDeletes.has(docSnap.id)) return;
       const data = docSnap.data();
       const showObj = {
         id: docSnap.id,

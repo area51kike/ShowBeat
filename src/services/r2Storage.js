@@ -1,7 +1,9 @@
 import { db } from "../db/showbeatDb";
 import { getSafeAuth } from "./firebaseApp";
 
-const WORKER_URL = import.meta.env.VITE_SIGNER_WORKER_URL || "https://showbeat-signer.magokike-showbeat.workers.dev";
+const WORKER_URL =
+  import.meta.env.VITE_SIGNER_WORKER_URL ||
+  "https://showbeat-signer.magokike-showbeat.workers.dev";
 
 async function getAuthHeaders(extra = {}) {
   const auth = getSafeAuth();
@@ -88,4 +90,15 @@ export async function getAudioBlob(hash) {
   });
 
   return blob;
+}
+
+export async function deleteAudioFromR2(hash) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${WORKER_URL}?hash=${encodeURIComponent(hash)}`, {
+    method: "DELETE",
+    headers
+  });
+  if (res.ok || res.status === 404) return true;
+  if (res.status === 405 || res.status === 501) return false; // el worker aún no soporta DELETE
+  throw new Error(`Error borrando audio de R2 (${res.status})`);
 }

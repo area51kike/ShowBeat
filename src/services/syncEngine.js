@@ -1,7 +1,7 @@
 import { reactive } from "vue";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../db/showbeatDb";
-import { uploadAudioToR2 } from "./r2Storage";
+import { uploadAudioToR2, deleteAudioFromR2 } from "./r2Storage";
 import { getSafeAuth, getSafeFirestore } from "./firebaseApp";
 
 const MAX_RETRIES = 5;
@@ -58,6 +58,14 @@ export async function syncShowMetaToFirestore(showId) {
   );
 }
 
+export async function deleteShowFromFirestore(showId) {
+  const auth = getSafeAuth();
+  const firestore = getSafeFirestore();
+  const user = auth?.currentUser;
+  if (!user || !firestore) throw new Error("Usuario no autenticado.");
+  await deleteDoc(doc(firestore, "users", user.uid, "shows", showId));
+}
+
 export async function processSyncQueue() {
   if (syncState.isSyncing) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
@@ -97,6 +105,16 @@ export async function processSyncQueue() {
           syncState.currentLabel = "Guardando show en la nube...";
           await syncShowMetaToFirestore(item.targetId);
           if (item.targetId) touchedShowIds.add(item.targetId);
+        } else if (item.type === "delete_show") {
+          syncState.currentLabel = "Borrando show de la nube...";
+          await deleteShowFromFirestore(item.targetId);
+          for (const hash of item.hashes || []) {
+            try {
+              await deleteAudioFromR2(hash);
+            } catch (e) {
+              console.warn("[ShowBeat] No se pudo borrar audio de R2:", e);
+            }
+          }
         }
         await db.syncQueue.delete(item.id);
         syncState.completedTasks += 1;

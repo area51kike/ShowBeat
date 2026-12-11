@@ -15,21 +15,35 @@ export async function registerAudioForSync(fileOrBlob, showId) {
     uploadedAt: existing?.uploadedAt || null
   });
   if (!existing?.uploaded) {
-    await enqueueUniqueTask({ type: "upload_audio", targetId: showId, hash, contentType: mimeType });
+    await enqueueUniqueTask({
+      type: "upload_audio",
+      targetId: showId,
+      hash,
+      contentType: mimeType
+    });
   }
   await refreshPendingCount();
   return hash;
 }
 
 export async function saveShowSnapshotForSync(showId, showPayload) {
-  await db.shows.put({ id: showId, ...showPayload, updatedAt: Date.now(), syncStatus: "pending" });
+  await db.shows.put({
+    id: showId,
+    ...showPayload,
+    updatedAt: Date.now(),
+    syncStatus: "pending"
+  });
   await enqueueUniqueTask({ type: "save_show_meta", targetId: showId });
   await refreshPendingCount();
-  if (typeof navigator !== "undefined" && navigator.onLine) void processSyncQueue();
+  if (typeof navigator !== "undefined" && navigator.onLine)
+    void processSyncQueue();
 }
 
 export async function queueAndUploadAllLocalShows() {
-  await db.syncQueue.where("status").equals("failed_permanent").modify({ status: "pending", retries: 0 });
+  await db.syncQueue
+    .where("status")
+    .equals("failed_permanent")
+    .modify({ status: "pending", retries: 0 });
 
   // Asegurar que los shows guardados en localStorage también estén en db.shows
   try {
@@ -83,10 +97,13 @@ export async function queueAndUploadAllLocalShows() {
 }
 
 export async function resolveAudioFile({ filename, hash, audioFilesMap }) {
-  if (filename && audioFilesMap.has(filename)) return audioFilesMap.get(filename);
+  if (filename && audioFilesMap.has(filename))
+    return audioFilesMap.get(filename);
   if (!hash) return null;
   const blob = await getAudioBlob(hash);
-  const file = new File([blob], filename || `${hash}.mp3`, { type: blob.type || "audio/mpeg" });
+  const file = new File([blob], filename || `${hash}.mp3`, {
+    type: blob.type || "audio/mpeg"
+  });
   if (filename) audioFilesMap.set(filename, file);
   return file;
 }
@@ -94,14 +111,117 @@ export async function resolveAudioFile({ filename, hash, audioFilesMap }) {
 export async function hydrateAudioMapFromDexie(audioFilesMap) {
   const shows = await db.shows.toArray();
   for (const show of shows) {
-    const allTapers = [...(show.profile?.statics || []), ...(show.desks || []).flatMap(d => d.tapers || [])];
+    const allTapers = [
+      ...(show.profile?.statics || []),
+      ...(show.desks || []).flatMap(d => d.tapers || [])
+    ];
     for (const t of allTapers) {
-      if (t.file?.filename && t.file?.hash && !audioFilesMap.has(t.file.filename)) {
+      if (
+        t.file?.filename &&
+        t.file?.hash &&
+        !audioFilesMap.has(t.file.filename)
+      ) {
         const local = await db.audios.get(t.file.hash);
         if (local?.blob) {
-          audioFilesMap.set(t.file.filename, new File([local.blob], t.file.originalName || t.file.filename, { type: local.mimeType || "audio/mpeg" }));
+          audioFilesMap.set(
+            t.file.filename,
+            new File([local.blob], t.file.originalName || t.file.filename, {
+              type: local.mimeType || "audio/mpeg"
+            })
+          );
         }
       }
     }
   }
+}
+
+function hashesOfShow(show) {
+  const out = new Set();
+  const statics = show?.profile?.statics || [];
+  const desks = show?.desks || [];
+  statics.forEach(t => t?.file?.hash && out.add(t.file.hash));
+  desks.forEach(d =>
+    (d?.tapers || []).forEach(t => t?.file?.hash && out.add(t.file.hash))
+  );
+  return Array.from(out);
+}
+
+export async function deleteShowEverywhere(show, remainingProfiles = []) {
+  const showId = show?.profile?.id;
+  if (!showId) return;
+
+  // audios que otro show todavía usa NO se borran
+  const stillUsed = new Set();
+  remainingProfiles.forEach(p =>
+    hashesOfShow(p).forEach(h => stillUsed.add(h))
+  );
+  const others = await db.shows.toArray();
+  others
+    .filter(s => s.id !== showId)
+    .forEach(s => hashesOfShow(s).forEach(h => stillUsed.add(h)));
+  const orphanHashes = hashesOfShow(show).filter(h => !stillUsed.has(h));
+
+  await db.shows.delete(showId);
+  await db.syncQueue
+    .where("targetId")
+    .equals(showId)
+    .and(
+      t =>
+        t.type === "save_show_meta" ||
+        (t.type === "upload_audio" && orphanHashes.includes(t.hash))
+    )
+    .delete();
+  if (orphanHashes.length) await db.audios.bulkDelete(orphanHashes);
+
+  await enqueueUniqueTask({
+    type: "delete_show",
+    targetId: showId,
+    hashes: orphanHashes
+  });
+  await refreshPendingCount();
+  if (typeof navigator !== "undefined" && navigator.onLine) {
+    void processSyncQueue();
+  }
+}
+
+export async function syncShowNow(show) {
+  const id = show?.profile?.id;
+  if (!id) return;
+  for (const h of hashesOfShow(show)) {
+    const a = await db.audios.get(h);
+    if (a && !a.uploaded) {
+      await enqueueUniqueTask({
+        type: "upload_audio",
+        targetId: id,
+        hash: h,
+        contentType: a.mimeType || "audio/mpeg"
+      });
+    }
+  }
+  await saveShowSnapshotForSync(id, {
+    title: show.profile.name,
+    profile: show.profile,
+    desks: show.desks
+  });
+}
+
+export async function getShowsSyncInfo(profiles) {
+  const info = {};
+  for (const p of profiles) {
+    const id = p?.profile?.id;
+    if (!id) continue;
+    const rec = await db.shows.get(id);
+    const hashes = hashesOfShow(p);
+    let bytes = 0;
+    for (const h of hashes) {
+      const a = await db.audios.get(h);
+      if (a) bytes += a.size || 0;
+    }
+    info[id] = {
+      status: rec?.syncStatus || "local",
+      audios: hashes.length,
+      bytes
+    };
+  }
+  return info;
 }

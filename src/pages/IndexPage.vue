@@ -202,6 +202,11 @@
               <span>&gt;</span>
             </button>
 
+            <button class="settings-pill-btn" @click="openManage">
+              <span>🗂️ Administrar shows y nube</span>
+              <span>&gt;</span>
+            </button>
+
             <button
               class="settings-pill-btn span-2"
               @click="zipImportInputRef?.click()"
@@ -261,6 +266,46 @@
               >
                 ⬆️ Importar ZIP
               </button>
+            </div>
+          </div>
+
+          <div v-if="settingsSubView === 'manage'" class="settings-subpanel">
+            <h3 class="font-display subpanel-title blue"
+              >🗂️ Administrar shows y nube</h3
+            >
+            <p class="subpanel-desc">
+              Al borrar un show también se elimina de la nube.
+            </p>
+            <p v-if="!appState.profiles.length" class="subpanel-desc">
+              No hay shows.
+            </p>
+            <div
+              v-for="(pObj, idx) in appState.profiles"
+              :key="pObj.profile.id || idx"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+                padding: 8px 0;
+                border-top: 1px solid rgba(0, 0, 0, 0.1);
+              "
+            >
+              <span style="font-size: 1.4rem">{{
+                pObj.profile.icon || "🎩"
+              }}</span>
+              <div style="flex: 1; min-width: 150px">
+                <div style="font-weight: 800">{{ pObj.profile.name }}</div>
+                <div style="font-size: 0.8rem; opacity: 0.75">{{
+                  cloudLabel(pObj)
+                }}</div>
+              </div>
+              <button class="subpanel-btn blue" @click="syncShowToCloud(idx)"
+                >☁️ Subir</button
+              >
+              <button class="subpanel-btn red" @click="deleteShow(idx)"
+                >🗑️ Borrar</button
+              >
             </div>
           </div>
         </div>
@@ -990,7 +1035,10 @@ import {
   registerAudioForSync,
   saveShowSnapshotForSync,
   resolveAudioFile,
-  hydrateAudioMapFromDexie
+  hydrateAudioMapFromDexie,
+  deleteShowEverywhere,
+  syncShowNow,
+  getShowsSyncInfo
 } from "../services/showbeatBridge";
 
 const STORAGE_KEY = "showbeat_state_v1";
@@ -1296,7 +1344,7 @@ function loadState() {
       if (
         parsed &&
         Array.isArray(parsed.profiles) &&
-        parsed.profiles.length > 0
+        parsed.profiles.length >= 0
       ) {
         appState.magicianName = parsed.magicianName || "Mago Kike";
         appState.language = parsed.language || "es";
@@ -1369,6 +1417,70 @@ function restoreFactoryDefaults() {
   showToast("🔄 Proyecto restaurado");
 }
 
+/* ================= ADMINISTRAR SHOWS Y NUBE ================= */
+const manageInfo = ref({});
+
+async function refreshManageInfo() {
+  try {
+    manageInfo.value = await getShowsSyncInfo(appState.profiles);
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+function openManage() {
+  settingsSubView.value = "manage";
+  void refreshManageInfo();
+}
+
+function cloudLabel(pObj) {
+  const i = manageInfo.value[pObj.profile.id];
+  if (!i) return "…";
+  const estado =
+    i.status === "synced"
+      ? "☁️ En la nube"
+      : i.status === "pending"
+        ? "⏳ Pendiente de subir"
+        : "📱 Solo en este dispositivo";
+  return `${estado} · ${i.audios} audios · ${(i.bytes / 1048576).toFixed(1)} MB`;
+}
+
+async function syncShowToCloud(idx) {
+  const pObj = appState.profiles[idx];
+  if (!pObj) return;
+  if (!pObj.profile.id) pObj.profile.id = `show-${Date.now()}-${idx}`;
+  persistState(false);
+  await syncShowNow(JSON.parse(JSON.stringify(pObj)));
+  showToast(`☁️ Subiendo "${pObj.profile.name}"...`);
+  setTimeout(refreshManageInfo, 1500);
+}
+
+async function deleteShow(idx) {
+  const pObj = appState.profiles[idx];
+  if (!pObj) return;
+  const name = pObj.profile.name;
+  if (
+    !window.confirm(
+      `¿Borrar "${name}"?\n\nSe eliminará de este dispositivo y de la nube (y sus audios si ningún otro show los usa). No se puede deshacer.`
+    )
+  )
+    return;
+
+  if (!pObj.profile.id) pObj.profile.id = `show-${Date.now()}-${idx}`;
+  const snapshot = JSON.parse(JSON.stringify(pObj));
+
+  appState.profiles.splice(idx, 1);
+  if (currentProfileIndex.value >= appState.profiles.length) {
+    currentProfileIndex.value = Math.max(0, appState.profiles.length - 1);
+  }
+  currentDeskIndex.value = 0;
+  persistState(false);
+
+  await deleteShowEverywhere(snapshot, appState.profiles);
+  await refreshManageInfo();
+  showToast(`🗑️ Show "${name}" borrado`);
+}
+
 /* ================= ZIP IMPORT / EXPORT ================= */
 function mimeFromName(name) {
   const ext = (name.split(".").pop() || "").toLowerCase();
@@ -1418,16 +1530,27 @@ async function onZipImportChange(e) {
       return;
     }
 
-    const profiles = parsed.profiles.map((p, i) => ({
-      profile: {
-        id: p.profile?.id || `show-${Date.now()}-${i}`,
-        name: p.profile?.name || `Show ${i + 1}`,
-        icon: p.profile?.icon || "🎩",
-        color: p.profile?.color || "#fde047",
-        statics: p.profile?.statics || []
-      },
-      desks: p.desks && p.desks.length ? p.desks : createEmptyDesks()
-    }));
+    const stamp = Date.now();
+    const usedNames = new Set(
+      appState.profiles.map(p => (p.profile.name || "").toLowerCase())
+    );
+    const newProfiles = parsed.profiles.map((p, i) => {
+      const base = p.profile?.name || `Show ${i + 1}`;
+      let name = base;
+      let n = 2;
+      while (usedNames.has(name.toLowerCase())) name = `${base} (${n++})`;
+      usedNames.add(name.toLowerCase());
+      return {
+        profile: {
+          id: `show-${stamp}-${i}`, // id nuevo: nunca pisa otro show
+          name,
+          icon: p.profile?.icon || "🎩",
+          color: p.profile?.color || "#fde047",
+          statics: p.profile?.statics || []
+        },
+        desks: p.desks && p.desks.length ? p.desks : createEmptyDesks()
+      };
+    });
 
     const audioEntries = new Map();
     Object.values(zip.files).forEach(f => {
@@ -1435,28 +1558,59 @@ async function onZipImportChange(e) {
       audioEntries.set(f.name.split("/").pop(), f);
     });
 
-    const tapers = collectTapers(profiles);
+    const cache = new Map(); // nombre original -> { finalName, hash }
     let loaded = 0;
-    for (const taper of tapers) {
-      const fname = taper.file?.filename;
-      if (!fname) continue;
-      const entry = audioEntries.get(fname);
-      if (!entry) continue;
-      const blob = await entry.async("blob");
-      const audioFile = new File([blob], fname, { type: mimeFromName(fname) });
-      audioFilesMap.set(fname, audioFile);
-      taper.file.hash = await registerAudioForSync(
-        audioFile,
-        profiles[0].profile.id
-      );
-      loaded++;
+    let missing = 0;
+    let step = 0;
+    for (const pObj of newProfiles) {
+      for (const taper of collectTapers([pObj])) {
+        const fname = taper.file?.filename;
+        if (!fname) continue;
+        if (!cache.has(fname)) {
+          const entry = audioEntries.get(fname);
+          if (!entry) {
+            cache.set(fname, null);
+            missing++;
+            continue;
+          }
+          step++;
+          showToast(`⏳ Cargando audio ${step}...`);
+          const blob = await entry.async("blob");
+          let finalName = fname;
+          const existing = audioFilesMap.get(fname);
+          // mismo nombre pero distinto audio: no pisar el anterior
+          if (existing && existing.size !== blob.size) {
+            finalName = `${stamp}_${step}_${fname}`;
+          }
+          const audioFile = new File([blob], finalName, {
+            type: mimeFromName(fname)
+          });
+          audioFilesMap.set(finalName, audioFile);
+          const hash = await registerAudioForSync(audioFile, pObj.profile.id);
+          cache.set(fname, { finalName, hash });
+          loaded++;
+        }
+        const info = cache.get(fname);
+        if (!info) continue;
+        taper.file.filename = info.finalName;
+        taper.file.hash = info.hash;
+      }
     }
 
-    appState.profiles = profiles;
-    currentProfileIndex.value = 0;
-    currentDeskIndex.value = 0;
-    persistState(true);
-    showToast(`✅ ZIP importado: ${profiles.length} show(s), ${loaded} audios`);
+    appState.profiles = appState.profiles.concat(newProfiles);
+    persistState(false);
+    for (const pObj of newProfiles) {
+      const clean = JSON.parse(JSON.stringify(pObj));
+      void saveShowSnapshotForSync(clean.profile.id, {
+        title: clean.profile.name,
+        profile: clean.profile,
+        desks: clean.desks
+      });
+    }
+    showToast(
+      `✅ ZIP importado: ${newProfiles.length} show(s) nuevo(s), ${loaded} audios` +
+        (missing ? `, faltan ${missing}` : "")
+    );
   } catch (err) {
     console.error(err);
     showToast("❌ Error leyendo el ZIP");
