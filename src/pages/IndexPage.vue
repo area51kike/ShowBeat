@@ -1,23 +1,27 @@
 <template>
-  <q-page class="flex flex-center">
-    <div class="column items-center">
-      <img
-        alt="Quasar logo"
-        src="~@/assets/quasar-logo-vertical.svg"
-        style="width: 200px; height: 200px"
-      />
-
-      <q-btn
-        class="q-mt-md"
-        color="primary"
-        to="/second"
-        label="Go to Second Page"
-        no-caps
-      />
-    </div>
+  <q-page class="showbeat-page">
+    <iframe
+      :src="appUrl"
+      class="showbeat-frame"
+      allow="autoplay; fullscreen"
+      title="ShowBeat"
+    />
   </q-page>
 </template>
 
 <script setup lang="ts">
-//
+const appUrl = `${import.meta.env.BASE_URL}showbeat/index.html`;
 </script>
+
+<style scoped>
+.showbeat-page {
+  padding: 0;
+  min-height: 100vh;
+}
+.showbeat-frame {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  border: 0;
+}
+</style>

@@ -1,0 +1,4197 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>ShowBeat - Estudio y Mesa de Sonido</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #0d8fd8;
+        --bar-bg: #f4f6f9;
+        --btn-white: #ffffff;
+        --btn-blue: #0077ff;
+        --btn-blue-dark: #1d4ed8;
+        --btn-orange: #ff9800;
+        --btn-green: #00c805;
+        --text-dark: #0f172a;
+        --text-light: #ffffff;
+        --shadow-soft: 0 4px 0 rgba(0, 0, 0, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+      }
+
+      input,
+      textarea,
+      select {
+        user-select: text;
+      }
+
+      body {
+        background-color: #0b192c;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        overflow-x: hidden;
+      }
+
+      .font-display {
+        font-family: "Fredoka", "Inter", sans-serif;
+      }
+
+      .text-outline-blue {
+        text-shadow:
+          0 2px 0 #084298,
+          -1px -1px 0 #084298,
+          1px -1px 0 #084298,
+          -1px 1px 0 #084298,
+          1px 1px 0 #084298;
+      }
+
+      /* Contenedor principal de la app */
+      .app-shell {
+        width: 100%;
+        max-width: 1140px;
+        min-height: 610px;
+        background: linear-gradient(180deg, #1b9ce5 0%, #0d8fd8 100%);
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Vistas */
+      .view-screen {
+        display: none;
+        flex: 1;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+      }
+
+      .view-screen.active {
+        display: flex;
+      }
+
+      /* ================= PANTALLA 1: INICIO / SELECCIÓN DE SHOW ================= */
+      .home-screen {
+        background: radial-gradient(circle at 50% 25%, #2ab0f6 0%, #0d8fd8 75%);
+        justify-content: space-between;
+        padding: 18px 24px 20px;
+        position: relative;
+      }
+
+      .magic-logo-badge {
+        background: #ffffff;
+        border: 3px solid #0f172a;
+        border-radius: 14px;
+        padding: 6px 18px;
+        box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        transform: rotate(-1.5deg);
+      }
+
+      .show-selector-card {
+        background: #0066cc;
+        border-radius: 28px;
+        padding: 20px 24px 24px;
+        box-shadow:
+          0 10px 0 #004999,
+          0 18px 30px rgba(0, 0, 0, 0.25);
+        max-width: 840px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .show-carousel-tray {
+        background: #eef6ff;
+        border-radius: 22px;
+        padding: 18px 16px;
+        box-shadow: inset 0 3px 6px rgba(0, 40, 100, 0.12);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .show-carousel-tray::-webkit-scrollbar {
+        display: none;
+      }
+
+      .show-item-card {
+        flex: 0 0 auto;
+        min-width: 122px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: transform 0.15s ease;
+        position: relative;
+      }
+      .show-item-card:hover {
+        transform: translateY(-4px);
+      }
+      .show-item-card:active {
+        transform: scale(0.96);
+      }
+
+      .show-circle-avatar {
+        width: 82px;
+        height: 82px;
+        border-radius: 50%;
+        border: 4px solid #ffffff;
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.3rem;
+        background: #fde047;
+        overflow: hidden;
+      }
+
+      .round-nav-btn {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #f8fafc;
+        border: 3px solid #e2e8f0;
+        box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.1s ease;
+      }
+      .round-nav-btn:active {
+        transform: translateY(3px);
+      }
+
+      /* ================= PANTALLA 2: AJUSTES ================= */
+      .settings-screen {
+        background: #eaf5ff;
+        color: #0f172a;
+        padding: 0 0 24px;
+      }
+
+      .settings-header {
+        background: #ffffff;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+      }
+
+      .settings-pill-btn {
+        background: linear-gradient(180deg, #1d5fd1 0%, #1549a8 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 999px;
+        height: 68px;
+        padding: 0 28px;
+        font-size: 1.25rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow:
+          0 6px 0 #0d3278,
+          0 10px 18px rgba(0, 0, 0, 0.15);
+        cursor: pointer;
+        transition:
+          transform 0.1s ease,
+          filter 0.15s ease;
+      }
+      .settings-pill-btn:hover {
+        filter: brightness(1.06);
+      }
+      .settings-pill-btn:active {
+        transform: translateY(3px);
+      }
+
+      /* ================= PANTALLA 3: MESA DE SONIDO ================= */
+      .desk-screen {
+        background-color: var(--bg-canvas);
+        gap: 12px;
+        padding-bottom: 12px;
+      }
+
+      .top-bar {
+        background-color: var(--bar-bg);
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-bottom-left-radius: 16px;
+        border-bottom-right-radius: 16px;
+        flex-wrap: wrap;
+      }
+
+      .top-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill-btn {
+        border: none;
+        border-radius: 16px;
+        height: 44px;
+        padding: 0 14px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        box-shadow: var(--shadow-soft);
+        transition:
+          transform 0.08s ease,
+          filter 0.15s ease;
+      }
+      .pill-btn:active {
+        transform: translateY(2px);
+      }
+
+      .btn-back {
+        background-color: var(--btn-blue);
+        color: #fff;
+        width: 54px;
+        padding: 0;
+        font-size: 1.35rem;
+      }
+      .btn-reset {
+        background-color: var(--btn-orange);
+        color: #fff;
+        width: 52px;
+        padding: 0;
+        font-size: 1.25rem;
+      }
+      .btn-timer {
+        background-color: var(--btn-green);
+        color: #fff;
+        min-width: 132px;
+      }
+      .btn-timer.armed {
+        background-color: #f59e0b;
+        outline: 3px solid #ffffff;
+      }
+      .btn-timer.counting {
+        background-color: #ef4444;
+        outline: 3px solid #ffffff;
+        animation: pulseTimer 1s infinite;
+      }
+
+      .btn-edit-mode {
+        background-color: #e2e8f0;
+        color: #0f172a;
+        border: 2px solid #cbd5e1;
+      }
+      .btn-edit-mode.active {
+        background-color: #facc15;
+        color: #0f172a;
+        border-color: #ca8a04;
+        box-shadow: 0 0 15px rgba(250, 204, 21, 0.7);
+      }
+
+      @keyframes pulseTimer {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.03);
+        }
+      }
+
+      /* ===== CONTROL DE VOLUMEN TIPO DESLIZADOR (ESTILO NEUMÓRFICO) ===== */
+      .vol-slider-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #e9edf3;
+        border-radius: 999px;
+        padding: 0 14px 0 12px;
+        height: 48px;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.14);
+      }
+
+      .vol-icon-btn {
+        background: none;
+        border: none;
+        font-size: 1.25rem;
+        cursor: pointer;
+        padding: 0;
+        width: 28px;
+        line-height: 1;
+      }
+
+      .vol-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 170px;
+        height: 24px;
+        border-radius: 999px;
+        outline: none;
+        cursor: pointer;
+        --pct: 66.6%;
+        background:
+          linear-gradient(90deg, #4ee3e3 0%, #4cef4f 100%) 0 0 / var(--pct) 100%
+            no-repeat,
+          #f1f3f6;
+        box-shadow:
+          inset 0 2px 4px rgba(0, 0, 0, 0.28),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+        touch-action: none;
+      }
+      .vol-slider::-webkit-slider-runnable-track {
+        height: 24px;
+        background: transparent;
+        border-radius: 999px;
+      }
+      .vol-slider::-moz-range-track {
+        height: 24px;
+        background: transparent;
+        border-radius: 999px;
+      }
+      .vol-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 36px;
+        height: 36px;
+        margin-top: -6px;
+        border-radius: 50%;
+        border: none;
+        background:
+          radial-gradient(
+            ellipse 14px 9px at 32% 27%,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(255, 255, 255, 0) 100%
+          ),
+          radial-gradient(circle at 50% 40%, #f3f4f6 0%, #dfe3e8 100%);
+        box-shadow:
+          0 5px 10px rgba(0, 0, 0, 0.32),
+          0 1px 2px rgba(0, 0, 0, 0.25);
+        cursor: grab;
+      }
+      .vol-slider::-moz-range-thumb {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: none;
+        background:
+          radial-gradient(
+            ellipse 14px 9px at 32% 27%,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(255, 255, 255, 0) 100%
+          ),
+          radial-gradient(circle at 50% 40%, #f3f4f6 0%, #dfe3e8 100%);
+        box-shadow:
+          0 5px 10px rgba(0, 0, 0, 0.32),
+          0 1px 2px rgba(0, 0, 0, 0.25);
+        cursor: grab;
+      }
+      .vol-slider:active::-webkit-slider-thumb {
+        cursor: grabbing;
+      }
+
+      .vol-percent {
+        color: #0f172a;
+        font-weight: 800;
+        font-size: 0.85rem;
+        min-width: 44px;
+        text-align: right;
+      }
+
+      .transport-pill {
+        display: flex;
+        background-color: var(--btn-orange);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: var(--shadow-soft);
+        height: 44px;
+      }
+      .transport-pill button {
+        background: transparent;
+        border: none;
+        color: #fff;
+        width: 52px;
+        font-size: 1.15rem;
+        cursor: pointer;
+      }
+      .transport-pill button + button {
+        border-left: 1px solid rgba(255, 255, 255, 0.25);
+      }
+      .transport-pill button:active {
+        background: rgba(0, 0, 0, 0.2);
+      }
+
+      .profile-pill-info {
+        background: #e2e8f0;
+        color: var(--text-dark);
+        padding: 6px 12px;
+        border-radius: 14px;
+        font-size: 0.85rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        max-width: 170px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        gap: 14px;
+        padding: 0 14px;
+      }
+
+      .left-pad-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 82px);
+        gap: 10px;
+      }
+
+      .pad-btn {
+        background-color: var(--btn-white);
+        color: var(--text-dark);
+        border: none;
+        border-radius: 14px;
+        box-shadow: var(--shadow-soft);
+        cursor: pointer;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.08s ease,
+          background-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .pad-btn:active {
+        transform: translateY(2px);
+      }
+      .pad-btn.empty-slot {
+        opacity: 0.88;
+      }
+
+      .edit-mode-active .pad-btn,
+      .edit-mode-active .blue-slot-btn {
+        outline: 2.5px dashed #facc15;
+        outline-offset: -3px;
+      }
+
+      .edit-pencil-tag {
+        position: absolute;
+        top: 4px;
+        right: 6px;
+        font-size: 0.72rem;
+        background: rgba(15, 23, 42, 0.75);
+        color: #facc15;
+        border-radius: 6px;
+        padding: 1px 5px;
+        pointer-events: none;
+      }
+
+      .pad-btn.playing,
+      .blue-slot-btn.playing {
+        background-color: #16a34a !important;
+        color: #ffffff !important;
+        outline: 3px solid #fef08a !important;
+        box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+        transform: scale(1.02);
+      }
+
+      .pad-btn.scheduled,
+      .blue-slot-btn.scheduled {
+        background-color: #f59e0b !important;
+        color: #ffffff !important;
+        outline: 3px solid #ffffff !important;
+      }
+
+      .pad-title {
+        font-weight: 800;
+        font-size: 0.94rem;
+        line-height: 1.2;
+        max-width: 100%;
+        word-break: break-word;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+      }
+
+      .playing-badge {
+        font-size: 0.68rem;
+        font-weight: 800;
+        margin-top: 4px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        background: rgba(0, 0, 0, 0.28);
+        color: #fff;
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+
+      .right-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .progress-card {
+        background: linear-gradient(90deg, #b59b2d 0%, #c8ad37 100%);
+        border-radius: 14px;
+        padding: 8px 14px;
+        height: 82px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: var(--shadow-soft);
+        color: #fff;
+      }
+
+      .now-playing-banner {
+        font-size: 0.85rem;
+        font-weight: 800;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 7px;
+        background: rgba(255, 255, 255, 0.45);
+        border-radius: 999px;
+        position: relative;
+        cursor: pointer;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: #ffffff;
+        border-radius: 999px;
+      }
+      .progress-thumb {
+        width: 16px;
+        height: 16px;
+        background: #ffffff;
+        border-radius: 50%;
+        position: absolute;
+        top: 50%;
+        left: 0%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        z-index: 4;
+      }
+
+      .cue-markers-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .cue-track-pin {
+        position: absolute;
+        top: 50%;
+        width: 5px;
+        height: 13px;
+        border-radius: 2px;
+        border: 1px solid #ffffff;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      }
+
+      .time-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      /* Cuadrícula de 3 filas x 2 columnas (6 botones permanentes) */
+      .right-blue-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(3, 82px);
+        gap: 10px;
+      }
+
+      .blue-slot-btn {
+        background-color: var(--btn-blue-dark);
+        color: var(--text-light);
+        border: none;
+        border-radius: 14px;
+        box-shadow: var(--shadow-soft);
+        cursor: pointer;
+        padding: 8px 10px;
+        font-weight: 800;
+        font-size: 0.92rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.08s ease,
+          background-color 0.15s ease;
+      }
+      .blue-slot-btn:active {
+        transform: translateY(2px);
+      }
+
+      /* ================= FILA DE 5 BOTONES HOT CUE (DEBAJO DE LOS PERMANENTES) ================= */
+      .hot-cue-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: 82px;
+        gap: 8px;
+      }
+
+      .hot-cue-btn {
+        background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+        color: #cbd5e1;
+        border: 2px solid #334155;
+        border-radius: 14px;
+        box-shadow: var(--shadow-soft);
+        cursor: pointer;
+        padding: 6px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.08s ease,
+          filter 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .hot-cue-btn:hover {
+        filter: brightness(1.08);
+      }
+      .hot-cue-btn:active {
+        transform: translateY(2px);
+      }
+
+      .hot-cue-btn.assigned {
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.85);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      }
+
+      .hot-cue-btn.cue-0.assigned {
+        background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+        box-shadow:
+          0 4px 0 #7f1d1d,
+          0 0 12px rgba(239, 68, 68, 0.45);
+      }
+      .hot-cue-btn.cue-1.assigned {
+        background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
+        box-shadow:
+          0 4px 0 #7c2d12,
+          0 0 12px rgba(249, 115, 22, 0.45);
+      }
+      .hot-cue-btn.cue-2.assigned {
+        background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
+        box-shadow:
+          0 4px 0 #713f12,
+          0 0 12px rgba(234, 179, 8, 0.45);
+      }
+      .hot-cue-btn.cue-3.assigned {
+        background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+        box-shadow:
+          0 4px 0 #14532d,
+          0 0 12px rgba(34, 197, 94, 0.45);
+      }
+      .hot-cue-btn.cue-4.assigned {
+        background: linear-gradient(180deg, #06b6d4 0%, #0e7490 100%);
+        box-shadow:
+          0 4px 0 #164e63,
+          0 0 12px rgba(6, 182, 212, 0.45);
+      }
+
+      .hot-cue-badge {
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        opacity: 0.92;
+      }
+
+      .hot-cue-number {
+        font-size: 1.15rem;
+        font-weight: 900;
+        line-height: 1;
+      }
+
+      .hot-cue-time {
+        font-size: 0.68rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        background: rgba(0, 0, 0, 0.28);
+        padding: 1px 5px;
+        border-radius: 6px;
+        max-width: 96%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .hot-cue-clear-x {
+        position: absolute;
+        top: 3px;
+        right: 4px;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        z-index: 2;
+      }
+      .hot-cue-clear-x:hover {
+        background: #dc2626;
+      }
+
+      .bottom-bar {
+        padding: 4px 14px 2px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .desk-selector {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .desk-page-btn {
+        width: 50px;
+        height: 46px;
+        border-radius: 14px;
+        border: none;
+        background-color: var(--btn-white);
+        color: var(--text-dark);
+        font-size: 1.1rem;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: var(--shadow-soft);
+      }
+      .desk-page-btn.active {
+        background-color: var(--btn-blue);
+        color: #ffffff;
+      }
+
+      .bottom-right-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .skip-2s-btn {
+        width: 64px;
+        height: 46px;
+        border-radius: 14px;
+        border: none;
+        background-color: var(--btn-blue);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.82rem;
+        cursor: pointer;
+        box-shadow: var(--shadow-soft);
+      }
+
+      .bottom-transport {
+        display: flex;
+        background-color: var(--btn-orange);
+        border-radius: 14px;
+        overflow: hidden;
+        height: 46px;
+        box-shadow: var(--shadow-soft);
+      }
+      .bottom-transport button {
+        background: transparent;
+        border: none;
+        color: #fff;
+        width: 58px;
+        font-size: 1.15rem;
+        cursor: pointer;
+      }
+      .bottom-transport button + button {
+        border-left: 1px solid rgba(255, 255, 255, 0.25);
+      }
+      .bottom-transport button.active-mode {
+        background: rgba(0, 0, 0, 0.26);
+      }
+
+      /* ================= PANTALLA 4: MAGIC STUDIO (EDITOR DE ONDA) ================= */
+      .studio-screen {
+        background-color: #1f242d;
+        color: #f8fafc;
+        justify-content: space-between;
+      }
+
+      .studio-topbar {
+        background: #262c36;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #333b48;
+      }
+
+      .studio-pill {
+        background: #2f3744;
+        color: #e2e8f0;
+        border: 1px solid #404a59;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 0.15s ease;
+      }
+      .studio-pill:hover {
+        background: #3b4555;
+      }
+      .studio-pill.save-red {
+        background: #f06553;
+        color: #ffffff;
+        border-color: #f06553;
+        box-shadow: 0 4px 12px rgba(240, 101, 83, 0.4);
+      }
+
+      .studio-tool-btn {
+        width: 68px;
+        padding: 10px 4px;
+        border-radius: 12px;
+        background: transparent;
+        border: 1.5px solid transparent;
+        color: #cbd5e1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .studio-tool-btn.active {
+        border-color: #f06553;
+        color: #f06553;
+        background: rgba(240, 101, 83, 0.1);
+      }
+
+      /* ================= MODAL DE EDICIÓN DE BOTÓN ================= */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(6, 20, 42, 0.72);
+        backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 12px;
+      }
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .button-editor-card {
+        background: #ffffff;
+        border: 6px solid #0077ff;
+        border-radius: 28px;
+        width: 100%;
+        max-width: 860px;
+        padding: 20px 22px 28px;
+        position: relative;
+        box-shadow: 0 25px 55px rgba(0, 0, 0, 0.55);
+        color: #0f172a;
+      }
+
+      .close-x-circle {
+        position: absolute;
+        top: -18px;
+        right: -18px;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #e0f2fe;
+        border: 4px solid #ffffff;
+        color: #0284c7;
+        font-size: 1.4rem;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      }
+
+      #modalMiniWaveCanvas {
+        touch-action: none;
+        cursor: ew-resize;
+      }
+
+      /* Toast de notificación (reemplaza alert) */
+      .toast-box {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%) translateY(100px);
+        background: #0f172a;
+        color: #ffffff;
+        border: 2px solid #38bdf8;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        z-index: 100;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        transition: transform 0.25s ease;
+        pointer-events: none;
+      }
+      .toast-box.show {
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 860px) {
+        .main-grid {
+          grid-template-columns: 1fr;
+        }
+        .left-pad-grid {
+          grid-template-rows: repeat(4, 72px);
+        }
+        .right-blue-grid {
+          grid-template-rows: repeat(3, 72px);
+        }
+        .hot-cue-row {
+          grid-template-rows: 72px;
+        }
+        .vol-slider {
+          width: 130px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Inputs ocultos para archivos -->
+
+    <input
+      type="file"
+      id="zipImportInput"
+      accept=".zip,application/zip"
+      class="hidden"
+    />
+    <input type="file" id="singleAudioInput" accept="audio/*" class="hidden" />
+    <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
+
+    <!-- Notificación flotante -->
+    <div id="toastBox" class="toast-box"></div>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="app-shell">
+      <!-- =====================================================================
+             1. PANTALLA DE INICIO / SELECCIÓN DE SHOW
+             ===================================================================== -->
+      <section id="homeScreen" class="view-screen home-screen active">
+        <!-- Fila Superior -->
+        <div class="flex items-center justify-between w-full">
+          <div class="w-14"></div>
+          <div class="magic-logo-badge">
+            <div
+              class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-none flex items-center gap-1.5"
+            >
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 26 26"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2"
+                  y="10"
+                  width="4"
+                  height="10"
+                  rx="2"
+                  fill="#0077ff"
+                />
+                <rect x="8" y="4" width="4" height="22" rx="2" fill="#ef4444" />
+                <rect
+                  x="14"
+                  y="8"
+                  width="4"
+                  height="14"
+                  rx="2"
+                  fill="#0077ff"
+                />
+                <rect
+                  x="20"
+                  y="12"
+                  width="4"
+                  height="8"
+                  rx="2"
+                  fill="#ef4444"
+                />
+              </svg>
+              <span>Show<span class="text-blue-600">Beat</span></span>
+            </div>
+            <div
+              class="bg-slate-900 text-white text-[10px] font-extrabold tracking-[0.28em] px-3 py-0.5 rounded mt-0.5"
+            >
+              MESA DE SONIDO
+            </div>
+          </div>
+          <button
+            id="homeAccountBtn"
+            class="round-nav-btn"
+            title="Perfil y Cuenta"
+          >
+            <span class="text-2xl text-blue-700">👤</span>
+          </button>
+        </div>
+
+        <!-- Tarjeta Central de Shows -->
+        <div class="show-selector-card my-auto">
+          <h1
+            id="homeGreetingText"
+            class="font-display text-2xl sm:text-4xl font-bold text-white text-center text-outline-blue mb-1"
+          >
+            Hola, Mago Kike 👋
+          </h1>
+          <p
+            id="homeQuestionText"
+            class="font-display text-lg sm:text-2xl font-bold text-white text-center text-outline-blue mb-4"
+          >
+            ¿Cuál es el show del día de hoy?
+          </p>
+
+          <div class="show-carousel-tray" id="showsCarousel">
+            <!-- Se renderiza dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Barra Inferior de Navegación -->
+        <div class="flex items-center justify-between w-full pt-2">
+          <div class="flex items-center gap-3">
+            <button id="homeSettingsBtn" class="round-nav-btn" title="Ajustes">
+              <span class="text-2xl">⚙️</span>
+            </button>
+            <button
+              id="homeQuickLoadBtn"
+              class="bg-white/95 hover:bg-white text-slate-900 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-md cursor-pointer"
+            >
+              📁 <span data-i18n="loadFolderShort">Cargar Carpeta</span>
+            </button>
+          </div>
+
+          <div
+            class="text-white/90 text-xs font-bold hidden sm:block"
+            id="homeStorageInfo"
+          >
+            Listo · Guarda tus audios directamente en cada botón
+          </div>
+
+          <button id="homeHelpBtn" class="round-nav-btn" title="Guía rápida">
+            <span class="text-2xl font-black text-red-600">!</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+             2. PANTALLA DE AJUSTES (SIN SUSCRIPCIÓN)
+             ===================================================================== -->
+      <section id="settingsScreen" class="view-screen settings-screen">
+        <div class="settings-header">
+          <button
+            id="settingsBackBtn"
+            class="w-11 h-11 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-black text-2xl flex items-center justify-center cursor-pointer"
+          >
+            &lt;
+          </button>
+          <h2
+            class="font-display text-3xl font-bold text-blue-700"
+            data-i18n="settingsTitle"
+            >Ajustes</h2
+          >
+          <div class="w-11"></div>
+        </div>
+
+        <div
+          class="flex-1 flex flex-col justify-center max-w-4xl w-full mx-auto px-5 py-6"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Cuenta -->
+            <button id="optAccountBtn" class="settings-pill-btn">
+              <span class="flex items-center gap-3"
+                ><span>👤</span>
+                <span data-i18n="optAccount">Cuenta</span></span
+              >
+              <span>&gt;</span>
+            </button>
+
+            <!-- Idioma -->
+            <button id="optLanguageBtn" class="settings-pill-btn">
+              <span class="flex items-center gap-3"
+                ><span>🌐</span>
+                <span id="langLabelBtn">Idioma: Español</span></span
+              >
+              <span>&gt;</span>
+            </button>
+
+            <!-- Restaurar -->
+            <button id="optRestoreBtn" class="settings-pill-btn">
+              <span class="flex items-center gap-3"
+                ><span>🕒</span>
+                <span data-i18n="optRestore">Restaurar</span></span
+              >
+              <span>&gt;</span>
+            </button>
+
+            <!-- Importar / Exportar -->
+            <button id="optImportExportBtn" class="settings-pill-btn">
+              <span class="flex items-center gap-3"
+                ><span>💾</span>
+                <span data-i18n="optImportExport"
+                  >Importar / Exportar</span
+                ></span
+              >
+              <span>&gt;</span>
+            </button>
+
+            <!-- Configurar Desde Archivo -->
+            <button
+              id="optLoadFolderBtn"
+              class="settings-pill-btn md:col-span-2"
+            >
+              <span class="flex items-center gap-3"
+                ><span>📂</span>
+                <span data-i18n="optFromFile"
+                  >Importar Show desde ZIP</span
+                ></span
+              >
+              <span>&gt;</span>
+            </button>
+          </div>
+
+          <!-- Subpanel dinámico dentro de Ajustes (Cuenta / Exportar / Restaurar) -->
+          <div
+            id="settingsSubPanel"
+            class="hidden mt-6 bg-white rounded-2xl p-5 shadow-lg border-2 border-blue-200"
+          ></div>
+        </div>
+
+        <div class="text-center text-xs text-blue-500 font-semibold">
+          ShowBeat Web Edition · Almacenamiento local activo
+        </div>
+      </section>
+
+      <!-- =====================================================================
+             3. PANTALLA PRINCIPAL: MESA DE SONIDO
+             ===================================================================== -->
+      <section id="deskScreen" class="view-screen desk-screen">
+        <!-- BARRA SUPERIOR -->
+        <div class="top-bar">
+          <div class="top-group">
+            <button
+              class="pill-btn btn-back"
+              id="deskBackHomeBtn"
+              title="Volver a Inicio"
+              >&lt;</button
+            >
+            <button
+              class="pill-btn btn-reset"
+              id="resetAudioBtn"
+              title="Reiniciar pista actual"
+              >↺</button
+            >
+            <button
+              class="pill-btn btn-timer"
+              id="timerBtn"
+              title="Programar cuenta regresiva"
+              >🕒 Timer</button
+            >
+            <button
+              class="pill-btn btn-edit-mode"
+              id="toggleEditModeBtn"
+              title="Activar/Desactivar edición de botones"
+            >
+              ✏️ <span data-i18n="editMode">Modo Edición</span>
+            </button>
+          </div>
+
+          <div class="top-group">
+            <!-- Volumen: deslizador -->
+            <div class="vol-slider-wrap" title="Volumen general">
+              <button
+                class="vol-icon-btn"
+                id="volIconBtn"
+                title="Silenciar / Activar sonido"
+                >🔊</button
+              >
+              <input
+                type="range"
+                id="volSlider"
+                class="vol-slider"
+                min="0"
+                max="150"
+                step="1"
+                value="100"
+                aria-label="Volumen general"
+              />
+              <span class="vol-percent" id="volDisplay">100%</span>
+            </div>
+
+            <div class="transport-pill">
+              <button id="topPlayBtn" title="Reproducir / Pausar">▶</button>
+              <button id="topStopBtn" title="Detener todo">⏹</button>
+            </div>
+
+            <div
+              class="profile-pill-info"
+              id="profileSwitcher"
+              title="Cambiar de Show"
+            >
+              <span id="profileIconBadge" class="text-lg">🎩</span>
+              <span id="profileNameText">Show</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CUERPO CENTRAL -->
+        <div class="main-grid" id="deskMainGrid">
+          <!-- Cuadrícula izquierda 4x4 (16 botones) -->
+          <div class="left-pad-grid" id="leftPadGrid"></div>
+
+          <!-- Panel derecho: Barra de tiempo + 3x2 botones permanentes (6) + Fila de 5 Hot Cues -->
+          <div class="right-panel">
+            <div class="progress-card">
+              <div class="now-playing-banner" id="nowPlayingBanner"
+                >Listo para reproducir</div
+              >
+              <div class="progress-track" id="progressTrack">
+                <div class="progress-fill" id="progressFill"></div>
+                <div class="cue-markers-layer" id="cueMarkersLayer"></div>
+                <div class="progress-thumb" id="progressThumb"></div>
+              </div>
+              <div class="time-row">
+                <span id="currentTimeText">00:00</span>
+                <span id="durationTimeText">00:00</span>
+              </div>
+            </div>
+
+            <!-- 6 Botones Permanentes (3 filas x 2 columnas) -->
+            <div class="right-blue-grid" id="rightBlueGrid"></div>
+
+            <!-- Fila de 5 botones Hot Cue (1, 2, 3, 4 y 5) debajo de los permanentes -->
+            <div class="hot-cue-row" id="hotCueRow"></div>
+          </div>
+        </div>
+
+        <!-- BARRA INFERIOR -->
+        <div class="bottom-bar">
+          <div class="desk-selector" id="deskSelector"></div>
+
+          <div class="bottom-right-controls">
+            <button
+              class="skip-2s-btn"
+              id="back2sBtn"
+              title="Retroceder 2 segundos"
+              >←<br />2s</button
+            >
+            <div class="bottom-transport">
+              <button id="prevTrackBtn" title="Pista anterior">|&lt;</button>
+              <button id="autoplayBtn" title="Reproducción continua"
+                >☰▶</button
+              >
+              <button id="loopBtn" title="Repetir pista (Loop)">🔁</button>
+              <button id="nextTrackBtn" title="Siguiente pista">&gt;|</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+             4. PANTALLA MAGIC STUDIO (EDITOR DE FORMA DE ONDA Y RECORTE)
+             ===================================================================== -->
+      <section id="studioScreen" class="view-screen studio-screen">
+        <!-- Barra superior -->
+        <div class="studio-topbar">
+          <div class="flex items-center gap-3">
+            <button
+              id="studioBackBtn"
+              class="text-white text-2xl font-black px-2 hover:text-red-400 cursor-pointer"
+              >&larr;</button
+            >
+            <span
+              class="font-bold text-base sm:text-lg text-white truncate max-w-[160px]"
+              id="studioTrackTitle"
+              >Magic Studio</span
+            >
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              id="studioRemoveInnerBtn"
+              class="studio-pill"
+              title="Elimina la zona entre los dos marcadores y une los extremos"
+            >
+              ✂️ Remove Interior
+            </button>
+            <button
+              id="studioRemoveOuterBtn"
+              class="studio-pill"
+              title="Conserva únicamente la selección entre los dos marcadores"
+            >
+              📐 Remover Exterior
+            </button>
+            <button id="studioSaveBtn" class="studio-pill save-red">
+              💾 Guardar
+            </button>
+          </div>
+        </div>
+
+        <!-- Zona central: Canvas de forma de onda + Barra lateral de herramientas -->
+        <div class="flex-1 flex overflow-hidden">
+          <div class="flex-1 flex flex-col justify-between p-4 gap-3">
+            <!-- Canvas principal interactivo con manijas rojas -->
+            <div
+              class="relative flex-1 bg-[#252b36] rounded-2xl border border-slate-700 overflow-hidden min-h-[240px]"
+              id="studioWaveContainer"
+            >
+              <canvas
+                id="studioWaveCanvas"
+                class="w-full h-full block cursor-ew-resize"
+              ></canvas>
+            </div>
+
+            <!-- Mini mapa panorámico -->
+            <div
+              class="h-11 bg-[#252b36] rounded-xl border border-slate-700 relative overflow-hidden"
+            >
+              <canvas
+                id="studioOverviewCanvas"
+                class="w-full h-full block"
+              ></canvas>
+            </div>
+
+            <!-- Panel contextual de herramientas (Ecualizador / Niveles / Volumen) -->
+            <div
+              id="studioSubToolBar"
+              class="hidden bg-[#282f3c] rounded-xl p-3 border border-slate-600 flex items-center justify-around gap-4 flex-wrap text-xs"
+            >
+            </div>
+
+            <!-- Controles inferiores -->
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <button
+                id="studioUndoBtn"
+                class="w-14 h-11 rounded-full border-2 border-[#f06553] text-slate-200 flex items-center justify-center text-lg hover:bg-slate-700 cursor-pointer"
+                title="Restaurar marcadores completos"
+              >
+                ↩
+              </button>
+
+              <div
+                class="bg-[#2c3340] text-slate-300 text-xs sm:text-sm px-4 py-2 rounded-full border border-slate-600 flex items-center gap-3"
+              >
+                <span
+                  >Arrastra los bordes rojos para elegir qué parte de la canción
+                  se queda.</span
+                >
+                <span
+                  id="studioSelectionReadout"
+                  class="font-mono text-amber-300 font-bold"
+                  >00:00.0 - 00:00.0</span
+                >
+              </div>
+
+              <button
+                id="studioPlayPauseBtn"
+                class="w-16 h-11 rounded-full border-2 border-[#f06553] bg-[#2c3340] text-[#f06553] font-black text-lg flex items-center justify-center hover:bg-[#f06553] hover:text-white cursor-pointer"
+              >
+                ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra lateral derecha de herramientas -->
+          <div
+            class="w-20 bg-[#262c36] border-l border-slate-700 flex flex-col items-center justify-around py-3 px-1"
+          >
+            <button class="studio-tool-btn" id="toolLoopBtn">
+              <span class="text-lg">🔁</span>
+              <span>Repetir</span>
+            </button>
+            <button class="studio-tool-btn active" id="toolTrimBtn">
+              <span class="text-lg">✂️</span>
+              <span>Recortar</span>
+            </button>
+            <button class="studio-tool-btn" id="toolLevelsBtn">
+              <span class="text-lg">📈</span>
+              <span>Niveles</span>
+            </button>
+            <button class="studio-tool-btn" id="toolEqBtn">
+              <span class="text-lg">🎚️</span>
+              <span>Ecualizador</span>
+            </button>
+            <button class="studio-tool-btn" id="toolVolBtn">
+              <span class="text-lg">🔊</span>
+              <span>Volumen</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =========================================================================
+         MODAL DE EDICIÓN DE BOTÓN / PISTA
+         ========================================================================= -->
+    <div id="buttonEditorModal" class="modal-backdrop">
+      <div class="button-editor-card">
+        <button id="closeEditorModalBtn" class="close-x-circle" title="Cerrar"
+          >✕</button
+        >
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          <!-- COLUMNA IZQUIERDA -->
+          <div class="flex flex-col gap-3">
+            <!-- Cambiar archivo -->
+            <button
+              id="modalPickFileBtn"
+              class="w-full h-12 rounded-2xl bg-[#00c805] hover:brightness-105 text-white font-extrabold text-lg shadow-[0_4px_0_#008f04] cursor-pointer"
+            >
+              Cambiar archivo
+            </button>
+
+            <!-- Nombre del botón -->
+            <input
+              type="text"
+              id="modalTrackNameInput"
+              placeholder="Nombre del botón (ej. Inicio)"
+              class="w-full h-12 rounded-2xl bg-[#bae6fd] text-slate-800 placeholder-slate-500 font-extrabold text-center text-lg px-4 outline-none focus:ring-4 focus:ring-blue-400"
+            />
+
+            <!-- Seleccionar color -->
+            <div
+              class="w-full h-12 rounded-2xl bg-[#6384ff] px-4 flex items-center justify-between text-white font-extrabold shadow-[0_4px_0_#4361d9]"
+            >
+              <span>Seleccionar color</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="color-swatch w-6 h-6 rounded-full bg-white border-2 border-slate-900 cursor-pointer"
+                  data-color="#ffffff"
+                ></button>
+                <button
+                  type="button"
+                  class="color-swatch w-6 h-6 rounded-full bg-[#38bdf8] border-2 border-white cursor-pointer"
+                  data-color="#38bdf8"
+                ></button>
+                <button
+                  type="button"
+                  class="color-swatch w-6 h-6 rounded-full bg-[#4ade80] border-2 border-white cursor-pointer"
+                  data-color="#4ade80"
+                ></button>
+                <button
+                  type="button"
+                  class="color-swatch w-6 h-6 rounded-full bg-[#facc15] border-2 border-white cursor-pointer"
+                  data-color="#facc15"
+                ></button>
+                <button
+                  type="button"
+                  class="color-swatch w-6 h-6 rounded-full bg-[#f472b6] border-2 border-white cursor-pointer"
+                  data-color="#f472b6"
+                ></button>
+                <input
+                  type="color"
+                  id="modalColorPicker"
+                  value="#ffffff"
+                  class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent"
+                  title="Color personalizado"
+                />
+              </div>
+            </div>
+
+            <!-- Efectos + Remover silencio -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <select
+                id="modalEffectSelect"
+                class="h-11 rounded-2xl bg-[#0077ff] text-white font-extrabold text-sm px-3 text-center shadow-[0_4px_0_#0055b8] cursor-pointer outline-none"
+              >
+                <option value="none">Efectos: Ninguno</option>
+                <option value="echo">Efecto: Eco Mágico</option>
+                <option value="hall">Efecto: Teatro / Sala</option>
+                <option value="radio">Efecto: Radio Retro</option>
+              </select>
+
+              <button
+                id="modalRemoveSilenceBtn"
+                class="h-11 rounded-2xl bg-[#00c805] hover:brightness-105 text-white font-extrabold text-sm px-2 shadow-[0_4px_0_#008f04] cursor-pointer"
+              >
+                Remover silencio
+              </button>
+            </div>
+
+            <!-- Retraso individual en segundos -->
+            <div
+              class="w-full h-12 rounded-2xl bg-[#f0f9ff] border-2 border-[#bae6fd] px-4 flex items-center justify-between"
+            >
+              <div class="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  id="modalDelayEnabled"
+                  class="w-5 h-5 accent-blue-600 cursor-pointer"
+                />
+                <label
+                  for="modalDelayEnabled"
+                  class="font-bold text-slate-600 cursor-pointer"
+                  >Retraso (seg)</label
+                >
+              </div>
+              <div
+                class="flex items-center gap-1 bg-[#bae6fd] px-3 py-1 rounded-full"
+              >
+                <input
+                  type="number"
+                  id="modalDelaySeconds"
+                  min="0"
+                  max="120"
+                  value="0"
+                  class="w-12 bg-transparent text-center font-extrabold text-slate-800 outline-none"
+                />
+                <span class="text-xs font-extrabold text-slate-700">s</span>
+              </div>
+            </div>
+
+            <!-- Magic Studio -->
+            <button
+              id="modalOpenStudioBtn"
+              class="w-full h-12 rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#fb8500] hover:brightness-105 text-white font-extrabold text-lg shadow-[0_4px_0_#c96a00] cursor-pointer"
+            >
+              Magic Studio ✂️
+            </button>
+          </div>
+
+          <!-- COLUMNA DERECHA -->
+          <div class="flex flex-col gap-3">
+            <!-- Nombre del archivo + botón play preview -->
+            <div
+              class="w-full h-12 rounded-2xl bg-[#8c8c8c] pl-4 pr-1.5 flex items-center justify-between text-white shadow-inner"
+            >
+              <span
+                id="modalFileNameDisplay"
+                class="font-bold text-sm truncate pr-2"
+                >Sin archivo seleccionado</span
+              >
+              <button
+                id="modalPreviewPlayBtn"
+                class="w-11 h-10 rounded-xl bg-[#00c805] text-white font-black text-lg flex items-center justify-center shadow cursor-pointer"
+              >
+                ▶
+              </button>
+            </div>
+
+            <!-- Forma de onda visual del recorte (Interactiva para arrastrar inicio y fin) -->
+            <div
+              class="w-full h-16 rounded-2xl border-2 border-slate-300 bg-slate-50 overflow-hidden relative"
+              title="Arrastra los marcadores azules para elegir dónde inicia y termina"
+            >
+              <canvas
+                id="modalMiniWaveCanvas"
+                class="w-full h-full block"
+              ></canvas>
+            </div>
+
+            <!-- Tiempos inicio / fin -->
+            <div class="grid grid-cols-2 gap-3">
+              <div
+                id="modalStartTimeBadge"
+                class="h-9 rounded-full bg-[#bae6fd] text-slate-700 font-extrabold text-sm flex items-center justify-center"
+              >
+                00:00.000
+              </div>
+              <div
+                id="modalEndTimeBadge"
+                class="h-9 rounded-full bg-[#bae6fd] text-slate-700 font-extrabold text-sm flex items-center justify-center"
+              >
+                00:00.000
+              </div>
+            </div>
+
+            <!-- Volumen de reproducción -->
+            <div>
+              <div
+                class="flex justify-between text-xs font-extrabold text-slate-600 mb-1"
+              >
+                <span>Volumen de reproducción</span>
+                <span id="modalVolLabel">100%</span>
+              </div>
+              <div
+                class="w-full h-9 rounded-full bg-[#00c805] px-4 flex items-center shadow-inner"
+              >
+                <input
+                  type="range"
+                  id="modalVolSlider"
+                  min="0"
+                  max="150"
+                  value="100"
+                  class="w-full accent-white cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <!-- Velocidad de reproducción -->
+            <div>
+              <div class="text-xs font-extrabold text-slate-600 mb-1"
+                >Velocidad de reproducción</div
+              >
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="flex-1 h-9 rounded-full bg-[#00c805] px-4 flex items-center shadow-inner"
+                >
+                  <input
+                    type="range"
+                    id="modalSpeedSlider"
+                    min="0.5"
+                    max="2.0"
+                    step="0.05"
+                    value="1.0"
+                    class="w-full accent-white cursor-pointer"
+                  />
+                </div>
+                <div
+                  id="modalSpeedBadge"
+                  class="w-16 h-9 rounded-full bg-[#bae6fd] text-slate-700 font-extrabold text-sm flex items-center justify-center"
+                >
+                  1.0x
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones inferiores flotantes: Limpiar y Guardar -->
+        <div class="flex items-center justify-center gap-4 mt-5 -mb-11">
+          <button
+            id="modalClearBtn"
+            class="px-8 h-11 rounded-2xl bg-[#0077ff] hover:brightness-105 text-white font-extrabold shadow-[0_4px_0_#0051b3] cursor-pointer"
+          >
+            Limpiar
+          </button>
+          <button
+            id="modalSaveBtn"
+            class="px-8 h-11 rounded-2xl bg-[#ff9800] hover:brightness-105 text-white font-extrabold shadow-[0_4px_0_#c66900] cursor-pointer"
+          >
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal para crear nuevo Show -->
+    <div id="newShowModal" class="modal-backdrop">
+      <div
+        class="bg-white border-4 border-blue-600 rounded-3xl p-6 max-w-md w-full shadow-2xl"
+      >
+        <h3
+          class="font-display text-2xl font-bold text-blue-700 mb-4 text-center"
+          >Nuevo Show</h3
+        >
+        <div class="flex flex-col gap-3">
+          <input
+            type="text"
+            id="newShowNameInput"
+            placeholder="Nombre del show (ej. Cumpleaños)"
+            class="w-full h-11 rounded-xl bg-slate-100 border border-slate-300 px-4 font-bold outline-none focus:border-blue-500"
+          />
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-slate-600">Icono:</span>
+            <div class="flex gap-2" id="newShowIconPicker">
+              <button
+                type="button"
+                class="icon-opt text-2xl p-1.5 rounded-xl bg-blue-100 border-2 border-blue-500"
+                data-icon="🎩"
+                >🎩</button
+              >
+              <button
+                type="button"
+                class="icon-opt text-2xl p-1.5 rounded-xl bg-slate-100"
+                data-icon="🧸"
+                >🧸</button
+              >
+              <button
+                type="button"
+                class="icon-opt text-2xl p-1.5 rounded-xl bg-slate-100"
+                data-icon="🎄"
+                >🎄</button
+              >
+              <button
+                type="button"
+                class="icon-opt text-2xl p-1.5 rounded-xl bg-slate-100"
+                data-icon="🎃"
+                >🎃</button
+              >
+              <button
+                type="button"
+                class="icon-opt text-2xl p-1.5 rounded-xl bg-slate-100"
+                data-icon="💃"
+                >💃</button
+              >
+              <button
+                type="button"
+                class="icon-opt text-2xl p-1.5 rounded-xl bg-slate-100"
+                data-icon="🃏"
+                >🃏</button
+              >
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-slate-600"
+              >Color de fondo:</span
+            >
+            <input
+              type="color"
+              id="newShowColorInput"
+              value="#fde047"
+              class="w-12 h-9 rounded cursor-pointer"
+            />
+          </div>
+          <div class="flex justify-end gap-3 mt-3">
+            <button
+              id="cancelNewShowBtn"
+              class="px-5 py-2 rounded-xl bg-slate-200 font-bold text-slate-700 cursor-pointer"
+              >Cancelar</button
+            >
+            <button
+              id="confirmNewShowBtn"
+              class="px-5 py-2 rounded-xl bg-blue-600 font-bold text-white cursor-pointer"
+              >Crear Show</button
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <audio id="audioEngine" crossorigin="anonymous"></audio>
+    <audio id="previewAudioEngine" crossorigin="anonymous"></audio>
+
+    <script>
+      /* =========================================================================
+           1. ESTADO GLOBAL Y PERSISTENCIA
+           ========================================================================= */
+      const STORAGE_KEY = "showbeat_state_v1";
+      const HOT_CUE_COLORS = [
+        "#ef4444",
+        "#f97316",
+        "#eab308",
+        "#22c55e",
+        "#06b6d4"
+      ];
+
+      const I18N = {
+        es: {
+          greeting: "Hola, {name} 👋",
+          question: "¿Cuál es el show del día de hoy?",
+          loadFolderShort: "Cargar Carpeta",
+          settingsTitle: "Ajustes",
+          optAccount: "Cuenta",
+          optRestore: "Restaurar",
+          optImportExport: "Importar / Exportar",
+          optFromFile: "Importar Show desde ZIP",
+          editMode: "Modo Edición"
+        },
+        en: {
+          greeting: "Hello, {name} 👋",
+          question: "What is today's show?",
+          loadFolderShort: "Load Folder",
+          settingsTitle: "Settings",
+          optAccount: "Account",
+          optRestore: "Restore",
+          optImportExport: "Import / Export",
+          optFromFile: "Import Show from ZIP",
+          editMode: "Edit Mode"
+        }
+      };
+
+      let appState = {
+        magicianName: "Mago Kike",
+        language: "es",
+        profiles: []
+      };
+
+      const audioFilesMap = new Map();
+      const audioBuffersCache = new Map();
+
+      let currentProfileIndex = 0;
+      let currentDeskIndex = 0;
+      let editMode = false;
+
+      // Estado de reproducción en Mesa
+      let currentPlaylist = [];
+      let currentTrackIndex = -1;
+      let activeTrackId = null;
+      let activeTaperRef = null;
+      let scheduledTrackId = null;
+      let loopEnabled = false;
+      let autoplayEnabled = false;
+      let activeTrackBounds = { start: 0, end: null };
+      let currentObjectUrl = null;
+
+      // Web Audio API (Volumen maestro y efectos)
+      let masterVolume = 1.0;
+      let currentTrackVol = 1.0;
+      let lastNonZeroVolume = 1.0;
+      let audioCtx = null;
+      let gainNode = null;
+      let delayNode = null;
+      let delayFeedbackNode = null;
+      let delayWetNode = null;
+      let filterNode = null;
+      let mediaSourceConnected = false;
+
+      // Timer global y retardo individual
+      let timerPresetSeconds = 0;
+      let timerRemainingSeconds = 0;
+      let countdownInterval = null;
+      let pendingTrack = null;
+
+      // Estado del Modal de Edición de Botón
+      let editingSlotInfo = null;
+      let modalTempData = null;
+      let modalTempFile = null;
+      let modalTempBuffer = null;
+      let modalDraggingHandle = null; // 'start' | 'end' | null
+
+      // Estado de Magic Studio
+      let studioBuffer = null;
+      let studioStartSec = 0;
+      let studioEndSec = 0;
+      let studioDraggingHandle = null;
+      let studioIsPlaying = false;
+      let studioLoop = false;
+      let studioSourceNode = null;
+      let studioGainNode = null;
+      let studioEqLow = null;
+      let studioEqMid = null;
+      let studioEqHigh = null;
+      let studioPlayStartCtxTime = 0;
+      let studioPlayOffsetSec = 0;
+      let studioAnimFrame = null;
+      let studioEqValues = { low: 0, mid: 0, high: 0, gain: 1.0 };
+
+      const audio = document.getElementById("audioEngine");
+      const previewAudio = document.getElementById("previewAudioEngine");
+
+      /* =========================================================================
+           2. UTILIDADES DE INTERFAZ Y STORAGE
+           ========================================================================= */
+      function showToast(msg) {
+        const box = document.getElementById("toastBox");
+        box.textContent = msg;
+        box.classList.add("show");
+        clearTimeout(box._t);
+        box._t = setTimeout(() => box.classList.remove("show"), 2800);
+      }
+
+      function createEmptyDesks() {
+        return [1, 2, 3, 4, 5].map(num => ({
+          name: `Mesa ${num}`,
+          tapers: []
+        }));
+      }
+
+      function getDefaultProfiles() {
+        return [
+          {
+            profile: {
+              name: "Infantil",
+              icon: "🧸",
+              color: "#fde047",
+              statics: []
+            },
+            desks: createEmptyDesks()
+          },
+          {
+            profile: {
+              name: "Show de Navidad",
+              icon: "🎄",
+              color: "#bbf7d0",
+              statics: []
+            },
+            desks: createEmptyDesks()
+          },
+          {
+            profile: {
+              name: "Show de Adultos",
+              icon: "🍸",
+              color: "#cbd5e1",
+              statics: []
+            },
+            desks: createEmptyDesks()
+          },
+          {
+            profile: {
+              name: "Halloween",
+              icon: "🎃",
+              color: "#fed7aa",
+              statics: []
+            },
+            desks: createEmptyDesks()
+          },
+          {
+            profile: {
+              name: "Fiesta Bailable",
+              icon: "💃",
+              color: "#f5d0fe",
+              statics: []
+            },
+            desks: createEmptyDesks()
+          }
+        ];
+      }
+
+      function normalizeHotCues(cues) {
+        const arr = Array.isArray(cues) ? cues.slice(0, 5) : [];
+        while (arr.length < 5) arr.push(null);
+        return arr.map(v =>
+          typeof v === "number" && isFinite(v) && v >= 0 ? v : null
+        );
+      }
+
+      function saveStateToLocalStorage() {
+        try {
+          const cleanState = {
+            magicianName: appState.magicianName,
+            language: appState.language,
+            profiles: appState.profiles.map(p => ({
+              profile: {
+                name: p.profile.name,
+                icon: p.profile.icon || "🎩",
+                color: p.profile.color || "#fde047",
+                statics: (p.profile.statics || []).map(sanitizeTaperForStorage)
+              },
+              desks: (p.desks || []).map(d => ({
+                name: d.name,
+                tapers: (d.tapers || []).map(sanitizeTaperForStorage)
+              }))
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
+        } catch (e) {
+          console.warn("No se pudo guardar en localStorage:", e);
+        }
+      }
+
+      function sanitizeTaperForStorage(t) {
+        return {
+          id: t.id,
+          index: t.index,
+          name: t.name,
+          color: t.color || "#ffffff",
+          volume: t.volume ?? 1.0,
+          speed: t.speed ?? 1.0,
+          loop: Boolean(t.loop),
+          delaySec: t.delaySec || 0,
+          effect: t.effect || "none",
+          eq: t.eq || { low: 0, mid: 0, high: 0 },
+          duration: t.duration || { start: 0, end: 0 },
+          hotCues: normalizeHotCues(t.hotCues),
+          file: t.file
+            ? {
+                filename: t.file.filename,
+                originalName: t.file.originalName || t.file.filename
+              }
+            : null
+        };
+      }
+
+      function loadStateFromLocalStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (
+              parsed &&
+              Array.isArray(parsed.profiles) &&
+              parsed.profiles.length > 0
+            ) {
+              appState = parsed;
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn("Error leyendo localStorage:", e);
+        }
+        appState.profiles = getDefaultProfiles();
+      }
+
+      /* =========================================================================
+           3. NAVEGACIÓN ENTRE PANTALLAS E IDIOMA
+           ========================================================================= */
+      function switchView(screenId) {
+        previewAudio.pause();
+        stopStudioPlayback();
+        document
+          .querySelectorAll(".view-screen")
+          .forEach(el => el.classList.remove("active"));
+        document.getElementById(screenId).classList.add("active");
+      }
+
+      function applyTranslations() {
+        const lang = appState.language || "es";
+        const dict = I18N[lang] || I18N.es;
+
+        document.getElementById("homeGreetingText").textContent =
+          dict.greeting.replace("{name}", appState.magicianName);
+        document.getElementById("homeQuestionText").textContent = dict.question;
+        document.getElementById("langLabelBtn").textContent =
+          lang === "es" ? "Idioma: Español" : "Language: English";
+
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.textContent = dict[key];
+        });
+      }
+
+      /* =========================================================================
+           4. PANTALLA 1: INICIO / SELECCIÓN DE SHOW
+           ========================================================================= */
+      function renderHomeShows() {
+        const tray = document.getElementById("showsCarousel");
+        tray.innerHTML = "";
+
+        appState.profiles.forEach((pObj, idx) => {
+          const prof = pObj.profile;
+          const card = document.createElement("div");
+          card.className = "show-item-card";
+          card.innerHTML = `
+                    <div class="show-circle-avatar" style="background-color: ${prof.color || "#fde047"};">
+                        <span>${prof.icon || "🎩"}</span>
+                    </div>
+                    <span class="font-display font-bold text-blue-900 text-sm text-center leading-tight max-w-[115px] truncate">
+                        ${escapeHtml(prof.name)}
+                    </span>
+                `;
+          card.onclick = () => {
+            currentProfileIndex = idx;
+            currentDeskIndex = 0;
+            openSoundDesk();
+          };
+          tray.appendChild(card);
+        });
+
+        const addCard = document.createElement("div");
+        addCard.className = "show-item-card";
+        addCard.innerHTML = `
+                <div class="show-circle-avatar bg-white border-dashed border-blue-400 text-blue-600 font-black text-4xl">
+                    +
+                </div>
+                <span class="font-display font-bold text-blue-700 text-sm">Nuevo Show</span>
+            `;
+        addCard.onclick = () => {
+          document.getElementById("newShowNameInput").value = "";
+          document.getElementById("newShowModal").classList.add("open");
+        };
+        tray.appendChild(addCard);
+      }
+
+      let selectedNewShowIcon = "🎩";
+      document.querySelectorAll(".icon-opt").forEach(btn => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll(".icon-opt")
+            .forEach(b =>
+              b.classList.remove("bg-blue-100", "border-2", "border-blue-500")
+            );
+          btn.classList.add("bg-blue-100", "border-2", "border-blue-500");
+          selectedNewShowIcon = btn.dataset.icon;
+        };
+      });
+
+      document.getElementById("cancelNewShowBtn").onclick = () => {
+        document.getElementById("newShowModal").classList.remove("open");
+      };
+
+      document.getElementById("confirmNewShowBtn").onclick = () => {
+        const name =
+          document.getElementById("newShowNameInput").value.trim() ||
+          "Show Mágico";
+        const color = document.getElementById("newShowColorInput").value;
+        appState.profiles.push({
+          profile: { name, icon: selectedNewShowIcon, color, statics: [] },
+          desks: createEmptyDesks()
+        });
+        saveStateToLocalStorage();
+        renderHomeShows();
+        document.getElementById("newShowModal").classList.remove("open");
+        showToast(`✨ Show "${name}" creado`);
+      };
+
+      document.getElementById("homeSettingsBtn").onclick = () => {
+        document.getElementById("settingsSubPanel").classList.add("hidden");
+        switchView("settingsScreen");
+      };
+
+      document.getElementById("homeAccountBtn").onclick = () => {
+        switchView("settingsScreen");
+        openAccountSubpanel();
+      };
+
+      document.getElementById("homeQuickLoadBtn").onclick = () => {
+        document.getElementById("zipImportInput").click();
+      };
+
+      document.getElementById("homeHelpBtn").onclick = () => {
+        showToast(
+          'Selecciona un Show y activa "Modo Edición" para asignar canciones a cualquier botón.'
+        );
+      };
+
+      /* =========================================================================
+           5. PANTALLA 2: AJUSTES
+           ========================================================================= */
+      document.getElementById("settingsBackBtn").onclick = () => {
+        renderHomeShows();
+        applyTranslations();
+        switchView("homeScreen");
+      };
+
+      function openAccountSubpanel() {
+        const panel = document.getElementById("settingsSubPanel");
+        panel.classList.remove("hidden");
+        panel.innerHTML = `
+                <h3 class="font-display text-xl font-bold text-blue-800 mb-3">👤 Perfil del Mago</h3>
+                <div class="flex flex-col sm:flex-row gap-3 items-center">
+                    <input type="text" id="accountNameInput" value="${escapeHtml(appState.magicianName)}"
+                        class="flex-1 h-11 rounded-xl border-2 border-blue-200 px-4 font-bold text-slate-800 outline-none focus:border-blue-500"
+                        placeholder="Tu nombre artístico">
+                    <button id="saveAccountNameBtn" class="h-11 px-6 rounded-xl bg-green-600 text-white font-extrabold cursor-pointer">
+                        Guardar Nombre
+                    </button>
+                </div>
+            `;
+        document.getElementById("saveAccountNameBtn").onclick = () => {
+          const val = document.getElementById("accountNameInput").value.trim();
+          if (val) {
+            appState.magicianName = val;
+            saveStateToLocalStorage();
+            applyTranslations();
+            showToast("✅ Nombre actualizado");
+          }
+        };
+      }
+
+      document.getElementById("optAccountBtn").onclick = openAccountSubpanel;
+
+      document.getElementById("optLanguageBtn").onclick = () => {
+        appState.language = appState.language === "es" ? "en" : "es";
+        saveStateToLocalStorage();
+        applyTranslations();
+        showToast(
+          appState.language === "es" ? "Idioma: Español" : "Language: English"
+        );
+      };
+
+      document.getElementById("optRestoreBtn").onclick = () => {
+        const panel = document.getElementById("settingsSubPanel");
+        panel.classList.remove("hidden");
+        panel.innerHTML = `
+                <h3 class="font-display text-xl font-bold text-red-600 mb-2">⚠️ Restaurar Valores de Fábrica</h3>
+                <p class="text-sm text-slate-600 mb-3">Esto limpiará los shows personalizados guardados en este navegador y restaurará los shows predeterminados.</p>
+                <button id="confirmResetAllBtn" class="px-5 py-2.5 rounded-xl bg-red-600 text-white font-extrabold cursor-pointer">
+                    Sí, restaurar proyecto limpio
+                </button>
+            `;
+        document.getElementById("confirmResetAllBtn").onclick = () => {
+          localStorage.removeItem(STORAGE_KEY);
+          audioFilesMap.clear();
+          appState.profiles = getDefaultProfiles();
+          currentProfileIndex = 0;
+          currentDeskIndex = 0;
+          saveStateToLocalStorage();
+          renderHomeShows();
+          panel.classList.add("hidden");
+          showToast("🔄 Proyecto restaurado");
+        };
+      };
+
+      document.getElementById("optImportExportBtn").onclick = () => {
+        const panel = document.getElementById("settingsSubPanel");
+        panel.classList.remove("hidden");
+        panel.innerHTML = `
+                <h3 class="font-display text-xl font-bold text-blue-800 mb-3">💾 Importar / Exportar Show (.zip)</h3>
+                <p class="text-sm text-slate-600 mb-3">El ZIP contiene <b>project.json</b> y la carpeta <b>files/</b> con los audios.</p>
+                <div class="flex flex-wrap gap-3">
+                    <button id="exportZipBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-extrabold cursor-pointer">
+                        ⬇️ Exportar ZIP
+                    </button>
+                    <button id="importZipBtn" class="px-5 py-2.5 rounded-xl bg-amber-500 text-white font-extrabold cursor-pointer">
+                        ⬆️ Importar ZIP
+                    </button>
+                </div>
+            `;
+        document.getElementById("exportZipBtn").onclick = exportShowZip;
+        document.getElementById("importZipBtn").onclick = () => {
+          document.getElementById("zipImportInput").click();
+        };
+      };
+
+      document.getElementById("optLoadFolderBtn").onclick = () => {
+        document.getElementById("zipImportInput").click();
+      };
+
+      const AUDIO_RE = /\.(m4a|mp3|wav|ogg|aac|flac|opus)$/i;
+
+      function mimeFromName(name) {
+        const ext = (name.split(".").pop() || "").toLowerCase();
+        return (
+          {
+            mp3: "audio/mpeg",
+            wav: "audio/wav",
+            ogg: "audio/ogg",
+            m4a: "audio/mp4",
+            aac: "audio/aac",
+            flac: "audio/flac",
+            opus: "audio/ogg"
+          }[ext] || "audio/mpeg"
+        );
+      }
+
+      function collectTapers(profiles) {
+        const list = [];
+        profiles.forEach(p => {
+          (p.profile.statics || []).forEach(t => list.push(t));
+          (p.desks || []).forEach(d =>
+            (d.tapers || []).forEach(t => list.push(t))
+          );
+        });
+        return list;
+      }
+
+      function normalizeImportedProfiles(rawProfiles) {
+        return rawProfiles.map((p, i) => {
+          const pr = p.profile || {};
+          return {
+            profile: {
+              name: pr.name || `Show ${i + 1}`,
+              icon: pr.icon || "🎩",
+              color: pr.color || "#fde047",
+              statics: pr.statics || []
+            },
+            desks: p.desks && p.desks.length ? p.desks : createEmptyDesks()
+          };
+        });
+      }
+
+      async function importShowZip(file) {
+        if (typeof JSZip === "undefined") {
+          showToast("❌ No cargó JSZip (revisa tu internet)");
+          return;
+        }
+        showToast("⏳ Leyendo ZIP...");
+        const zip = await JSZip.loadAsync(file);
+
+        // 1) project.json (en la raíz o dentro de una carpeta)
+        const jsonEntry = Object.values(zip.files).find(
+          f => !f.dir && /(^|\/)project\.json$/i.test(f.name)
+        );
+        if (!jsonEntry) {
+          showToast("❌ El ZIP no tiene project.json");
+          return;
+        }
+        const parsed = JSON.parse(await jsonEntry.async("string"));
+        if (!parsed || !Array.isArray(parsed.profiles)) {
+          showToast("❌ project.json inválido");
+          return;
+        }
+        const profiles = normalizeImportedProfiles(parsed.profiles);
+
+        // 2) índice de audios del zip por nombre de archivo
+        const audioEntries = new Map();
+        Object.values(zip.files).forEach(f => {
+          if (f.dir || !AUDIO_RE.test(f.name)) return;
+          const base = f.name.split("/").pop();
+          audioEntries.set(base, f);
+        });
+
+        // 3) extraer solo los audios que usa el show
+        const needed = new Set();
+        collectTapers(profiles).forEach(t => {
+          if (t.file && t.file.filename) needed.add(t.file.filename);
+        });
+        audioFilesMap.clear();
+        audioBuffersCache.clear();
+        let loaded = 0,
+          missing = 0,
+          i = 0;
+        for (const name of needed) {
+          i++;
+          const entry = audioEntries.get(name);
+          if (!entry) {
+            missing++;
+            continue;
+          }
+          showToast(`⏳ Cargando audios ${i}/${needed.size}...`);
+          const blob = await entry.async("blob");
+          audioFilesMap.set(
+            name,
+            new File([blob], name, { type: mimeFromName(name) })
+          );
+          loaded++;
+        }
+
+        appState.profiles = profiles;
+        currentProfileIndex = 0;
+        currentDeskIndex = 0;
+        saveStateToLocalStorage();
+        renderHomeShows();
+        if (
+          document.getElementById("deskScreen").classList.contains("active")
+        ) {
+          renderDeskSelector();
+          renderDesk();
+        }
+        showToast(
+          `✅ ZIP importado: ${profiles.length} show(s), ${loaded} audios` +
+            (missing ? `, faltan ${missing}` : "")
+        );
+      }
+
+      async function exportShowZip() {
+        if (typeof JSZip === "undefined") {
+          showToast("❌ No cargó JSZip (revisa tu internet)");
+          return;
+        }
+        showToast("⏳ Generando ZIP...");
+        const zip = new JSZip();
+        const profiles = JSON.parse(
+          JSON.stringify(appState.profiles, (k, v) =>
+            k.startsWith("_") ? undefined : v
+          )
+        );
+        zip.file("project.json", JSON.stringify({ profiles }, null, 2));
+        const folder = zip.folder("files");
+        collectTapers(appState.profiles).forEach(t => {
+          const name = t.file && t.file.filename;
+          const fileObj = name ? audioFilesMap.get(name) : null;
+          if (fileObj) folder.file(name, fileObj);
+        });
+        const blob = await zip.generateAsync({
+          type: "blob",
+          compression: "STORE"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "show-showbeat.zip";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast("⬇️ ZIP exportado");
+      }
+
+      document
+        .getElementById("zipImportInput")
+        .addEventListener("change", async e => {
+          const file = e.target.files[0];
+          e.target.value = "";
+          if (!file) return;
+          try {
+            await importShowZip(file);
+          } catch (err) {
+            console.error(err);
+            showToast("❌ Error leyendo el ZIP");
+          }
+        });
+
+      /* =========================================================================
+           6. PANTALLA 3: MESA DE SONIDO Y MOTOR DE AUDIO
+           ========================================================================= */
+      function openSoundDesk() {
+        switchView("deskScreen");
+        renderDeskHeader();
+        renderDeskSelector();
+        renderDesk();
+      }
+
+      function renderDeskHeader() {
+        const pObj = appState.profiles[currentProfileIndex];
+        if (!pObj) return;
+        document.getElementById("profileNameText").textContent =
+          pObj.profile.name;
+        document.getElementById("profileIconBadge").textContent =
+          pObj.profile.icon || "🎩";
+      }
+
+      document.getElementById("deskBackHomeBtn").onclick = () => {
+        renderHomeShows();
+        switchView("homeScreen");
+      };
+
+      document.getElementById("profileSwitcher").onclick = () => {
+        if (appState.profiles.length <= 1) return;
+        currentProfileIndex =
+          (currentProfileIndex + 1) % appState.profiles.length;
+        currentDeskIndex = 0;
+        renderDeskHeader();
+        renderDeskSelector();
+        renderDesk();
+      };
+
+      const toggleEditModeBtn = document.getElementById("toggleEditModeBtn");
+      toggleEditModeBtn.onclick = () => {
+        editMode = !editMode;
+        toggleEditModeBtn.classList.toggle("active", editMode);
+        document
+          .getElementById("deskMainGrid")
+          .classList.toggle("edit-mode-active", editMode);
+        renderDesk();
+        showToast(
+          editMode
+            ? "✏️ Modo Edición activado: toca cualquier botón para editarlo"
+            : "▶️ Modo Show en vivo"
+        );
+      };
+
+      function renderDeskSelector() {
+        const pObj = appState.profiles[currentProfileIndex];
+        if (!pObj) return;
+        const desks = pObj.desks || [];
+        const deskSelector = document.getElementById("deskSelector");
+        deskSelector.innerHTML = "";
+
+        desks.forEach((desk, idx) => {
+          const btn = document.createElement("button");
+          btn.className = `desk-page-btn ${idx === currentDeskIndex ? "active" : ""}`;
+          btn.textContent = idx + 1;
+          btn.title = desk.name || `Mesa ${idx + 1}`;
+          btn.onclick = () => {
+            currentDeskIndex = idx;
+            renderDeskSelector();
+            renderDesk();
+          };
+          deskSelector.appendChild(btn);
+        });
+
+        const plusBtn = document.createElement("button");
+        plusBtn.className = "desk-page-btn";
+        plusBtn.textContent = "+";
+        plusBtn.title = "Añadir nueva página de mesa";
+        plusBtn.onclick = () => {
+          pObj.desks.push({
+            name: `Mesa ${pObj.desks.length + 1}`,
+            tapers: []
+          });
+          currentDeskIndex = pObj.desks.length - 1;
+          saveStateToLocalStorage();
+          renderDeskSelector();
+          renderDesk();
+          showToast(`➕ Mesa ${pObj.desks.length} añadida`);
+        };
+        deskSelector.appendChild(plusBtn);
+      }
+
+      function getTaperAtSlot(zone, slotIndex) {
+        const pObj = appState.profiles[currentProfileIndex];
+        const desk = pObj.desks[currentDeskIndex];
+        if (zone === "left") {
+          return desk.tapers.find(t => t.index === slotIndex) || null;
+        } else {
+          const statics = pObj.profile.statics || [];
+          return statics.find(s => s.index === slotIndex) || null;
+        }
+      }
+
+      function renderDesk() {
+        const pObj = appState.profiles[currentProfileIndex];
+        if (!pObj) return;
+        const leftPadGrid = document.getElementById("leftPadGrid");
+        const rightBlueGrid = document.getElementById("rightBlueGrid");
+
+        currentPlaylist = [];
+
+        // 1. Cuadrícula izquierda 4x4 (índices 0..15)
+        leftPadGrid.innerHTML = "";
+        for (let i = 0; i < 16; i++) {
+          const taper = getTaperAtSlot("left", i);
+          const btn = document.createElement("button");
+          btn.className = "pad-btn";
+
+          if (taper && taper.name) {
+            taper._uid = `p${currentProfileIndex}-d${currentDeskIndex}-L${i}`;
+            taper.hotCues = normalizeHotCues(taper.hotCues);
+            currentPlaylist.push(taper);
+            btn.dataset.uid = taper._uid;
+
+            if (taper.color && taper.color !== "#ffffff") {
+              btn.style.backgroundColor = taper.color;
+              btn.style.color = isLightColor(taper.color)
+                ? "#0f172a"
+                : "#ffffff";
+            }
+
+            btn.innerHTML = `
+                        ${editMode ? '<span class="edit-pencil-tag">✏️</span>' : ""}
+                        <span class="pad-title">${escapeHtml(taper.name)}</span>
+                    `;
+          } else {
+            btn.classList.add("empty-slot");
+            btn.innerHTML = editMode
+              ? '<span class="text-slate-400 font-extrabold text-xl">+</span>'
+              : "";
+          }
+
+          attachSlotInteractions(btn, "left", i, taper);
+          leftPadGrid.appendChild(btn);
+        }
+
+        // 2. Cuadrícula derecha 2x3 (6 botones permanentes, índices 0..5 en statics)
+        rightBlueGrid.innerHTML = "";
+        for (let i = 0; i < 6; i++) {
+          const item = getTaperAtSlot("right", i);
+          const btn = document.createElement("button");
+          btn.className = "blue-slot-btn";
+
+          if (item && item.name) {
+            item._uid = `p${currentProfileIndex}-R${i}`;
+            item.hotCues = normalizeHotCues(item.hotCues);
+            currentPlaylist.push(item);
+            btn.dataset.uid = item._uid;
+
+            if (item.color && item.color !== "#ffffff") {
+              btn.style.backgroundColor = item.color;
+              btn.style.color = isLightColor(item.color)
+                ? "#0f172a"
+                : "#ffffff";
+            }
+
+            btn.innerHTML = `
+                        ${editMode ? '<span class="edit-pencil-tag">✏️</span>' : ""}
+                        <span class="pad-title">${escapeHtml(item.name)}</span>
+                    `;
+          } else {
+            btn.innerHTML = editMode
+              ? '<span class="text-blue-200 font-extrabold text-xl">+</span>'
+              : "";
+          }
+
+          attachSlotInteractions(btn, "right", i, item);
+          rightBlueGrid.appendChild(btn);
+        }
+
+        // 3. Renderizar fila de 5 botones Hot Cue debajo de los permanentes
+        renderHotCues();
+        refreshButtonHighlights();
+      }
+
+      /* ---------- Lógica y renderizado de los 5 botones Hot Cue ---------- */
+      function getActiveTrackObject() {
+        if (!activeTrackId) return null;
+        if (activeTaperRef && activeTaperRef._uid === activeTrackId)
+          return activeTaperRef;
+        return currentPlaylist.find(t => t._uid === activeTrackId) || null;
+      }
+
+      function formatCueShortTime(sec) {
+        if (typeof sec !== "number" || !isFinite(sec) || sec < 0)
+          return "--:--";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const tenths = Math.floor((sec * 10) % 10);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths}`;
+      }
+
+      function renderHotCues() {
+        const row = document.getElementById("hotCueRow");
+        if (!row) return;
+
+        const track = getActiveTrackObject();
+        const cues = track
+          ? normalizeHotCues(track.hotCues)
+          : [null, null, null, null, null];
+
+        row.innerHTML = "";
+        for (let i = 0; i < 5; i++) {
+          const cueTime = cues[i];
+          const isAssigned = typeof cueTime === "number";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `hot-cue-btn cue-${i} ${isAssigned ? "assigned" : ""}`;
+          btn.title = isAssigned
+            ? `Hot Cue ${i + 1}: ${formatCueShortTime(cueTime)} (Clic: saltar y reproducir · Clic derecho o ×: borrar)`
+            : `Hot Cue ${i + 1}: Vacío (Presiona con una pista cargada para marcar el punto actual)`;
+
+          btn.innerHTML = `
+                    ${isAssigned ? `<span class="hot-cue-clear-x" data-clear-idx="${i}" title="Borrar Hot Cue ${i + 1}">×</span>` : ""}
+                    <span class="hot-cue-badge">CUE</span>
+                    <span class="hot-cue-number">${i + 1}</span>
+                    <span class="hot-cue-time">${isAssigned ? formatCueShortTime(cueTime) : "VACÍO"}</span>
+                `;
+
+          // Botón pequeño '×' para borrar el Hot Cue
+          const clearTag = btn.querySelector(".hot-cue-clear-x");
+          if (clearTag) {
+            clearTag.addEventListener("click", e => {
+              e.stopPropagation();
+              clearHotCue(i);
+            });
+          }
+
+          // Clic derecho para borrar el Hot Cue
+          btn.addEventListener("contextmenu", e => {
+            e.preventDefault();
+            if (isAssigned) clearHotCue(i);
+          });
+
+          // Pulsación larga (600ms) en pantallas táctiles para borrar el Hot Cue
+          let cuePressTimer = null;
+          let cueLongPressed = false;
+          btn.addEventListener("pointerdown", () => {
+            cueLongPressed = false;
+            if (!isAssigned) return;
+            cuePressTimer = setTimeout(() => {
+              cueLongPressed = true;
+              clearHotCue(i);
+            }, 600);
+          });
+          btn.addEventListener("pointerup", () => clearTimeout(cuePressTimer));
+          btn.addEventListener("pointerleave", () =>
+            clearTimeout(cuePressTimer)
+          );
+
+          // Clic normal: asignar o disparar Jump & Play
+          btn.addEventListener("click", () => {
+            if (cueLongPressed) return;
+            if (editMode && isAssigned) {
+              clearHotCue(i);
+              return;
+            }
+            handleHotCueAction(i);
+          });
+
+          row.appendChild(btn);
+        }
+
+        renderCueMarkersOnProgress();
+      }
+
+      function handleHotCueAction(cueIndex) {
+        const track = getActiveTrackObject();
+        if (!track || !audio.src) {
+          showToast("⚠️ Reproduce o carga primero una pista para usar Hot Cue");
+          return;
+        }
+
+        track.hotCues = normalizeHotCues(track.hotCues);
+        const savedSec = track.hotCues[cueIndex];
+
+        if (typeof savedSec === "number") {
+          // Disparar Hot Cue: Jump & Play instantáneo
+          ensureAudioContext();
+          const startLimit = activeTrackBounds.start || 0;
+          const endLimit = activeTrackBounds.end || audio.duration || Infinity;
+          const targetSec = Math.min(
+            Math.max(savedSec, startLimit),
+            Math.max(startLimit, endLimit - 0.05)
+          );
+
+          audio.currentTime = targetSec;
+          audio.play();
+          document.getElementById("topPlayBtn").textContent = "⏸";
+          document.getElementById("nowPlayingBanner").textContent =
+            `🔊 Sonando: ${track.name} [CUE ${cueIndex + 1}]`;
+          refreshButtonHighlights();
+        } else {
+          // Asignar Hot Cue en el instante actual
+          const currentSec = Math.max(
+            activeTrackBounds.start || 0,
+            audio.currentTime || 0
+          );
+          track.hotCues[cueIndex] = Number(currentSec.toFixed(3));
+          saveStateToLocalStorage();
+          renderHotCues();
+          showToast(
+            `🎯 Hot Cue ${cueIndex + 1} guardado en ${formatCueShortTime(currentSec)}`
+          );
+        }
+      }
+
+      function clearHotCue(cueIndex) {
+        const track = getActiveTrackObject();
+        if (!track) return;
+        track.hotCues = normalizeHotCues(track.hotCues);
+        if (track.hotCues[cueIndex] === null) return;
+        track.hotCues[cueIndex] = null;
+        saveStateToLocalStorage();
+        renderHotCues();
+        showToast(`🗑️ Hot Cue ${cueIndex + 1} borrado`);
+      }
+
+      function renderCueMarkersOnProgress() {
+        const layer = document.getElementById("cueMarkersLayer");
+        if (!layer) return;
+        layer.innerHTML = "";
+
+        const track = getActiveTrackObject();
+        if (!track || !audio.duration) return;
+
+        const startLimit = activeTrackBounds.start || 0;
+        const endLimit = activeTrackBounds.end || audio.duration || 0;
+        const span = endLimit - startLimit;
+        if (span <= 0.01) return;
+
+        const cues = normalizeHotCues(track.hotCues);
+        cues.forEach((sec, idx) => {
+          if (typeof sec !== "number") return;
+          const pct = ((sec - startLimit) / span) * 100;
+          if (pct < 0 || pct > 100) return;
+
+          const pin = document.createElement("div");
+          pin.className = "cue-track-pin";
+          pin.style.left = `${pct}%`;
+          pin.style.backgroundColor = HOT_CUE_COLORS[idx] || "#ffffff";
+          layer.appendChild(pin);
+        });
+      }
+
+      function attachSlotInteractions(btn, zone, slotIndex, taperData) {
+        btn.addEventListener("contextmenu", e => {
+          e.preventDefault();
+          openButtonEditorModal(zone, slotIndex, taperData);
+        });
+
+        let pressTimer = null;
+        btn.addEventListener("pointerdown", () => {
+          pressTimer = setTimeout(() => {
+            pressTimer = null;
+            openButtonEditorModal(zone, slotIndex, taperData);
+          }, 600);
+        });
+        btn.addEventListener("pointerup", () => clearTimeout(pressTimer));
+        btn.addEventListener("pointerleave", () => clearTimeout(pressTimer));
+
+        btn.onclick = () => {
+          if (editMode) {
+            openButtonEditorModal(zone, slotIndex, taperData);
+            return;
+          }
+          if (!taperData || !taperData.name) return;
+          handleTrackSelection(taperData);
+        };
+      }
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = masterVolume * currentTrackVol;
+
+          delayNode = audioCtx.createDelay(2.0);
+          delayNode.delayTime.value = 0.28;
+          delayFeedbackNode = audioCtx.createGain();
+          delayFeedbackNode.gain.value = 0.0;
+          delayWetNode = audioCtx.createGain();
+          delayWetNode.gain.value = 0.0;
+
+          filterNode = audioCtx.createBiquadFilter();
+          filterNode.type = "allpass";
+
+          delayNode.connect(delayFeedbackNode);
+          delayFeedbackNode.connect(delayNode);
+          delayNode.connect(delayWetNode);
+          delayWetNode.connect(gainNode);
+
+          filterNode.connect(gainNode);
+          filterNode.connect(delayNode);
+          gainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        if (!mediaSourceConnected) {
+          const source = audioCtx.createMediaElementSource(audio);
+          source.connect(filterNode);
+          mediaSourceConnected = true;
+        }
+      }
+
+      function updateOutputGain() {
+        if (!gainNode || !audioCtx) return;
+        gainNode.gain.setTargetAtTime(
+          masterVolume * currentTrackVol,
+          audioCtx.currentTime,
+          0.02
+        );
+      }
+
+      function applyRealtimeEffect(effectName) {
+        if (!audioCtx || !filterNode || !delayFeedbackNode || !delayWetNode)
+          return;
+        filterNode.type = "allpass";
+        delayFeedbackNode.gain.value = 0;
+        delayWetNode.gain.value = 0;
+
+        if (effectName === "echo") {
+          delayNode.delayTime.value = 0.32;
+          delayFeedbackNode.gain.value = 0.42;
+          delayWetNode.gain.value = 0.6;
+        } else if (effectName === "hall") {
+          delayNode.delayTime.value = 0.09;
+          delayFeedbackNode.gain.value = 0.55;
+          delayWetNode.gain.value = 0.5;
+        } else if (effectName === "radio") {
+          filterNode.type = "bandpass";
+          filterNode.frequency.value = 1400;
+          filterNode.Q.value = 1.8;
+        }
+      }
+
+      function handleTrackSelection(taper) {
+        ensureAudioContext();
+
+        const filename = taper.file ? taper.file.filename : null;
+        const fileObj = filename ? audioFilesMap.get(filename) : null;
+
+        if (!fileObj) {
+          showToast(
+            `⚠️ "${taper.name}" necesita que selecciones su archivo de audio`
+          );
+          openButtonEditorModal(
+            taper._uid.includes("-R") ? "right" : "left",
+            taper.index,
+            taper
+          );
+          return;
+        }
+
+        const delayToUse =
+          timerPresetSeconds > 0 ? timerPresetSeconds : taper.delaySec || 0;
+        if (delayToUse > 0) {
+          startCountdownForTrack(taper, fileObj, delayToUse);
+          return;
+        }
+
+        executePlayTrack(taper, fileObj);
+      }
+
+      function startCountdownForTrack(taper, fileObj, seconds) {
+        cancelCountdown();
+        pendingTrack = { taper, fileObj };
+        scheduledTrackId = taper._uid;
+        timerRemainingSeconds = seconds;
+
+        const timerBtn = document.getElementById("timerBtn");
+        timerBtn.classList.remove("armed");
+        timerBtn.classList.add("counting");
+        timerBtn.textContent = `⏳ ${formatTime(timerRemainingSeconds)}`;
+        document.getElementById("nowPlayingBanner").textContent =
+          `⏳ En ${timerRemainingSeconds}s: ${taper.name}`;
+
+        refreshButtonHighlights();
+
+        countdownInterval = setInterval(() => {
+          timerRemainingSeconds--;
+          if (timerRemainingSeconds > 0) {
+            timerBtn.textContent = `⏳ ${formatTime(timerRemainingSeconds)}`;
+            document.getElementById("nowPlayingBanner").textContent =
+              `⏳ En ${timerRemainingSeconds}s: ${taper.name}`;
+          } else {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+            scheduledTrackId = null;
+            timerPresetSeconds = 0;
+            timerBtn.classList.remove("armed", "counting");
+            timerBtn.textContent = "🕒 Timer";
+            executePlayTrack(pendingTrack.taper, pendingTrack.fileObj);
+            pendingTrack = null;
+          }
+        }, 1000);
+      }
+
+      function cancelCountdown() {
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+        pendingTrack = null;
+        scheduledTrackId = null;
+        timerPresetSeconds = 0;
+        const timerBtn = document.getElementById("timerBtn");
+        timerBtn.classList.remove("armed", "counting");
+        timerBtn.textContent = "🕒 Timer";
+        refreshButtonHighlights();
+      }
+
+      function executePlayTrack(taper, fileObj) {
+        ensureAudioContext();
+        applyRealtimeEffect(taper.effect || "none");
+
+        taper.hotCues = normalizeHotCues(taper.hotCues);
+        currentTrackIndex = currentPlaylist.findIndex(
+          t => t._uid === taper._uid
+        );
+        activeTrackId = taper._uid;
+        activeTaperRef = taper;
+
+        audio.pause();
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = URL.createObjectURL(fileObj);
+        audio.src = currentObjectUrl;
+        audio.playbackRate = taper.speed ?? 1.0;
+        audio.loop = loopEnabled || Boolean(taper.loop);
+
+        currentTrackVol = taper.volume ?? 1.0;
+        updateOutputGain();
+
+        const startSec =
+          taper.duration && taper.duration.start
+            ? taper.duration.start / 1000
+            : 0;
+        const endSec =
+          taper.duration && taper.duration.end > 0
+            ? taper.duration.end / 1000
+            : null;
+        activeTrackBounds = { start: startSec, end: endSec };
+
+        audio.currentTime = startSec;
+        audio.play();
+
+        document.getElementById("nowPlayingBanner").textContent =
+          `🔊 Sonando: ${taper.name}`;
+        document.getElementById("topPlayBtn").textContent = "⏸";
+        renderHotCues();
+        refreshButtonHighlights();
+      }
+
+      function refreshButtonHighlights() {
+        document.querySelectorAll(".pad-btn, .blue-slot-btn").forEach(btn => {
+          btn.classList.remove("playing", "scheduled");
+          const oldBadge = btn.querySelector(".playing-badge");
+          if (oldBadge) oldBadge.remove();
+
+          const uid = btn.dataset.uid;
+          if (!uid) return;
+
+          if (uid === activeTrackId && !audio.paused) {
+            btn.classList.add("playing");
+            const badge = document.createElement("span");
+            badge.className = "playing-badge";
+            badge.textContent = "🔊 Sonando";
+            btn.appendChild(badge);
+          } else if (uid === scheduledTrackId) {
+            btn.classList.add("scheduled");
+            const badge = document.createElement("span");
+            badge.className = "playing-badge";
+            badge.textContent = "⏳ En espera";
+            btn.appendChild(badge);
+          }
+        });
+      }
+
+      /* ---------- Control de volumen tipo deslizador ---------- */
+      const volSlider = document.getElementById("volSlider");
+      const volIconBtn = document.getElementById("volIconBtn");
+
+      function renderVolumeUI() {
+        const pct = Math.round(masterVolume * 100);
+        volSlider.value = pct;
+        volSlider.style.setProperty("--pct", `${(pct / 150) * 100}%`);
+        document.getElementById("volDisplay").textContent = `${pct}%`;
+        volIconBtn.textContent = pct === 0 ? "🔇" : pct < 50 ? "🔉" : "🔊";
+      }
+
+      volSlider.addEventListener("input", () => {
+        ensureAudioContext();
+        masterVolume = Number(volSlider.value) / 100;
+        if (masterVolume > 0) lastNonZeroVolume = masterVolume;
+        renderVolumeUI();
+        updateOutputGain();
+      });
+
+      volIconBtn.onclick = () => {
+        ensureAudioContext();
+        masterVolume = masterVolume > 0 ? 0 : lastNonZeroVolume || 1.0;
+        renderVolumeUI();
+        updateOutputGain();
+      };
+
+      document.getElementById("timerBtn").onclick = () => {
+        if (countdownInterval) {
+          cancelCountdown();
+          showToast("Timer cancelado");
+          return;
+        }
+        const nextPreset =
+          timerPresetSeconds === 0
+            ? 5
+            : timerPresetSeconds === 5
+              ? 10
+              : timerPresetSeconds === 10
+                ? 15
+                : 0;
+        timerPresetSeconds = nextPreset;
+        const btn = document.getElementById("timerBtn");
+        if (nextPreset === 0) {
+          btn.classList.remove("armed");
+          btn.textContent = "🕒 Timer";
+        } else {
+          btn.classList.add("armed");
+          btn.textContent = `🕒 Listo (${nextPreset}s)`;
+          showToast(`⏳ Toca un botón para iniciar en ${nextPreset} segundos`);
+        }
+      };
+
+      document.getElementById("resetAudioBtn").onclick = () => {
+        if (!audio.src) return;
+        ensureAudioContext();
+        audio.currentTime = activeTrackBounds.start || 0;
+        audio.play();
+        refreshButtonHighlights();
+      };
+
+      document.getElementById("topPlayBtn").onclick = () => {
+        if (!audio.src) return;
+        ensureAudioContext();
+        if (audio.paused) {
+          audio.play();
+          document.getElementById("topPlayBtn").textContent = "⏸";
+        } else {
+          audio.pause();
+          document.getElementById("topPlayBtn").textContent = "▶";
+        }
+        refreshButtonHighlights();
+      };
+
+      document.getElementById("topStopBtn").onclick = () => {
+        cancelCountdown();
+        audio.pause();
+        audio.currentTime = activeTrackBounds.start || 0;
+        document.getElementById("topPlayBtn").textContent = "▶";
+        document.getElementById("nowPlayingBanner").textContent = activeTaperRef
+          ? `⏹ Detenido: ${activeTaperRef.name}`
+          : "Detenido";
+        renderHotCues();
+        refreshButtonHighlights();
+      };
+
+      document.getElementById("back2sBtn").onclick = () => {
+        audio.currentTime = Math.max(
+          activeTrackBounds.start || 0,
+          audio.currentTime - 2
+        );
+      };
+
+      document.getElementById("loopBtn").onclick = e => {
+        loopEnabled = !loopEnabled;
+        audio.loop = loopEnabled;
+        e.currentTarget.classList.toggle("active-mode", loopEnabled);
+      };
+
+      document.getElementById("autoplayBtn").onclick = e => {
+        autoplayEnabled = !autoplayEnabled;
+        e.currentTarget.classList.toggle("active-mode", autoplayEnabled);
+      };
+
+      document.getElementById("prevTrackBtn").onclick = () => {
+        if (!currentPlaylist.length) return;
+        const idx =
+          currentTrackIndex > 0
+            ? currentTrackIndex - 1
+            : currentPlaylist.length - 1;
+        handleTrackSelection(currentPlaylist[idx]);
+      };
+
+      document.getElementById("nextTrackBtn").onclick = () => {
+        if (!currentPlaylist.length) return;
+        const idx = (currentTrackIndex + 1) % currentPlaylist.length;
+        handleTrackSelection(currentPlaylist[idx]);
+      };
+
+      audio.addEventListener("loadedmetadata", () => {
+        renderCueMarkersOnProgress();
+      });
+
+      audio.addEventListener("timeupdate", () => {
+        const cur = audio.currentTime || 0;
+        const endLimit = activeTrackBounds.end || audio.duration || 0;
+        const startLimit = activeTrackBounds.start || 0;
+
+        if (
+          activeTrackBounds.end &&
+          cur >= activeTrackBounds.end &&
+          !audio.paused
+        ) {
+          if (audio.loop) {
+            audio.currentTime = startLimit;
+          } else {
+            audio.pause();
+            audio.dispatchEvent(new Event("ended"));
+          }
+          return;
+        }
+
+        const relCur = Math.max(0, cur - startLimit);
+        const relDur = Math.max(0.01, endLimit - startLimit);
+        document.getElementById("currentTimeText").textContent =
+          formatTime(relCur);
+        document.getElementById("durationTimeText").textContent =
+          formatTime(relDur);
+
+        const pct = Math.min(100, Math.max(0, (relCur / relDur) * 100));
+        document.getElementById("progressFill").style.width = `${pct}%`;
+        document.getElementById("progressThumb").style.left = `${pct}%`;
+      });
+
+      audio.addEventListener("ended", () => {
+        document.getElementById("topPlayBtn").textContent = "▶";
+        if (autoplayEnabled && currentPlaylist.length) {
+          const nextIdx = (currentTrackIndex + 1) % currentPlaylist.length;
+          handleTrackSelection(currentPlaylist[nextIdx]);
+        } else {
+          document.getElementById("nowPlayingBanner").textContent =
+            activeTaperRef
+              ? `Finalizado: ${activeTaperRef.name}`
+              : "Finalizado";
+          renderHotCues();
+          refreshButtonHighlights();
+        }
+      });
+
+      document.getElementById("progressTrack").addEventListener("click", e => {
+        if (!audio.duration) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.min(
+          1,
+          Math.max(0, (e.clientX - rect.left) / rect.width)
+        );
+        const startLimit = activeTrackBounds.start || 0;
+        const endLimit = activeTrackBounds.end || audio.duration;
+        audio.currentTime = startLimit + ratio * (endLimit - startLimit);
+      });
+
+      /* =========================================================================
+           7. MODAL DE EDICIÓN DE BOTÓN (ONDA INTERACTIVA PARA INICIO Y FIN)
+           ========================================================================= */
+      async function openButtonEditorModal(zone, slotIndex, existingData) {
+        editingSlotInfo = { zone, slotIndex };
+        modalTempData = existingData
+          ? JSON.parse(JSON.stringify(existingData))
+          : {
+              id: `slot-${Date.now()}`,
+              index: slotIndex,
+              name: "",
+              color: "#ffffff",
+              volume: 1.0,
+              speed: 1.0,
+              loop: false,
+              delaySec: 0,
+              effect: "none",
+              duration: { start: 0, end: 0 },
+              hotCues: [null, null, null, null, null],
+              file: null
+            };
+        modalTempData.hotCues = normalizeHotCues(modalTempData.hotCues);
+
+        modalTempFile = modalTempData.file
+          ? audioFilesMap.get(modalTempData.file.filename)
+          : null;
+        modalTempBuffer = null;
+        modalDraggingHandle = null;
+
+        document.getElementById("modalTrackNameInput").value =
+          modalTempData.name || "";
+        document.getElementById("modalColorPicker").value =
+          modalTempData.color || "#ffffff";
+        document.getElementById("modalEffectSelect").value =
+          modalTempData.effect || "none";
+        document.getElementById("modalDelayEnabled").checked =
+          (modalTempData.delaySec || 0) > 0;
+        document.getElementById("modalDelaySeconds").value =
+          modalTempData.delaySec || 0;
+
+        const volPct = Math.round((modalTempData.volume ?? 1.0) * 100);
+        document.getElementById("modalVolSlider").value = volPct;
+        document.getElementById("modalVolLabel").textContent = `${volPct}%`;
+
+        const spd = modalTempData.speed ?? 1.0;
+        document.getElementById("modalSpeedSlider").value = spd;
+        document.getElementById("modalSpeedBadge").textContent =
+          `${spd.toFixed(1)}x`;
+
+        document.getElementById("modalFileNameDisplay").textContent =
+          modalTempData.file
+            ? modalTempData.file.originalName || modalTempData.file.filename
+            : "Sin archivo seleccionado";
+
+        document.getElementById("buttonEditorModal").classList.add("open");
+
+        if (modalTempFile) {
+          modalTempBuffer = await decodeAudioFile(
+            modalTempFile,
+            modalTempData.file.filename
+          );
+          if (!modalTempData.duration.end && modalTempBuffer) {
+            modalTempData.duration.end = Math.round(
+              modalTempBuffer.duration * 1000
+            );
+          }
+        }
+        updateModalWaveformAndTimes();
+      }
+
+      async function decodeAudioFile(fileObj, cacheKey) {
+        if (cacheKey && audioBuffersCache.has(cacheKey)) {
+          return audioBuffersCache.get(cacheKey);
+        }
+        try {
+          ensureAudioContext();
+          const arrayBuf = await fileObj.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(arrayBuf);
+          if (cacheKey) audioBuffersCache.set(cacheKey, decoded);
+          return decoded;
+        } catch (e) {
+          console.warn("Error decodificando audio:", e);
+          return null;
+        }
+      }
+
+      function updateModalWaveformAndTimes() {
+        const totalMs = modalTempBuffer
+          ? Math.round(modalTempBuffer.duration * 1000)
+          : 0;
+        const startMs = modalTempData.duration?.start || 0;
+        const endMs = modalTempData.duration?.end || totalMs;
+
+        document.getElementById("modalStartTimeBadge").textContent =
+          formatTimeMs(startMs);
+        document.getElementById("modalEndTimeBadge").textContent =
+          formatTimeMs(endMs);
+
+        const canvas = document.getElementById("modalMiniWaveCanvas");
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(260, rect.width);
+        canvas.height = Math.max(60, rect.height);
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!modalTempBuffer || totalMs <= 0) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "bold 12px Inter";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "Carga un audio para ver y recortar la onda",
+            canvas.width / 2,
+            canvas.height / 2 + 4
+          );
+          return;
+        }
+
+        const padX = 12;
+        const usableW = canvas.width - padX * 2;
+        const startRatio = Math.min(1, Math.max(0, startMs / totalMs));
+        const endRatio = Math.min(1, Math.max(0, endMs / totalMs));
+        const xStart = padX + startRatio * usableW;
+        const xEnd = padX + endRatio * usableW;
+
+        // Fondo sombreado de la región seleccionada
+        ctx.fillStyle = "rgba(14, 165, 233, 0.14)";
+        ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), canvas.height);
+
+        // Barras de forma de onda
+        const data = modalTempBuffer.getChannelData(0);
+        const bars = 75;
+        const step = Math.floor(data.length / bars);
+        const barW = usableW / bars;
+
+        for (let i = 0; i < bars; i++) {
+          let peak = 0;
+          for (let j = 0; j < step; j++) {
+            const val = Math.abs(data[i * step + j] || 0);
+            if (val > peak) peak = val;
+          }
+          const ratio = i / bars;
+          const inSelection = ratio >= startRatio && ratio <= endRatio;
+          ctx.fillStyle = inSelection ? "#0284c7" : "#cbd5e1";
+          const h = Math.max(4, peak * (canvas.height - 14));
+          ctx.fillRect(
+            padX + i * barW + 1,
+            (canvas.height - h) / 2,
+            Math.max(2, barW - 2),
+            h
+          );
+        }
+
+        // Línea horizontal central de referencia
+        ctx.strokeStyle = "rgba(2, 132, 199, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(xStart, canvas.height / 2);
+        ctx.lineTo(xEnd, canvas.height / 2);
+        ctx.stroke();
+
+        // Marcadores verticales arrastrables (Inicio y Fin)
+        [xStart, xEnd].forEach(hx => {
+          ctx.fillStyle = "#0284c7";
+          ctx.fillRect(hx - 1.5, 2, 3, canvas.height - 4);
+
+          ctx.beginPath();
+          ctx.arc(hx, canvas.height / 2, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#0077ff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        });
+      }
+
+      // Arrastre interactivo en la forma de onda del modal para mover inicio y fin
+      const modalMiniWaveCanvas = document.getElementById(
+        "modalMiniWaveCanvas"
+      );
+
+      function getModalWaveMsFromPointer(clientX) {
+        const rect = modalMiniWaveCanvas.getBoundingClientRect();
+        const padX = 12;
+        const usableW = Math.max(1, rect.width - padX * 2);
+        const ratio = Math.min(
+          1,
+          Math.max(0, (clientX - rect.left - padX) / usableW)
+        );
+        return Math.round(ratio * modalTempBuffer.duration * 1000);
+      }
+
+      modalMiniWaveCanvas.addEventListener("pointerdown", e => {
+        if (!modalTempBuffer) return;
+        const totalMs = Math.round(modalTempBuffer.duration * 1000);
+        const startMs = modalTempData.duration?.start || 0;
+        const endMs = modalTempData.duration?.end || totalMs;
+        const clickMs = getModalWaveMsFromPointer(e.clientX);
+
+        const distStart = Math.abs(clickMs - startMs);
+        const distEnd = Math.abs(clickMs - endMs);
+        modalDraggingHandle = distStart <= distEnd ? "start" : "end";
+
+        if (!modalTempData.duration) {
+          modalTempData.duration = { start: 0, end: totalMs };
+        }
+        if (modalDraggingHandle === "start") {
+          modalTempData.duration.start = Math.min(clickMs, endMs - 150);
+        } else {
+          modalTempData.duration.end = Math.max(clickMs, startMs + 150);
+        }
+
+        modalMiniWaveCanvas.setPointerCapture(e.pointerId);
+        updateModalWaveformAndTimes();
+      });
+
+      modalMiniWaveCanvas.addEventListener("pointermove", e => {
+        if (!modalDraggingHandle || !modalTempBuffer) return;
+        const totalMs = Math.round(modalTempBuffer.duration * 1000);
+        const currentMs = getModalWaveMsFromPointer(e.clientX);
+        const startMs = modalTempData.duration.start || 0;
+        const endMs = modalTempData.duration.end || totalMs;
+
+        if (modalDraggingHandle === "start") {
+          modalTempData.duration.start = Math.max(
+            0,
+            Math.min(currentMs, endMs - 150)
+          );
+        } else {
+          modalTempData.duration.end = Math.min(
+            totalMs,
+            Math.max(currentMs, startMs + 150)
+          );
+        }
+
+        updateModalWaveformAndTimes();
+      });
+
+      modalMiniWaveCanvas.addEventListener("pointerup", () => {
+        if (!modalDraggingHandle) return;
+        modalDraggingHandle = null;
+        if (!previewAudio.paused) {
+          previewAudio.currentTime = (modalTempData.duration.start || 0) / 1000;
+        }
+      });
+
+      modalMiniWaveCanvas.addEventListener("pointercancel", () => {
+        modalDraggingHandle = null;
+      });
+
+      // Eventos internos del Modal de Edición
+      document.getElementById("closeEditorModalBtn").onclick = () => {
+        previewAudio.pause();
+        document.getElementById("modalPreviewPlayBtn").textContent = "▶";
+        document.getElementById("buttonEditorModal").classList.remove("open");
+      };
+
+      document.getElementById("modalPickFileBtn").onclick = () => {
+        document.getElementById("singleAudioInput").click();
+      };
+
+      document
+        .getElementById("singleAudioInput")
+        .addEventListener("change", async e => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const uniqueKey = `${Date.now()}_${file.name}`;
+          audioFilesMap.set(uniqueKey, file);
+          modalTempFile = file;
+          modalTempData.file = { filename: uniqueKey, originalName: file.name };
+          modalTempData.hotCues = [null, null, null, null, null];
+
+          const cleanName = file.name.replace(/\.[^/.]+$/, "");
+          if (!document.getElementById("modalTrackNameInput").value.trim()) {
+            document.getElementById("modalTrackNameInput").value = cleanName;
+          }
+          document.getElementById("modalFileNameDisplay").textContent =
+            file.name;
+
+          modalTempBuffer = await decodeAudioFile(file, uniqueKey);
+          if (modalTempBuffer) {
+            modalTempData.duration = {
+              start: 0,
+              end: Math.round(modalTempBuffer.duration * 1000)
+            };
+          }
+          updateModalWaveformAndTimes();
+          e.target.value = "";
+        });
+
+      document.querySelectorAll(".color-swatch").forEach(btn => {
+        btn.onclick = () => {
+          document.getElementById("modalColorPicker").value = btn.dataset.color;
+        };
+      });
+
+      document.getElementById("modalVolSlider").oninput = e => {
+        const v = Number(e.target.value);
+        document.getElementById("modalVolLabel").textContent = `${v}%`;
+        previewAudio.volume = Math.min(1, v / 100);
+      };
+
+      document.getElementById("modalSpeedSlider").oninput = e => {
+        const s = Number(e.target.value);
+        document.getElementById("modalSpeedBadge").textContent =
+          `${s.toFixed(1)}x`;
+        previewAudio.playbackRate = s;
+      };
+
+      document.getElementById("modalRemoveSilenceBtn").onclick = () => {
+        if (!modalTempBuffer) {
+          showToast("⚠️ Primero selecciona un archivo de audio");
+          return;
+        }
+        const data = modalTempBuffer.getChannelData(0);
+        const sr = modalTempBuffer.sampleRate;
+        const threshold = 0.015;
+        let firstSample = 0;
+        let lastSample = data.length - 1;
+
+        for (let i = 0; i < data.length; i++) {
+          if (Math.abs(data[i]) > threshold) {
+            firstSample = Math.max(0, i - Math.floor(sr * 0.05));
+            break;
+          }
+        }
+        for (let i = data.length - 1; i >= firstSample; i--) {
+          if (Math.abs(data[i]) > threshold) {
+            lastSample = Math.min(data.length - 1, i + Math.floor(sr * 0.08));
+            break;
+          }
+        }
+
+        modalTempData.duration = {
+          start: Math.round((firstSample / sr) * 1000),
+          end: Math.round((lastSample / sr) * 1000)
+        };
+        updateModalWaveformAndTimes();
+        showToast("✨ Silencios inicial y final recortados");
+      };
+
+      // Vista previa Play/Pause respetando el recorte seleccionado
+      document.getElementById("modalPreviewPlayBtn").onclick = () => {
+        if (!modalTempFile) {
+          showToast("⚠️ Selecciona un audio primero");
+          return;
+        }
+        if (!previewAudio.paused) {
+          previewAudio.pause();
+          document.getElementById("modalPreviewPlayBtn").textContent = "▶";
+          return;
+        }
+        audio.pause();
+        previewAudio.src = URL.createObjectURL(modalTempFile);
+        previewAudio.currentTime = (modalTempData.duration?.start || 0) / 1000;
+        previewAudio.playbackRate = Number(
+          document.getElementById("modalSpeedSlider").value
+        );
+        previewAudio.volume = Math.min(
+          1,
+          Number(document.getElementById("modalVolSlider").value) / 100
+        );
+        previewAudio.play();
+        document.getElementById("modalPreviewPlayBtn").textContent = "⏸";
+      };
+
+      previewAudio.addEventListener("timeupdate", () => {
+        const endSec = (modalTempData?.duration?.end || 0) / 1000;
+        if (
+          endSec > 0 &&
+          previewAudio.currentTime >= endSec &&
+          !previewAudio.paused
+        ) {
+          previewAudio.pause();
+          document.getElementById("modalPreviewPlayBtn").textContent = "▶";
+        }
+      });
+
+      previewAudio.addEventListener("ended", () => {
+        document.getElementById("modalPreviewPlayBtn").textContent = "▶";
+      });
+
+      document.getElementById("modalClearBtn").onclick = () => {
+        previewAudio.pause();
+        const pObj = appState.profiles[currentProfileIndex];
+        if (editingSlotInfo.zone === "left") {
+          const desk = pObj.desks[currentDeskIndex];
+          desk.tapers = desk.tapers.filter(
+            t => t.index !== editingSlotInfo.slotIndex
+          );
+        } else {
+          pObj.profile.statics = (pObj.profile.statics || []).filter(
+            s => s.index !== editingSlotInfo.slotIndex
+          );
+        }
+        saveStateToLocalStorage();
+        renderDesk();
+        document.getElementById("buttonEditorModal").classList.remove("open");
+        showToast("🧹 Botón limpiado");
+      };
+
+      document.getElementById("modalSaveBtn").onclick = () => {
+        previewAudio.pause();
+        document.getElementById("modalPreviewPlayBtn").textContent = "▶";
+        const name =
+          document.getElementById("modalTrackNameInput").value.trim() ||
+          (modalTempData.file ? modalTempData.file.originalName : "Pista");
+        const delayEnabled =
+          document.getElementById("modalDelayEnabled").checked;
+        const delayVal = delayEnabled
+          ? Math.max(
+              0,
+              parseInt(
+                document.getElementById("modalDelaySeconds").value,
+                10
+              ) || 0
+            )
+          : 0;
+
+        const savedObj = {
+          ...modalTempData,
+          index: editingSlotInfo.slotIndex,
+          name,
+          color: document.getElementById("modalColorPicker").value,
+          effect: document.getElementById("modalEffectSelect").value,
+          delaySec: delayVal,
+          volume: Number(document.getElementById("modalVolSlider").value) / 100,
+          speed: Number(document.getElementById("modalSpeedSlider").value),
+          hotCues: normalizeHotCues(modalTempData.hotCues)
+        };
+
+        const pObj = appState.profiles[currentProfileIndex];
+        if (editingSlotInfo.zone === "left") {
+          const desk = pObj.desks[currentDeskIndex];
+          desk.tapers = desk.tapers.filter(
+            t => t.index !== editingSlotInfo.slotIndex
+          );
+          desk.tapers.push(savedObj);
+        } else {
+          pObj.profile.statics = (pObj.profile.statics || []).filter(
+            s => s.index !== editingSlotInfo.slotIndex
+          );
+          pObj.profile.statics.push(savedObj);
+        }
+
+        if (activeTaperRef && activeTaperRef.id === savedObj.id) {
+          activeTaperRef = savedObj;
+        }
+
+        saveStateToLocalStorage();
+        renderDesk();
+        document.getElementById("buttonEditorModal").classList.remove("open");
+        showToast(`✅ "${name}" guardado en la mesa`);
+      };
+
+      /* =========================================================================
+           8. PANTALLA 4: MAGIC STUDIO (EDITOR DE AUDIO VISUAL)
+           ========================================================================= */
+      document.getElementById("modalOpenStudioBtn").onclick = () => {
+        if (!modalTempBuffer) {
+          showToast(
+            "⚠️ Primero carga un archivo de audio para abrir Magic Studio"
+          );
+          return;
+        }
+        previewAudio.pause();
+        audio.pause();
+        document.getElementById("buttonEditorModal").classList.remove("open");
+
+        studioBuffer = modalTempBuffer;
+        studioStartSec = (modalTempData.duration?.start || 0) / 1000;
+        studioEndSec =
+          modalTempData.duration?.end > 0
+            ? modalTempData.duration.end / 1000
+            : studioBuffer.duration;
+        studioEqValues = {
+          low: 0,
+          mid: 0,
+          high: 0,
+          gain: Number(document.getElementById("modalVolSlider").value) / 100
+        };
+
+        document.getElementById("studioTrackTitle").textContent =
+          document.getElementById("modalTrackNameInput").value.trim() ||
+          "Magic Studio";
+
+        switchView("studioScreen");
+        setTimeout(() => {
+          drawStudioWaveforms();
+          updateStudioReadout();
+        }, 40);
+      };
+
+      document.getElementById("studioBackBtn").onclick = () => {
+        stopStudioPlayback();
+        switchView("deskScreen");
+        document.getElementById("buttonEditorModal").classList.add("open");
+      };
+
+      document.getElementById("studioSaveBtn").onclick = () => {
+        stopStudioPlayback();
+        modalTempData.duration = {
+          start: Math.round(studioStartSec * 1000),
+          end: Math.round(studioEndSec * 1000)
+        };
+        document.getElementById("modalVolSlider").value = Math.round(
+          studioEqValues.gain * 100
+        );
+        document.getElementById("modalVolLabel").textContent =
+          `${Math.round(studioEqValues.gain * 100)}%`;
+
+        switchView("deskScreen");
+        document.getElementById("buttonEditorModal").classList.add("open");
+        updateModalWaveformAndTimes();
+        showToast("✂️ Recorte aplicado al botón");
+      };
+
+      document.getElementById("studioRemoveOuterBtn").onclick = () => {
+        if (!studioBuffer) return;
+        const sliced = sliceAudioBuffer(
+          studioBuffer,
+          studioStartSec,
+          studioEndSec
+        );
+        if (sliced) {
+          studioBuffer = sliced;
+          modalTempBuffer = sliced;
+          studioStartSec = 0;
+          studioEndSec = sliced.duration;
+          drawStudioWaveforms();
+          updateStudioReadout();
+          showToast("📐 Exterior recortado");
+        }
+      };
+
+      document.getElementById("studioRemoveInnerBtn").onclick = () => {
+        if (!studioBuffer) return;
+        const joined = removeInnerAudioBuffer(
+          studioBuffer,
+          studioStartSec,
+          studioEndSec
+        );
+        if (joined) {
+          studioBuffer = joined;
+          modalTempBuffer = joined;
+          studioStartSec = 0;
+          studioEndSec = joined.duration;
+          drawStudioWaveforms();
+          updateStudioReadout();
+          showToast("✂️ Sección interior eliminada");
+        }
+      };
+
+      document.getElementById("studioUndoBtn").onclick = async () => {
+        if (!modalTempFile) return;
+        audioBuffersCache.delete(modalTempData.file.filename);
+        studioBuffer = await decodeAudioFile(
+          modalTempFile,
+          modalTempData.file.filename
+        );
+        modalTempBuffer = studioBuffer;
+        studioStartSec = 0;
+        studioEndSec = studioBuffer.duration;
+        drawStudioWaveforms();
+        updateStudioReadout();
+        showToast("↩ Audio original restaurado");
+      };
+
+      function sliceAudioBuffer(buf, startSec, endSec) {
+        const sr = buf.sampleRate;
+        const startIdx = Math.floor(startSec * sr);
+        const endIdx = Math.floor(endSec * sr);
+        const len = Math.max(Math.floor(sr * 0.1), endIdx - startIdx);
+        const out = audioCtx.createBuffer(buf.numberOfChannels, len, sr);
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+          out.copyToChannel(
+            buf.getChannelData(ch).subarray(startIdx, startIdx + len),
+            ch
+          );
+        }
+        return out;
+      }
+
+      function removeInnerAudioBuffer(buf, startSec, endSec) {
+        const sr = buf.sampleRate;
+        const sIdx = Math.floor(startSec * sr);
+        const eIdx = Math.floor(endSec * sr);
+        const newLen = Math.max(
+          Math.floor(sr * 0.1),
+          sIdx + (buf.length - eIdx)
+        );
+        const out = audioCtx.createBuffer(buf.numberOfChannels, newLen, sr);
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+          const src = buf.getChannelData(ch);
+          const dst = out.getChannelData(ch);
+          dst.set(src.subarray(0, sIdx), 0);
+          dst.set(src.subarray(eIdx), sIdx);
+        }
+        return out;
+      }
+
+      const studioCanvas = document.getElementById("studioWaveCanvas");
+      function drawStudioWaveforms(playheadSec = null) {
+        if (!studioBuffer) return;
+        const rect = studioCanvas.parentElement.getBoundingClientRect();
+        studioCanvas.width = rect.width;
+        studioCanvas.height = rect.height;
+        const ctx = studioCanvas.getContext("2d");
+        const w = studioCanvas.width;
+        const h = studioCanvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 11px Inter";
+        ctx.textAlign = "left";
+        const dur = studioBuffer.duration;
+        const stepSec = dur > 90 ? 15 : dur > 30 ? 5 : 1;
+        for (let t = 0; t <= dur; t += stepSec) {
+          const x = (t / dur) * w;
+          ctx.fillRect(x, 6, 1, 12);
+          ctx.fillText(formatTime(t), x + 4, 16);
+        }
+
+        const data = studioBuffer.getChannelData(0);
+        const bars = Math.floor(w / 4);
+        const step = Math.floor(data.length / bars);
+        const xStart = (studioStartSec / dur) * w;
+        const xEnd = (studioEndSec / dur) * w;
+
+        ctx.fillStyle = "rgba(240, 101, 83, 0.16)";
+        ctx.fillRect(xStart, 24, xEnd - xStart, h - 32);
+
+        for (let i = 0; i < bars; i++) {
+          let peak = 0;
+          for (let j = 0; j < step; j++) {
+            const v = Math.abs(data[i * step + j] || 0);
+            if (v > peak) peak = v;
+          }
+          const x = i * 4;
+          const active = x >= xStart && x <= xEnd;
+          ctx.fillStyle = active ? "#cbd5e1" : "#475569";
+          const barH = Math.max(4, peak * (h - 54));
+          ctx.fillRect(x, 24 + (h - 32 - barH) / 2, 2.2, barH);
+        }
+
+        [xStart, xEnd].forEach(hx => {
+          ctx.fillStyle = "#f06553";
+          ctx.fillRect(hx - 1.5, 22, 3, h - 28);
+
+          ctx.beginPath();
+          ctx.arc(hx, h / 2 + 8, 17, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 13px Inter";
+          ctx.textAlign = "center";
+          ctx.fillText("↔", hx, h / 2 + 12);
+        });
+
+        if (playheadSec !== null) {
+          const px = (playheadSec / dur) * w;
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(px - 1, 20, 2, h - 24);
+        }
+
+        const ovCanvas = document.getElementById("studioOverviewCanvas");
+        ovCanvas.width = ovCanvas.parentElement.getBoundingClientRect().width;
+        ovCanvas.height = ovCanvas.parentElement.getBoundingClientRect().height;
+        const octx = ovCanvas.getContext("2d");
+        octx.clearRect(0, 0, ovCanvas.width, ovCanvas.height);
+        octx.strokeStyle = "#f06553";
+        octx.lineWidth = 2;
+        octx.strokeRect(
+          (studioStartSec / dur) * ovCanvas.width,
+          2,
+          ((studioEndSec - studioStartSec) / dur) * ovCanvas.width,
+          ovCanvas.height - 4
+        );
+      }
+
+      function updateStudioReadout() {
+        document.getElementById("studioSelectionReadout").textContent =
+          `${formatTimeMs(studioStartSec * 1000)} - ${formatTimeMs(studioEndSec * 1000)}`;
+      }
+
+      function getStudioPointerSec(clientX) {
+        const rect = studioCanvas.getBoundingClientRect();
+        const ratio = Math.min(
+          1,
+          Math.max(0, (clientX - rect.left) / rect.width)
+        );
+        return ratio * studioBuffer.duration;
+      }
+
+      studioCanvas.addEventListener("pointerdown", e => {
+        if (!studioBuffer) return;
+        const sec = getStudioPointerSec(e.clientX);
+        const distStart = Math.abs(sec - studioStartSec);
+        const distEnd = Math.abs(sec - studioEndSec);
+        studioDraggingHandle = distStart <= distEnd ? "start" : "end";
+        studioCanvas.setPointerCapture(e.pointerId);
+      });
+
+      studioCanvas.addEventListener("pointermove", e => {
+        if (!studioDraggingHandle || !studioBuffer) return;
+        const sec = getStudioPointerSec(e.clientX);
+        if (studioDraggingHandle === "start") {
+          studioStartSec = Math.min(sec, studioEndSec - 0.15);
+        } else {
+          studioEndSec = Math.max(sec, studioStartSec + 0.15);
+        }
+        drawStudioWaveforms();
+        updateStudioReadout();
+      });
+
+      studioCanvas.addEventListener("pointerup", () => {
+        studioDraggingHandle = null;
+      });
+
+      document.getElementById("studioPlayPauseBtn").onclick = () => {
+        if (studioIsPlaying) {
+          stopStudioPlayback();
+        } else {
+          startStudioPlayback();
+        }
+      };
+
+      function startStudioPlayback() {
+        if (!studioBuffer) return;
+        ensureAudioContext();
+        stopStudioPlayback();
+        audio.pause();
+
+        studioSourceNode = audioCtx.createBufferSource();
+        studioSourceNode.buffer = studioBuffer;
+
+        studioEqLow = audioCtx.createBiquadFilter();
+        studioEqLow.type = "lowshelf";
+        studioEqLow.frequency.value = 250;
+        studioEqLow.gain.value = studioEqValues.low;
+
+        studioEqMid = audioCtx.createBiquadFilter();
+        studioEqMid.type = "peaking";
+        studioEqMid.frequency.value = 1200;
+        studioEqMid.gain.value = studioEqValues.mid;
+
+        studioEqHigh = audioCtx.createBiquadFilter();
+        studioEqHigh.type = "highshelf";
+        studioEqHigh.frequency.value = 4000;
+        studioEqHigh.gain.value = studioEqValues.high;
+
+        studioGainNode = audioCtx.createGain();
+        studioGainNode.gain.value = studioEqValues.gain;
+
+        studioSourceNode.connect(studioEqLow);
+        studioEqLow.connect(studioEqMid);
+        studioEqMid.connect(studioEqHigh);
+        studioEqHigh.connect(studioGainNode);
+        studioGainNode.connect(audioCtx.destination);
+
+        const dur = Math.max(0.05, studioEndSec - studioStartSec);
+        studioPlayStartCtxTime = audioCtx.currentTime;
+        studioPlayOffsetSec = studioStartSec;
+        const thisSource = studioSourceNode;
+        thisSource.start(0, studioStartSec, dur);
+        studioIsPlaying = true;
+        document.getElementById("studioPlayPauseBtn").textContent = "⏸";
+
+        thisSource.onended = () => {
+          if (thisSource !== studioSourceNode) return;
+          if (studioIsPlaying && studioLoop) {
+            startStudioPlayback();
+          } else {
+            stopStudioPlayback();
+          }
+        };
+
+        const animateHead = () => {
+          if (!studioIsPlaying) return;
+          const elapsed = audioCtx.currentTime - studioPlayStartCtxTime;
+          const cur = studioPlayOffsetSec + elapsed;
+          drawStudioWaveforms(cur);
+          studioAnimFrame = requestAnimationFrame(animateHead);
+        };
+        studioAnimFrame = requestAnimationFrame(animateHead);
+      }
+
+      function stopStudioPlayback() {
+        studioIsPlaying = false;
+        cancelAnimationFrame(studioAnimFrame);
+        if (studioSourceNode) {
+          const old = studioSourceNode;
+          studioSourceNode = null;
+          try {
+            old.stop();
+          } catch (e) {}
+        }
+        document.getElementById("studioPlayPauseBtn").textContent = "▶";
+        if (studioBuffer) drawStudioWaveforms();
+      }
+
+      document.getElementById("toolLoopBtn").onclick = e => {
+        studioLoop = !studioLoop;
+        e.currentTarget.classList.toggle("active", studioLoop);
+        showToast(
+          studioLoop
+            ? "🔁 Repetición de selección activa"
+            : "Repetición desactivada"
+        );
+      };
+
+      document.getElementById("toolTrimBtn").onclick = e => {
+        setActiveStudioTool(e.currentTarget);
+        document.getElementById("studioSubToolBar").classList.add("hidden");
+      };
+
+      document.getElementById("toolLevelsBtn").onclick = e => {
+        setActiveStudioTool(e.currentTarget);
+        const bar = document.getElementById("studioSubToolBar");
+        bar.classList.remove("hidden");
+        bar.innerHTML = `
+                <button id="applyFadeInBtn" class="studio-pill">📈 Fade In (1.5s)</button>
+                <button id="applyFadeOutBtn" class="studio-pill">📉 Fade Out (1.5s)</button>
+            `;
+        document.getElementById("applyFadeInBtn").onclick = () => {
+          applyFadeToBuffer(studioBuffer, true, 1.5);
+          drawStudioWaveforms();
+          showToast("📈 Fade In aplicado");
+        };
+        document.getElementById("applyFadeOutBtn").onclick = () => {
+          applyFadeToBuffer(studioBuffer, false, 1.5);
+          drawStudioWaveforms();
+          showToast("📉 Fade Out aplicado");
+        };
+      };
+
+      document.getElementById("toolEqBtn").onclick = e => {
+        setActiveStudioTool(e.currentTarget);
+        const bar = document.getElementById("studioSubToolBar");
+        bar.classList.remove("hidden");
+        bar.innerHTML = `
+                <label class="flex items-center gap-2 font-bold">Graves <input type="range" id="eqLowSlider" min="-12" max="12" value="${studioEqValues.low}" class="accent-[#f06553]"></label>
+                <label class="flex items-center gap-2 font-bold">Medios <input type="range" id="eqMidSlider" min="-12" max="12" value="${studioEqValues.mid}" class="accent-[#f06553]"></label>
+                <label class="flex items-center gap-2 font-bold">Agudos <input type="range" id="eqHighSlider" min="-12" max="12" value="${studioEqValues.high}" class="accent-[#f06553]"></label>
+            `;
+        document.getElementById("eqLowSlider").oninput = ev => {
+          studioEqValues.low = Number(ev.target.value);
+          if (studioEqLow) studioEqLow.gain.value = studioEqValues.low;
+        };
+        document.getElementById("eqMidSlider").oninput = ev => {
+          studioEqValues.mid = Number(ev.target.value);
+          if (studioEqMid) studioEqMid.gain.value = studioEqValues.mid;
+        };
+        document.getElementById("eqHighSlider").oninput = ev => {
+          studioEqValues.high = Number(ev.target.value);
+          if (studioEqHigh) studioEqHigh.gain.value = studioEqValues.high;
+        };
+      };
+
+      document.getElementById("toolVolBtn").onclick = e => {
+        setActiveStudioTool(e.currentTarget);
+        const bar = document.getElementById("studioSubToolBar");
+        bar.classList.remove("hidden");
+        bar.innerHTML = `
+                <label class="flex items-center gap-3 font-bold">
+                    Volumen del clip:
+                    <input type="range" id="studioGainSlider" min="0" max="1.5" step="0.05" value="${studioEqValues.gain}" class="accent-[#f06553]">
+                    <span id="studioGainText">${Math.round(studioEqValues.gain * 100)}%</span>
+                </label>
+            `;
+        document.getElementById("studioGainSlider").oninput = ev => {
+          studioEqValues.gain = Number(ev.target.value);
+          document.getElementById("studioGainText").textContent =
+            `${Math.round(studioEqValues.gain * 100)}%`;
+          if (studioGainNode) studioGainNode.gain.value = studioEqValues.gain;
+        };
+      };
+
+      function setActiveStudioTool(btn) {
+        document
+          .querySelectorAll(".studio-tool-btn")
+          .forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+
+      function applyFadeToBuffer(buf, isFadeIn, fadeDurationSec) {
+        const sr = buf.sampleRate;
+        const samples = Math.min(buf.length, Math.floor(sr * fadeDurationSec));
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < samples; i++) {
+            const gain = i / samples;
+            if (isFadeIn) {
+              data[i] *= gain;
+            } else {
+              data[buf.length - 1 - i] *= gain;
+            }
+          }
+        }
+      }
+
+      /* =========================================================================
+           9. HELPERS DE FORMATO Y ARRANQUE
+           ========================================================================= */
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return "00:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function formatTimeMs(ms) {
+        if (!isFinite(ms) || ms < 0) return "00:00.000";
+        const totalSec = ms / 1000;
+        const m = Math.floor(totalSec / 60);
+        const s = Math.floor(totalSec % 60);
+        const remMs = Math.floor(ms % 1000);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(remMs).padStart(3, "0")}`;
+      }
+
+      function isLightColor(hex) {
+        const c = hex.replace("#", "");
+        if (c.length !== 6) return true;
+        const r = parseInt(c.substr(0, 2), 16);
+        const g = parseInt(c.substr(2, 2), 16);
+        const b = parseInt(c.substr(4, 2), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(
+          /[&<>"']/g,
+          m =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;"
+            })[m]
+        );
+      }
+
+      window.addEventListener("resize", () => {
+        if (
+          document.getElementById("studioScreen").classList.contains("active")
+        ) {
+          drawStudioWaveforms();
+        }
+        if (
+          document
+            .getElementById("buttonEditorModal")
+            .classList.contains("open")
+        ) {
+          updateModalWaveformAndTimes();
+        }
+      });
+
+      loadStateFromLocalStorage();
+      applyTranslations();
+      renderHomeShows();
+      renderVolumeUI();
+    </script>
+  </body>
+</html>
