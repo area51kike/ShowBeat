@@ -708,5 +708,16 @@ onMounted(async () => {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
+
+@media (max-width: 640px) {
+  .showbeat-topbar {
+    flex-wrap: wrap;
+    padding: 6px 8px !important;
+    gap: 6px;
+  }
+  .showbeat-topbar .text-caption {
+    display: none;
+  }
+}
 </style>
 EOF

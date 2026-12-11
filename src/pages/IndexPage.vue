@@ -3896,6 +3896,38 @@ onBeforeUnmount(() => {
   transform: translateX(-50%) translateY(0);
 }
 
+/* ===== DISEÑO RESPONSIVO (PC, TABLET Y TELÉFONO) ===== */
+.board-shell,
+.top-controls-row,
+.bottom-bar {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1080px) {
+  .main-grid {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 10px;
+    padding: 0 10px;
+  }
+  .left-pad-grid {
+    grid-template-rows: repeat(4, minmax(72px, 1fr));
+    gap: 8px;
+  }
+  .right-blue-grid {
+    grid-template-rows: repeat(3, minmax(72px, 1fr));
+    gap: 8px;
+  }
+  .hot-cue-row {
+    grid-template-rows: minmax(72px, 1fr);
+    gap: 6px;
+  }
+  .pad-title,
+  .blue-slot-btn {
+    font-size: 0.84rem;
+  }
+}
+
 @media (max-width: 860px) {
   .main-grid,
   .editor-grid,
@@ -3904,6 +3936,80 @@ onBeforeUnmount(() => {
   }
   .settings-pill-btn.span-2 {
     grid-column: span 1;
+  }
+  .right-panel {
+    order: -1;
+  }
+  .top-controls-row,
+  .bottom-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .board-shell {
+    padding: 6px !important;
+    border-radius: 14px !important;
+  }
+  .main-grid {
+    padding: 0 4px;
+    gap: 10px;
+  }
+  .left-pad-grid {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(8, minmax(64px, auto));
+    gap: 8px;
+  }
+  .right-blue-grid {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, minmax(64px, auto));
+    gap: 8px;
+  }
+  .hot-cue-row {
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: 68px;
+    gap: 5px;
+  }
+  .hot-cue-badge {
+    font-size: 0.62rem;
+  }
+  .hot-cue-number {
+    font-size: 0.95rem;
+  }
+  .hot-cue-time {
+    font-size: 0.58rem;
+    padding: 1px 3px;
+  }
+  .progress-card {
+    height: auto;
+    min-height: 76px;
+    padding: 8px 10px;
+  }
+  .editor-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .main-grid {
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .right-panel {
+    order: 0;
+  }
+  .left-pad-grid {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 58px);
+    gap: 6px;
+  }
+  .right-blue-grid {
+    grid-template-rows: repeat(3, 58px);
+    gap: 6px;
+  }
+  .hot-cue-row {
+    grid-template-rows: 58px;
   }
 }
 </style>
