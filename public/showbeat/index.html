@@ -2362,9 +2362,24 @@
           showToast("❌ project.json inválido");
           return;
         }
-        const profiles = normalizeImportedProfiles(parsed.profiles);
+        const newProfiles = normalizeImportedProfiles(parsed.profiles);
 
-        // 2) índice de audios del zip por nombre de archivo
+        // 2) nombres de perfil únicos (no pisar los que ya existen)
+        const usedNames = new Set(
+          appState.profiles.map(p => (p.profile.name || "").toLowerCase())
+        );
+        newProfiles.forEach(p => {
+          const base = p.profile.name;
+          let name = base;
+          let n = 2;
+          while (usedNames.has(name.toLowerCase())) {
+            name = `${base} (${n++})`;
+          }
+          p.profile.name = name;
+          usedNames.add(name.toLowerCase());
+        });
+
+        // 3) índice de audios del zip por nombre de archivo
         const audioEntries = new Map();
         Object.values(zip.files).forEach(f => {
           if (f.dir || !AUDIO_RE.test(f.name)) return;
@@ -2372,13 +2387,13 @@
           audioEntries.set(base, f);
         });
 
-        // 3) extraer solo los audios que usa el show
+        // 4) extraer solo los audios que usa el show (SIN borrar los existentes)
         const needed = new Set();
-        collectTapers(profiles).forEach(t => {
+        collectTapers(newProfiles).forEach(t => {
           if (t.file && t.file.filename) needed.add(t.file.filename);
         });
-        audioFilesMap.clear();
-        audioBuffersCache.clear();
+
+        const renameMap = new Map(); // nombre original -> nombre final
         let loaded = 0,
           missing = 0,
           i = 0;
@@ -2391,16 +2406,37 @@
           }
           showToast(`⏳ Cargando audios ${i}/${needed.size}...`);
           const blob = await entry.async("blob");
+
+          let finalName = name;
+          const existing = audioFilesMap.get(name);
+          if (existing) {
+            if (existing.size === blob.size) {
+              // mismo archivo ya cargado: se reutiliza
+              renameMap.set(name, name);
+              loaded++;
+              continue;
+            }
+            // mismo nombre pero distinto audio: se guarda con otro nombre
+            finalName = `${Date.now()}_${i}_${name}`;
+          }
           audioFilesMap.set(
-            name,
-            new File([blob], name, { type: mimeFromName(name) })
+            finalName,
+            new File([blob], finalName, { type: mimeFromName(name) })
           );
+          renameMap.set(name, finalName);
           loaded++;
         }
 
-        appState.profiles = profiles;
-        currentProfileIndex = 0;
-        currentDeskIndex = 0;
+        // aplicar renombres a los botones del show importado
+        collectTapers(newProfiles).forEach(t => {
+          if (t.file && t.file.filename && renameMap.has(t.file.filename)) {
+            t.file.filename = renameMap.get(t.file.filename);
+          }
+        });
+
+        // 5) AGREGAR los perfiles nuevos a los existentes
+        const firstNewIndex = appState.profiles.length;
+        appState.profiles = appState.profiles.concat(newProfiles);
         saveStateToLocalStorage();
         renderHomeShows();
         if (
@@ -2410,7 +2446,7 @@
           renderDesk();
         }
         showToast(
-          `✅ ZIP importado: ${profiles.length} show(s), ${loaded} audios` +
+          `✅ ZIP importado: ${newProfiles.length} show(s) nuevo(s), ${loaded} audios` +
             (missing ? `, faltan ${missing}` : "")
         );
       }
