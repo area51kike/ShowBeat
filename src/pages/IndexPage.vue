@@ -4212,6 +4212,49 @@ onBeforeUnmount(() => {
     display: none !important;
   }
 
+  
+  /* Igualar altura exacta de los 16 pads con el panel derecho en pantalla baja */
+  .main-grid {
+    align-items: stretch !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .left-pad-grid {
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+  .right-panel {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 5px !important;
+  }
+  .right-blue-grid {
+    flex: 1 !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+  .hot-cue-row {
+    height: 44px !important;
+    min-height: 44px !important;
+    grid-template-rows: 1fr !important;
+  }
+  .pad-btn,
+  .blue-slot-btn,
+  .hot-cue-btn {
+    aspect-ratio: auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
   /* Barra inferior de mesas y transporte en 1 sola línea delgada */
   .bottom-bar {
     padding: 4px 4px 0 4px !important;
