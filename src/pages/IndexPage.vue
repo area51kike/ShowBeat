@@ -4012,4 +4012,148 @@ onBeforeUnmount(() => {
     grid-template-rows: 58px;
   }
 }
+
+/* ===== OPTIMIZACIÓN PARA CELULAR EN HORIZONTAL (PANTALLA BAJA <= 540px) ===== */
+@media (max-height: 540px) {
+  /* 1. Pantalla de selección de Show (Inicio) */
+  .home-header,
+  .top-nav-row {
+    padding: 4px 12px !important;
+    min-height: auto !important;
+  }
+  .show-selector-card {
+    padding: 10px 14px !important;
+    margin: 4px auto !important;
+    max-width: 96vw !important;
+    border-radius: 20px !important;
+  }
+  .home-greeting {
+    font-size: 1.15rem !important;
+    margin: 0 0 2px 0 !important;
+    line-height: 1.15 !important;
+  }
+  .home-question {
+    font-size: 0.85rem !important;
+    margin: 0 0 8px 0 !important;
+    line-height: 1.15 !important;
+  }
+  .show-carousel-tray {
+    padding: 8px 10px !important;
+    gap: 12px !important;
+    border-radius: 16px !important;
+  }
+  .show-item-card {
+    min-width: 82px !important;
+    gap: 4px !important;
+  }
+  .show-circle-avatar {
+    width: 58px !important;
+    height: 58px !important;
+    font-size: 1.7rem !important;
+  }
+  .show-item-label {
+    font-size: 0.76rem !important;
+    line-height: 1.1 !important;
+  }
+  .home-footer,
+  .home-bottom-row {
+    padding: 4px 12px !important;
+    margin-top: 4px !important;
+  }
+  .round-nav-btn {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 1rem !important;
+  }
+  .quick-load-btn {
+    height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 0.8rem !important;
+  }
+  .home-storage-info {
+    font-size: 0.72rem !important;
+  }
+
+  /* 2. Mesa de sonido en vivo (todo visible sin scroll) */
+  .board-shell {
+    padding: 4px 8px !important;
+    margin: 2px auto !important;
+    border-radius: 12px !important;
+  }
+  .top-controls-row {
+    padding: 2px 6px 4px 6px !important;
+    min-height: auto !important;
+    gap: 6px !important;
+  }
+  .main-grid {
+    grid-template-columns: 1.38fr 1fr !important;
+    gap: 8px !important;
+    padding: 0 4px !important;
+  }
+  .right-panel {
+    order: 0 !important;
+    gap: 6px !important;
+  }
+  .left-pad-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    grid-template-rows: repeat(4, 48px) !important;
+    gap: 5px !important;
+  }
+  .right-blue-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-rows: repeat(3, 46px) !important;
+    gap: 5px !important;
+  }
+  .progress-card {
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 4px 10px !important;
+    border-radius: 10px !important;
+  }
+  .now-playing-banner {
+    font-size: 0.72rem !important;
+  }
+  .time-row {
+    font-size: 0.68rem !important;
+  }
+  .hot-cue-row {
+    grid-template-columns: repeat(5, 1fr) !important;
+    grid-template-rows: 46px !important;
+    gap: 4px !important;
+  }
+  .hot-cue-btn {
+    border-radius: 10px !important;
+    gap: 0 !important;
+  }
+  .hot-cue-badge {
+    font-size: 0.55rem !important;
+    line-height: 1 !important;
+  }
+  .hot-cue-number {
+    font-size: 0.82rem !important;
+    line-height: 1 !important;
+  }
+  .hot-cue-time {
+    font-size: 0.52rem !important;
+    padding: 0 3px !important;
+  }
+  .pad-btn,
+  .blue-slot-btn {
+    border-radius: 10px !important;
+    padding: 3px 5px !important;
+  }
+  .pad-title,
+  .blue-slot-btn {
+    font-size: 0.72rem !important;
+    line-height: 1.1 !important;
+  }
+  .playing-badge {
+    display: none !important;
+  }
+  .bottom-bar {
+    padding: 4px 6px 2px 6px !important;
+    gap: 6px !important;
+  }
+}
+
 </style>

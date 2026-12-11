@@ -771,5 +771,18 @@ onMounted(async () => {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(-90deg); }
 }
+
+@media (max-height: 540px) {
+  .showbeat-topbar {
+    min-height: 28px !important;
+    padding: 2px 10px !important;
+    font-size: 0.75rem !important;
+  }
+  .showbeat-topbar .q-btn {
+    min-height: 22px !important;
+    padding: 2px 8px !important;
+    font-size: 0.7rem !important;
+  }
+}
 </style>
 EOF
