@@ -371,6 +371,15 @@ cat << 'EOF' > src/App.vue
     </q-dialog>
 
     <router-view />
+    <div class="portrait-lock-overlay">
+      <div class="portrait-lock-card">
+        <div class="rotate-phone-icon">📱↻</div>
+        <div class="text-h6 text-weight-bold text-white q-mt-sm">Gira tu dispositivo</div>
+        <div class="text-body2 text-blue-2 q-mt-xs">
+          ShowBeat está diseñado para usarse en modo horizontal (landscape).
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -646,6 +655,14 @@ onMounted(async () => {
       });
     }
     initAutoSyncListeners();
+    if (typeof window !== "undefined") {
+      const tryLockLandscape = () => {
+        if (window.screen?.orientation?.lock) {
+          window.screen.orientation.lock("landscape").catch(() => {});
+        }
+      };
+      window.addEventListener("click", tryLockLandscape, { once: true });
+    }
     await refreshPendingCount();
   } catch (err) {
     console.warn("[ShowBeat] Error iniciando listeners:", err);
@@ -718,6 +735,41 @@ onMounted(async () => {
   .showbeat-topbar .text-caption {
     display: none;
   }
+}
+
+.portrait-lock-overlay {
+  display: none;
+}
+
+@media screen and (orientation: portrait) and (max-width: 1024px) {
+  .portrait-lock-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: radial-gradient(circle at center, #0d213d 0%, #060d18 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+  .portrait-lock-card {
+    max-width: 340px;
+    padding: 28px 22px;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(66, 165, 245, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  }
+  .rotate-phone-icon {
+    font-size: 52px;
+    animation: tiltPhone 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes tiltPhone {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
 }
 </style>
 EOF
