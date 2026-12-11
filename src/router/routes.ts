@@ -1,19 +1,22 @@
 import type { RouteRecordRaw } from "vue-router";
+import MainLayout from "@/layouts/MainLayout.vue";
+import IndexPage from "@/pages/IndexPage.vue";
+import ErrorNotFound from "@/pages/ErrorNotFound.vue";
 
 const routes: RouteRecordRaw[] = [
   {
     path: "/",
-    component: () => import("@/layouts/MainLayout.vue"),
+    component: MainLayout,
     children: [
       {
         path: "",
-        component: () => import("@/pages/IndexPage.vue")
+        component: IndexPage
       }
     ]
   },
   {
     path: "/:catchAll(.*)*",
-    component: () => import("@/pages/ErrorNotFound.vue")
+    component: ErrorNotFound
   }
 ];
 

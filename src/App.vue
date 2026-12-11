@@ -640,6 +640,11 @@ onMounted(async () => {
       authReady.value = true;
     }
 
+    if (typeof window !== "undefined") {
+      window.addEventListener("vite:preloadError", () => {
+        window.location.reload();
+      });
+    }
     initAutoSyncListeners();
     await refreshPendingCount();
   } catch (err) {
