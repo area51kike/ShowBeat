@@ -1,0 +1,269 @@
+/*
+ * Reproductor de los botones.
+ *
+ * Un <audio> conectado a Web Audio se come los primeros milisegundos al
+ * arrancar (sobre todo en iPad y celulares). Aquí la canción se decodifica en
+ * memoria y suena desde un AudioBufferSourceNode, que empieza exactamente en la
+ * primera muestra.
+ *
+ * Expone lo mismo que se usaba del <audio> (play, pause, currentTime, duration,
+ * paused, loop...). El <audio> queda como respaldo para:
+ *  - velocidad distinta de 1x (conserva el tono de la voz/música)
+ *  - archivos que el navegador no logre decodificar
+ */
+const CACHE_LIMIT = 300 * 1024 * 1024; // audio decodificado en RAM
+
+export function createShowPlayer({ element, getContext, getInput, on }) {
+  const cache = new Map(); // clave -> AudioBuffer (el primero es el más viejo)
+  const pending = new Map(); // clave -> Promise
+  let cacheBytes = 0;
+
+  let useElement = false;
+  let url = "";
+  let buffer = null;
+  let source = null;
+  let offset = 0; // segundos, cuando está en pausa o al arrancar la fuente
+  let startedAt = 0; // reloj del contexto al arrancar la fuente
+  let loop = false;
+  let paused = true;
+  let token = 0; // cambia con cada canción: descarta decodificaciones viejas
+  let playToken = 0;
+  let timer = null;
+
+  const sizeOf = b => b.length * b.numberOfChannels * 4;
+
+  function remember(key, decoded) {
+    cache.set(key, decoded);
+    cacheBytes += sizeOf(decoded);
+    for (const [oldKey, old] of cache) {
+      if (cacheBytes <= CACHE_LIMIT || oldKey === key) break;
+      cache.delete(oldKey);
+      cacheBytes -= sizeOf(old);
+    }
+  }
+
+  function decode(file, key) {
+    const hit = cache.get(key);
+    if (hit) {
+      cache.delete(key); // pasa al final: usado recientemente
+      cache.set(key, hit);
+      return Promise.resolve(hit);
+    }
+    if (!pending.has(key)) {
+      const job = file
+        .arrayBuffer()
+        .then(data => getContext().decodeAudioData(data))
+        .then(decoded => {
+          remember(key, decoded);
+          return decoded;
+        })
+        .finally(() => pending.delete(key));
+      pending.set(key, job);
+    }
+    return pending.get(key);
+  }
+
+  function position() {
+    if (!source) return offset;
+    const pos = offset + (getContext().currentTime - startedAt);
+    if (!buffer) return pos;
+    return loop ? pos % buffer.duration : Math.min(pos, buffer.duration);
+  }
+
+  function stopSource() {
+    if (!source) return;
+    source.onended = null;
+    source.stop();
+    source.disconnect();
+    source = null;
+  }
+
+  function stopTimer() {
+    clearInterval(timer);
+    timer = null;
+  }
+
+  function startSource() {
+    stopSource();
+    const ctx = getContext();
+    const node = ctx.createBufferSource();
+    node.buffer = buffer;
+    node.loop = loop;
+    node.connect(getInput());
+    node.onended = () => {
+      if (node !== source) return;
+      source = null;
+      offset = buffer.duration;
+      paused = true;
+      stopTimer();
+      on.pause();
+      on.ended();
+    };
+    if (offset >= buffer.duration - 0.01) offset = 0;
+    node.start(0, offset);
+    startedAt = ctx.currentTime;
+    source = node;
+    stopTimer();
+    timer = setInterval(() => on.timeupdate(), 50);
+  }
+
+  async function startWhenReady() {
+    const mine = ++playToken;
+    const ctx = getContext();
+    if (ctx.state !== "running") {
+      // se espera a que el audio despierte, sin quedarse colgado si no puede
+      await Promise.race([
+        ctx.resume().catch(() => {}),
+        new Promise(done => setTimeout(() => done(), 300))
+      ]);
+    }
+    if (mine !== playToken || paused || !buffer || useElement) return;
+    startSource();
+  }
+
+  function playElement() {
+    return element.play().catch(e => console.warn("No se pudo reproducir:", e));
+  }
+
+  function fallbackToElement() {
+    useElement = true;
+    element.src = url;
+    element.loop = loop;
+    element.currentTime = offset;
+    if (!paused) void playElement();
+  }
+
+  const player = {
+    /* Carga una canción. `rate` distinto de 1 usa el <audio> */
+    setSource({ file, url: newUrl, key, rate = 1 }) {
+      const mine = ++token;
+      player.pause();
+      url = newUrl;
+      offset = 0;
+      buffer = null;
+      useElement = rate !== 1;
+      if (useElement) {
+        element.src = url;
+        element.playbackRate = rate;
+        element.loop = loop;
+        return;
+      }
+      element.removeAttribute("src");
+      element.load();
+      decode(file, key).then(
+        decoded => {
+          if (mine !== token) return;
+          buffer = decoded;
+          on.loadedmetadata();
+          if (!paused) void startWhenReady();
+        },
+        e => {
+          if (mine !== token) return;
+          console.warn("No se pudo decodificar, se usa <audio>:", e);
+          fallbackToElement();
+        }
+      );
+    },
+
+    /* Deja canciones listas en RAM, sin sacar de memoria las que ya están */
+    async preload(file, key) {
+      if (cacheBytes < CACHE_LIMIT * 0.8 && !cache.has(key))
+        await decode(file, key);
+    },
+
+    clearCache() {
+      cache.clear();
+      cacheBytes = 0;
+    },
+
+    /* true si ya está cargada esa canción con esa velocidad */
+    has(newUrl, rate = 1) {
+      return url === newUrl && useElement === (rate !== 1);
+    },
+
+    get src() {
+      return url;
+    },
+    get paused() {
+      return useElement ? element.paused : paused;
+    },
+    get seeking() {
+      return useElement ? element.seeking : false;
+    },
+    get duration() {
+      if (useElement) return element.duration;
+      return buffer ? buffer.duration : NaN;
+    },
+    get loop() {
+      return loop;
+    },
+    set loop(value) {
+      const pos = position();
+      loop = Boolean(value);
+      element.loop = loop;
+      if (source) {
+        offset = pos;
+        startedAt = getContext().currentTime;
+        source.loop = loop;
+      }
+    },
+    get currentTime() {
+      return useElement ? element.currentTime : position();
+    },
+    set currentTime(value) {
+      if (useElement) {
+        element.currentTime = value;
+        return;
+      }
+      offset = Math.max(0, value);
+      if (buffer) offset = Math.min(offset, buffer.duration);
+      if (source) startSource();
+      if (buffer) on.timeupdate();
+    },
+
+    play() {
+      if (useElement) return playElement();
+      if (!url) return Promise.resolve();
+      if (paused) {
+        paused = false;
+        on.play();
+      }
+      return source ? Promise.resolve() : startWhenReady();
+    },
+
+    pause() {
+      if (useElement) {
+        element.pause();
+        return;
+      }
+      if (paused) return;
+      offset = position();
+      paused = true;
+      playToken++;
+      stopSource();
+      stopTimer();
+      on.pause();
+    },
+
+    dispose() {
+      token++;
+      player.pause();
+      element.pause();
+      player.clearCache();
+    }
+  };
+
+  for (const name of [
+    "play",
+    "pause",
+    "ended",
+    "timeupdate",
+    "loadedmetadata"
+  ]) {
+    element.addEventListener(name, () => {
+      if (useElement) on[name]();
+    });
+  }
+
+  return player;
+}

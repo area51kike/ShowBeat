@@ -1161,16 +1161,7 @@
       </div>
     </Teleport>
 
-    <audio
-      ref="audioRef"
-      preload="auto"
-      crossorigin="anonymous"
-      @timeupdate="onAudioTimeUpdate"
-      @loadedmetadata="onAudioLoaded"
-      @ended="onAudioEnded"
-      @play="onAudioPlay"
-      @pause="isPlaying = false"
-    ></audio>
+    <audio ref="mediaElRef" preload="auto" crossorigin="anonymous"></audio>
     <audio
       ref="previewAudioRef"
       crossorigin="anonymous"
@@ -1203,6 +1194,7 @@ import {
 } from "../services/showbeatBridge";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
+import { createShowPlayer } from "../services/showPlayer";
 
 const STORAGE_KEY = "showbeat_state_v1";
 const HOT_CUE_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4"];
@@ -1271,7 +1263,8 @@ const currentProfile = computed(
 );
 
 // Referencias DOM
-const audioRef = ref(null);
+const mediaElRef = ref(null); // <audio> de respaldo
+const audioRef = shallowRef(null); // reproductor de los botones
 const previewAudioRef = ref(null);
 const progressTrackRef = ref(null);
 const zipImportInputRef = ref(null);
@@ -1602,6 +1595,7 @@ function restoreFactoryDefaults() {
   localStorage.removeItem(STORAGE_KEY);
   audioFilesMap.clear();
   audioBuffersCache.clear();
+  audioRef.value?.clearCache();
   warmFiles.clear();
   appState.profiles = getDefaultProfiles();
   currentProfileIndex.value = 0;
@@ -1986,7 +1980,7 @@ function deleteDeskPage() {
 }
 
 function ensureAudioContext() {
-  const audio = audioRef.value;
+  const element = mediaElRef.value;
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioContextClass();
@@ -2013,11 +2007,12 @@ function ensureAudioContext() {
     filterNode.connect(delayNode);
     gainNode.connect(audioCtx.destination);
   }
-  if (audioCtx.state === "suspended") {
+  // en iPad también existe el estado "interrupted" (llamadas, Siri...)
+  if (audioCtx.state !== "running") {
     void audioCtx.resume();
   }
-  if (!mediaSourceConnected && audio) {
-    const source = audioCtx.createMediaElementSource(audio);
+  if (!mediaSourceConnected && element) {
+    const source = audioCtx.createMediaElementSource(element);
     source.connect(filterNode);
     mediaSourceConnected = true;
   }
@@ -2488,7 +2483,13 @@ async function prewarmDesk() {
         hash: taper.file.hash,
         audioFilesMap
       });
-      if (file) await warmFile(fileKeyOf(taper), file);
+      if (!file) continue;
+      const key = fileKeyOf(taper);
+      await warmFile(key, file);
+      if ((taper.speed ?? 1) === 1) {
+        ensureAudioContext();
+        await audioRef.value?.preload(file, key);
+      }
     } catch {
       // se ignora: se resolverá al tocar el botón
     }
@@ -2580,18 +2581,28 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
     url = URL.createObjectURL(fileObj);
     blobUrls.set(fileObj, url);
   }
-  const changed = audio.src !== url;
+  const rate = taper.speed ?? 1.0;
+  const changed = !audio.has(url, rate);
   loadedOnly.value = false;
   waveFile.value = fileObj;
   if (changed) {
     loadedDuration.value = 0; // fuerza redibujar las marcas de cue
-    audio.src = url;
+    audio.setSource({
+      file: fileObj,
+      url,
+      key: fileKeyOf(taper) || url,
+      rate
+    });
   }
-  audio.playbackRate = taper.speed ?? 1.0;
   audio.loop = loopEnabled.value || Boolean(taper.loop);
 
   currentTrackVol = taper.volume ?? 1.0;
-  updateOutputGain();
+  // volumen exacto desde la primera muestra, sin rampa desde la canción anterior
+  gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+  gainNode.gain.setValueAtTime(
+    (masterVolumePct.value / 100) * currentTrackVol,
+    audioCtx.currentTime
+  );
 
   const startSec = taper.duration?.start ? taper.duration.start / 1000 : 0;
   const endSec = taper.duration?.end > 0 ? taper.duration.end / 1000 : null;
@@ -2612,7 +2623,6 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
     // al cambiar de archivo el evento "pause" se pierde: se marca a mano
     isPlaying.value = false;
     loadedOnly.value = true;
-    if (changed) audio.load();
     bannerText.value = `⏸ Cargada: ${taper.name}`;
     progressPct.value = 0;
     currentTimeDisplay.value = "00:00";
@@ -3900,6 +3910,18 @@ async function refreshFromCloud() {
 const onVisible = () => void refreshFromCloud();
 
 onMounted(async () => {
+  audioRef.value = createShowPlayer({
+    element: mediaElRef.value,
+    getContext: () => audioCtx,
+    getInput: () => filterNode,
+    on: {
+      play: onAudioPlay,
+      pause: () => (isPlaying.value = false),
+      ended: () => void onAudioEnded(),
+      timeupdate: onAudioTimeUpdate,
+      loadedmetadata: onAudioLoaded
+    }
+  });
   loadState();
   await hydrateAudioMapFromDexie(audioFilesMap);
   document.addEventListener("visibilitychange", onVisible);
@@ -3936,6 +3958,7 @@ onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", onVisible);
   endDrag();
   stopStudioPlayback();
+  audioRef.value?.dispose();
 });
 </script>
 
