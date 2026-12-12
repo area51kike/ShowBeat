@@ -389,9 +389,11 @@
                 ref="progressTrackRef"
                 class="progress-track"
                 :class="{ wave: showWave }"
-                @click="seekProgress"
                 @pointerdown="onScrubStart"
                 @pointermove="onScrubMove"
+                @pointerup="onScrubEnd"
+                @pointercancel="onScrubEnd"
+                @wheel="onWaveWheel"
               >
                 <canvas
                   v-show="showWave"
@@ -405,19 +407,51 @@
                   ></div>
                 </div>
                 <div
-                  v-for="pin in cueMarkers"
+                  v-for="pin in visiblePins"
                   :key="pin.idx"
                   class="cue-pin"
                   :style="{ left: `${pin.pct}%`, backgroundColor: pin.color }"
                 ></div>
                 <div
+                  v-show="thumbPct >= 0 && thumbPct <= 100"
                   class="progress-thumb"
-                  :style="{ left: `${progressPct}%` }"
+                  :style="{ left: `${thumbPct}%` }"
                 ></div>
               </div>
               <div class="time-row">
                 <span>{{ currentTimeDisplay }}</span>
                 <span>{{ durationTimeDisplay }}</span>
+              </div>
+              <div v-if="showWave" class="zoom-row">
+                <button
+                  type="button"
+                  class="zoom-btn"
+                  aria-label="Alejar onda"
+                  :disabled="waveZoom <= 1"
+                  @click="setZoom(waveZoom / 2)"
+                >
+                  <q-icon name="zoom_out" />
+                </button>
+                <span class="zoom-value">{{ Math.round(waveZoom) }}x</span>
+                <button
+                  type="button"
+                  class="zoom-btn"
+                  aria-label="Acercar onda"
+                  :disabled="waveZoom >= MAX_ZOOM"
+                  @click="setZoom(waveZoom * 2)"
+                >
+                  <q-icon name="zoom_in" />
+                </button>
+                <input
+                  v-model.number="waveOffset"
+                  type="range"
+                  class="zoom-pan"
+                  min="0"
+                  :max="1 - 1 / waveZoom"
+                  step="0.001"
+                  :disabled="waveZoom <= 1"
+                  aria-label="Mover la onda"
+                />
               </div>
             </div>
 
@@ -2174,10 +2208,12 @@ function drawDeskWave() {
     return;
   }
   // mismo tramo que la barra: respeta el recorte de la canción
-  const first = activeTrackBounds.start * PEAKS_PER_SEC;
-  const last = activeTrackBounds.end
+  const begin = activeTrackBounds.start * PEAKS_PER_SEC;
+  const end = activeTrackBounds.end
     ? activeTrackBounds.end * PEAKS_PER_SEC
     : wavePeaks.length;
+  const first = begin + viewStart.value * (end - begin);
+  const last = first + (end - begin) / viewZoom.value;
   const step = (last - first) / (width / 3);
   for (let x = 0, n = 0; x < width; x += 3, n++) {
     const from = Math.floor(first + n * step);
@@ -2217,15 +2253,87 @@ watch(
 onMounted(() => window.addEventListener("resize", drawDeskWave));
 onBeforeUnmount(() => window.removeEventListener("resize", drawDeskWave));
 
-// Arrastrar el dedo sobre la onda para buscar el punto exacto
-function onScrubStart(e) {
+/* ===== Zoom de la onda ===== */
+const MAX_ZOOM = 32;
+const waveZoom = ref(1);
+const waveOffset = ref(0); // inicio de la parte visible (0 a 1)
+const viewZoom = computed(() => (showWave.value ? waveZoom.value : 1));
+const viewStart = computed(() => (showWave.value ? waveOffset.value : 0));
+const toView = pct => (pct - viewStart.value * 100) * viewZoom.value;
+const thumbPct = computed(() => toView(progressPct.value));
+const visiblePins = computed(() =>
+  cueMarkers.value
+    .map(pin => ({ ...pin, pct: toView(pin.pct) }))
+    .filter(pin => pin.pct >= 0 && pin.pct <= 100)
+);
+
+function clampOffset(value, zoom = waveZoom.value) {
+  return Math.min(1 - 1 / zoom, Math.max(0, value));
+}
+
+// Acerca o aleja dejando quieto el punto "anchor" (0 a 1 de la canción)
+function setZoom(value, anchor = progressPct.value / 100) {
+  const zoom = Math.min(MAX_ZOOM, Math.max(1, value));
+  let screen = (anchor - waveOffset.value) * waveZoom.value;
+  if (screen < 0 || screen > 1) screen = 0.5;
+  waveZoom.value = zoom;
+  waveOffset.value = clampOffset(anchor - screen / zoom, zoom);
+}
+
+function onWaveWheel(e) {
   if (!showWave.value) return;
+  e.preventDefault();
+  setZoom(waveZoom.value * (e.deltaY < 0 ? 1.25 : 0.8));
+}
+
+watch([waveZoom, waveOffset], drawDeskWave);
+watch(waveFile, () => {
+  waveZoom.value = 1;
+  waveOffset.value = 0;
+});
+
+// Si el cursor sale de la parte visible (sonando o por un cue), la onda lo sigue
+watch(progressPct, (now, before) => {
+  if (viewZoom.value <= 1 || scrubPointers.size) return;
+  const visible = pct => toView(pct) >= 0 && toView(pct) <= 100;
+  if (visible(now) || (!visible(before) && Math.abs(now - before) < 1)) return;
+  waveOffset.value = clampOffset(now / 100 - 0.1 / waveZoom.value);
+});
+
+/* ===== Arrastrar la barra (un dedo) y pellizcar para zoom (dos) ===== */
+const scrubPointers = new Map();
+let pinch = null;
+
+function pinchDistance() {
+  const [a, b] = [...scrubPointers.values()];
+  return Math.max(10, Math.abs(a - b));
+}
+
+function onScrubStart(e) {
+  if (e.button !== 0) return;
   e.currentTarget.setPointerCapture(e.pointerId);
-  seekProgress(e);
+  scrubPointers.set(e.pointerId, e.clientX);
+  if (scrubPointers.size === 2 && showWave.value) {
+    pinch = { distance: pinchDistance(), zoom: waveZoom.value };
+    return;
+  }
+  if (scrubPointers.size === 1) seekProgress(e);
 }
 
 function onScrubMove(e) {
-  if (showWave.value && e.buttons & 1) seekProgress(e);
+  if (!scrubPointers.has(e.pointerId)) return;
+  scrubPointers.set(e.pointerId, e.clientX);
+  if (pinch) {
+    if (scrubPointers.size === 2)
+      setZoom((pinch.zoom * pinchDistance()) / pinch.distance);
+    return;
+  }
+  seekProgress(e);
+}
+
+function onScrubEnd(e) {
+  scrubPointers.delete(e.pointerId);
+  if (!scrubPointers.size) pinch = null;
 }
 
 // Con la canción cargada (sin sonar) muestra duración y marcas de cue
@@ -2395,7 +2503,11 @@ function seekProgress(e) {
   const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
   const startLimit = activeTrackBounds.start || 0;
   const endLimit = activeTrackBounds.end || audio.duration;
-  audio.currentTime = startLimit + ratio * (endLimit - startLimit);
+  const pos = viewStart.value + ratio / viewZoom.value;
+  audio.currentTime = Math.max(
+    startLimit,
+    Math.min(endLimit - 0.1, startLimit + pos * (endLimit - startLimit))
+  );
 }
 
 /* ================= 5 HOT CUES ================= */
@@ -4430,5 +4542,47 @@ input[type="range"] {
 .pad.loaded {
   outline: 4px solid #38bdf8;
   outline-offset: -3px;
+}
+
+/* Barra arrastrable como la del volumen */
+.progress-track {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.progress-track:not(.wave) .progress-thumb {
+  width: 20px;
+  height: 20px;
+}
+.zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.zoom-btn {
+  width: 36px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.zoom-btn:disabled,
+.zoom-pan:disabled {
+  opacity: 0.35;
+}
+.zoom-value {
+  min-width: 2.6em;
+  text-align: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.zoom-pan {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--sb-gold);
 }
 </style>
