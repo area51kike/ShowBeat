@@ -4,340 +4,258 @@
       ref="zipImportInputRef"
       type="file"
       accept=".zip,application/zip"
-      style="display: none"
+      hidden
       @change="onZipImportChange"
     />
     <input
       ref="singleAudioInputRef"
       type="file"
       accept="audio/*"
-      style="display: none"
+      hidden
       @change="onSingleAudioChange"
     />
 
-    <div class="toast-box" :class="{ show: toastVisible }">{{ toastText }}</div>
+    <div class="toast-box" role="status" :class="{ show: toastVisible }">
+      {{ toastText }}
+    </div>
 
     <div class="app-shell">
-      <!-- 1. PANTALLA DE INICIO / SELECCIÓN DE SHOW -->
+      <!-- 1. INICIO -->
       <section
         class="view-screen home-screen"
         :class="{ active: activeScreen === 'homeScreen' }"
       >
-        <div class="row-between full-w">
-          <div style="width: 56px"></div>
-          <div class="magic-logo-badge">
-            <div class="logo-title font-display">
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 26 26"
-                aria-hidden="true"
-              >
-                <rect
-                  x="2"
-                  y="10"
-                  width="4"
-                  height="10"
-                  rx="2"
-                  fill="#0077ff"
-                />
-                <rect x="8" y="4" width="4" height="22" rx="2" fill="#ef4444" />
-                <rect
-                  x="14"
-                  y="8"
-                  width="4"
-                  height="14"
-                  rx="2"
-                  fill="#0077ff"
-                />
-                <rect
-                  x="20"
-                  y="12"
-                  width="4"
-                  height="8"
-                  rx="2"
-                  fill="#ef4444"
-                />
-              </svg>
-              <span>Show<span class="text-blue">Beat</span></span>
-            </div>
-            <div class="logo-sub">MESA DE SONIDO</div>
+        <header class="home-head">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </span>
+            <span class="brand-name">ShowBeat</span>
           </div>
+          <div class="home-title">
+            <h1>{{ t.greeting.replace("{name}", appState.magicianName) }}</h1>
+            <p>{{ t.question }}</p>
+          </div>
+        </header>
+
+        <div class="show-fan">
           <button
-            class="round-nav-btn"
-            title="Perfil y Cuenta"
+            v-for="(pObj, idx) in appState.profiles"
+            :key="idx"
+            type="button"
+            class="show-card"
+            :style="{ '--show': pObj.profile.color || '#fde047' }"
+            @click="selectShow(idx)"
+          >
+            <span class="show-card-art">{{ pObj.profile.icon || "🎩" }}</span>
+            <span class="show-card-name">{{ pObj.profile.name }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="show-card is-new"
+            @click="openNewShowModal"
+          >
+            <span class="show-card-art"><q-icon name="add" /></span>
+            <span class="show-card-name">Nuevo show</span>
+          </button>
+        </div>
+
+        <footer class="home-foot">
+          <button
+            class="btn"
+            @click="
+              settingsSubView = null;
+              activeScreen = 'settingsScreen';
+            "
+          >
+            <q-icon name="settings" />{{ t.settingsTitle }}
+          </button>
+          <button class="btn" @click="zipImportInputRef?.click()">
+            <q-icon name="folder_zip" />{{ t.loadFolderShort }}
+          </button>
+          <button
+            class="btn"
             @click="
               activeScreen = 'settingsScreen';
               settingsSubView = 'account';
             "
           >
-            <span style="font-size: 1.5rem">👤</span>
+            <q-icon name="person" />{{ t.optAccount }}
           </button>
-        </div>
-
-        <div class="show-selector-card">
-          <h1 class="font-display home-greeting text-outline-blue">
-            {{ t.greeting.replace("{name}", appState.magicianName) }}
-          </h1>
-          <p class="font-display home-question text-outline-blue">
-            {{ t.question }}
-          </p>
-
-          <div class="show-carousel-tray">
-            <div
-              v-for="(pObj, idx) in appState.profiles"
-              :key="idx"
-              class="show-item-card"
-              @click="selectShow(idx)"
-            >
-              <div
-                class="show-circle-avatar"
-                :style="{ backgroundColor: pObj.profile.color || '#fde047' }"
-              >
-                <span>{{ pObj.profile.icon || "🎩" }}</span>
-              </div>
-              <span class="font-display show-item-label">
-                {{ pObj.profile.name }}
-              </span>
-            </div>
-
-            <div class="show-item-card" @click="openNewShowModal">
-              <div class="show-circle-avatar add-avatar">+</div>
-              <span class="font-display show-item-label">Nuevo Show</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="row-between full-w" style="padding-top: 8px">
-          <div class="row-gap">
-            <button
-              class="round-nav-btn"
-              title="Ajustes"
-              @click="
-                settingsSubView = null;
-                activeScreen = 'settingsScreen';
-              "
-            >
-              <span style="font-size: 1.5rem">⚙️</span>
-            </button>
-            <button class="quick-load-btn" @click="zipImportInputRef?.click()">
-              📁 <span>{{ t.loadFolderShort }}</span>
-            </button>
-          </div>
-
-          <div class="home-storage-info">
-            Offline-First · Sincronización automática con R2 y Firestore
-          </div>
-
           <button
-            class="round-nav-btn"
-            title="Guía rápida"
+            class="btn"
             @click="
               showToast(
-                'Selecciona un Show y activa Modo Edición para asignar audios a cada botón.'
+                'Elige un show. Usa Editar para asignar audios y Ordenar para mover canciones.'
               )
             "
           >
-            <span style="font-size: 1.5rem; font-weight: 900; color: #dc2626"
-              >!</span
-            >
+            <q-icon name="help_outline" />Ayuda
           </button>
-        </div>
+        </footer>
       </section>
 
-      <!-- 2. PANTALLA DE AJUSTES -->
+      <!-- 2. AJUSTES -->
       <section
         class="view-screen settings-screen"
         :class="{ active: activeScreen === 'settingsScreen' }"
       >
-        <div class="settings-header">
+        <header class="screen-head">
           <button
-            class="circle-back-btn"
+            class="btn btn-icon"
+            aria-label="Volver"
             @click="
               settingsSubView = null;
               activeScreen = 'homeScreen';
             "
           >
-            &lt;
+            <q-icon name="arrow_back" />
           </button>
-          <h2 class="font-display settings-title">{{ t.settingsTitle }}</h2>
-          <div style="width: 44px"></div>
-        </div>
+          <h2>{{ t.settingsTitle }}</h2>
+        </header>
 
         <div class="settings-body">
-          <div class="settings-grid">
+          <nav class="settings-nav">
             <button
-              class="settings-pill-btn"
+              class="nav-item"
+              :class="{ active: settingsView === 'account' }"
               @click="settingsSubView = 'account'"
             >
-              <span>👤 {{ t.optAccount }}</span>
-              <span>&gt;</span>
+              <q-icon name="person" />{{ t.optAccount }}
             </button>
-
-            <button class="settings-pill-btn" @click="toggleLanguage">
-              <span>
-                🌐
-                {{
-                  appState.language === "es"
-                    ? "Idioma: Español"
-                    : "Language: English"
-                }}
-              </span>
-              <span>&gt;</span>
+            <button class="nav-item" @click="toggleLanguage">
+              <q-icon name="language" />{{
+                appState.language === "es"
+                  ? "Idioma: Español"
+                  : "Language: English"
+              }}
             </button>
-
             <button
-              class="settings-pill-btn"
-              @click="settingsSubView = 'restore'"
-            >
-              <span>🕒 {{ t.optRestore }}</span>
-              <span>&gt;</span>
-            </button>
-
-            <button
-              class="settings-pill-btn"
+              class="nav-item"
+              :class="{ active: settingsView === 'importExport' }"
               @click="settingsSubView = 'importExport'"
             >
-              <span>💾 {{ t.optImportExport }}</span>
-              <span>&gt;</span>
+              <q-icon name="swap_vert" />{{ t.optImportExport }}
             </button>
-
-            <button class="settings-pill-btn" @click="openManage">
-              <span>🗂️ Administrar shows y nube</span>
-              <span>&gt;</span>
-            </button>
-
             <button
-              class="settings-pill-btn span-2"
-              @click="zipImportInputRef?.click()"
+              class="nav-item"
+              :class="{ active: settingsView === 'manage' }"
+              @click="openManage"
             >
-              <span>📂 {{ t.optFromFile }}</span>
-              <span>&gt;</span>
+              <q-icon name="cloud" />Shows y nube
             </button>
-          </div>
-
-          <!-- Subpaneles -->
-          <div v-if="settingsSubView === 'account'" class="settings-subpanel">
-            <h3 class="font-display subpanel-title blue">👤 Perfil del Mago</h3>
-            <div class="row-gap">
-              <input
-                v-model="accountNameDraft"
-                type="text"
-                class="subpanel-input"
-                placeholder="Tu nombre artístico"
-              />
-              <button class="subpanel-btn green" @click="saveAccountName">
-                Guardar Nombre
-              </button>
-            </div>
-          </div>
-
-          <div v-if="settingsSubView === 'restore'" class="settings-subpanel">
-            <h3 class="font-display subpanel-title red"
-              >⚠️ Restaurar Valores de Fábrica</h3
-            >
-            <p class="subpanel-desc">
-              Esto limpiará los shows personalizados guardados en este navegador
-              y restaurará los shows predeterminados.
-            </p>
-            <button class="subpanel-btn red" @click="restoreFactoryDefaults">
-              Sí, restaurar proyecto limpio
+            <button class="nav-item" @click="zipImportInputRef?.click()">
+              <q-icon name="folder_open" />{{ t.optFromFile }}
             </button>
-          </div>
+            <button
+              class="nav-item"
+              :class="{ active: settingsView === 'restore' }"
+              @click="settingsSubView = 'restore'"
+            >
+              <q-icon name="restart_alt" />{{ t.optRestore }}
+            </button>
+          </nav>
 
-          <div
-            v-if="settingsSubView === 'importExport'"
-            class="settings-subpanel"
-          >
-            <h3 class="font-display subpanel-title blue"
-              >💾 Importar / Exportar Show (.zip)</h3
-            >
-            <p class="subpanel-desc">
-              El ZIP contiene <b>project.json</b> y la carpeta <b>files/</b> con
-              los audios.
-            </p>
-            <div class="row-gap">
-              <button class="subpanel-btn blue" @click="exportShowZip"
-                >⬇️ Exportar ZIP</button
-              >
-              <button
-                class="subpanel-btn amber"
-                @click="zipImportInputRef?.click()"
-              >
-                ⬆️ Importar ZIP
-              </button>
-            </div>
-          </div>
-
-          <div v-if="settingsSubView === 'manage'" class="settings-subpanel">
-            <h3 class="font-display subpanel-title blue"
-              >🗂️ Administrar shows y nube</h3
-            >
-            <p class="subpanel-desc">
-              Al borrar un show también se elimina de la nube.
-            </p>
-            <p v-if="!appState.profiles.length" class="subpanel-desc">
-              No hay shows.
-            </p>
-            <div
-              v-for="(pObj, idx) in appState.profiles"
-              :key="pObj.profile.id || idx"
-              style="
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                flex-wrap: wrap;
-                padding: 8px 0;
-                border-top: 1px solid rgba(0, 0, 0, 0.1);
-              "
-            >
-              <span style="font-size: 1.4rem">{{
-                pObj.profile.icon || "🎩"
-              }}</span>
-              <div style="flex: 1; min-width: 150px">
-                <div style="font-weight: 800">{{ pObj.profile.name }}</div>
-                <div style="font-size: 0.8rem; opacity: 0.75">{{
-                  cloudLabel(pObj)
-                }}</div>
+          <div class="settings-panel">
+            <template v-if="settingsView === 'account'">
+              <h3>Perfil del mago</h3>
+              <p>Este nombre aparece en el saludo de inicio.</p>
+              <div class="row-gap">
+                <input
+                  v-model="accountNameDraft"
+                  type="text"
+                  class="field"
+                  placeholder="Tu nombre artístico"
+                />
+                <button class="btn btn-gold" @click="saveAccountName">
+                  Guardar nombre
+                </button>
               </div>
-              <button class="subpanel-btn blue" @click="syncShowToCloud(idx)"
-                >☁️ Subir</button
+            </template>
+
+            <template v-else-if="settingsView === 'restore'">
+              <h3>Restaurar de fábrica</h3>
+              <p>
+                Borra los shows personalizados guardados en este navegador y
+                vuelve a los shows predeterminados.
+              </p>
+              <button class="btn btn-red" @click="restoreFactoryDefaults">
+                Restaurar proyecto limpio
+              </button>
+            </template>
+
+            <template v-else-if="settingsView === 'importExport'">
+              <h3>Importar y exportar (.zip)</h3>
+              <p>
+                El ZIP contiene <b>project.json</b> y la carpeta <b>files/</b>
+                con los audios.
+              </p>
+              <div class="row-gap">
+                <button class="btn btn-gold" @click="exportShowZip">
+                  <q-icon name="download" />Exportar ZIP
+                </button>
+                <button class="btn" @click="zipImportInputRef?.click()">
+                  <q-icon name="upload" />Importar ZIP
+                </button>
+              </div>
+            </template>
+
+            <template v-else>
+              <h3>Shows y nube</h3>
+              <p>Al borrar un show también se elimina de la nube.</p>
+              <p v-if="!appState.profiles.length">Todavía no hay shows.</p>
+              <div
+                v-for="(pObj, idx) in appState.profiles"
+                :key="pObj.profile.id || idx"
+                class="manage-row"
               >
-              <button class="subpanel-btn red" @click="deleteShow(idx)"
-                >🗑️ Borrar</button
-              >
-            </div>
+                <span class="manage-icon">{{ pObj.profile.icon || "🎩" }}</span>
+                <div class="manage-info">
+                  <b>{{ pObj.profile.name }}</b>
+                  <small>{{ cloudLabel(pObj) }}</small>
+                </div>
+                <button class="btn" @click="syncShowToCloud(idx)">
+                  <q-icon name="cloud_upload" />Subir
+                </button>
+                <button class="btn btn-red" @click="deleteShow(idx)">
+                  <q-icon name="delete" />Borrar
+                </button>
+              </div>
+            </template>
           </div>
         </div>
-
-        <div class="settings-footer"
-          >ShowBeat Web Edition · Almacenamiento local + nube activo</div
-        >
       </section>
 
-      <!-- 3. PANTALLA PRINCIPAL: MESA DE SONIDO -->
+      <!-- 3. MESA DE SONIDO -->
       <section
         class="view-screen desk-screen"
-        :class="{ active: activeScreen === 'deskScreen' }"
+        :class="{
+          active: activeScreen === 'deskScreen',
+          'edit-mode-active': editMode,
+          'reorder-mode-active': reorderMode
+        }"
       >
         <div class="top-bar">
-          <div class="top-group">
+          <div class="bar-group">
             <button
-              class="pill-btn btn-back"
+              class="btn btn-icon"
               title="Volver a Inicio"
-              @click="activeScreen = 'homeScreen'"
+              aria-label="Volver a Inicio"
+              @click="leaveDesk"
             >
-              &lt;
+              <q-icon name="arrow_back" />
             </button>
             <button
-              class="pill-btn btn-reset"
+              class="btn btn-icon"
               title="Reiniciar pista actual"
+              aria-label="Reiniciar pista actual"
               @click="resetCurrentAudio"
             >
-              ↺
+              <q-icon name="replay" />
             </button>
             <button
-              class="pill-btn btn-timer"
+              class="btn btn-timer"
               :class="{
                 armed: timerPresetSeconds > 0 && !countdownInterval,
                 counting: Boolean(countdownInterval)
@@ -348,23 +266,33 @@
               {{ timerButtonLabel }}
             </button>
             <button
-              class="pill-btn btn-edit-mode"
-              :class="{ active: editMode }"
-              title="Activar/Desactivar edición de botones"
+              class="btn btn-mode"
+              :class="{ on: editMode }"
+              :aria-pressed="editMode"
+              title="Editar botones"
               @click="toggleEditMode"
             >
-              ✏️ <span>{{ t.editMode }}</span>
+              <q-icon name="edit" /><span>{{ t.editMode }}</span>
+            </button>
+            <button
+              class="btn btn-mode"
+              :class="{ on: reorderMode }"
+              :aria-pressed="reorderMode"
+              title="Cambiar canciones de posición"
+              @click="toggleReorderMode"
+            >
+              <q-icon name="open_with" /><span>{{ t.reorderMode }}</span>
             </button>
           </div>
 
-          <div class="top-group">
-            <div class="vol-slider-wrap" title="Volumen general">
+          <div class="bar-group bar-end">
+            <div class="vol-wrap" title="Volumen general">
               <button
-                class="vol-icon-btn"
-                title="Silenciar / Activar sonido"
+                class="vol-btn"
+                aria-label="Silenciar o activar sonido"
                 @click="toggleMute"
               >
-                {{ volumeIcon }}
+                <q-icon :name="volumeIcon" />
               </button>
               <input
                 v-model.number="masterVolumePct"
@@ -380,96 +308,99 @@
               <span class="vol-percent">{{ masterVolumePct }}%</span>
             </div>
 
-            <div class="transport-pill">
-              <button title="Reproducir / Pausar" @click="togglePlayPause">
-                {{ isPlaying ? "⏸" : "▶" }}
-              </button>
-              <button title="Detener todo" @click="stopAllAudio">⏹</button>
-            </div>
-
-            <div
-              class="profile-pill-info"
-              title="Cambiar de Show"
+            <button
+              class="btn btn-gold btn-icon btn-play"
+              title="Reproducir / Pausar"
+              aria-label="Reproducir o pausar"
+              @click="togglePlayPause"
+            >
+              <q-icon :name="isPlaying ? 'pause' : 'play_arrow'" />
+            </button>
+            <button
+              class="btn btn-red btn-icon"
+              title="Detener todo"
+              aria-label="Detener todo"
+              @click="stopAllAudio"
+            >
+              <q-icon name="stop" />
+            </button>
+            <button
+              class="btn show-chip"
+              title="Cambiar de show"
               @click="cycleProfile"
             >
-              <span style="font-size: 1.1rem">{{
-                currentProfile?.profile.icon || "🎩"
+              <span>{{ currentProfile?.profile.icon || "🎩" }}</span>
+              <span class="truncate">{{
+                currentProfile?.profile.name || "Show"
               }}</span>
-              <span>{{ currentProfile?.profile.name || "Show" }}</span>
-            </div>
+            </button>
           </div>
         </div>
 
-        <!-- CUERPO CENTRAL -->
-        <div class="main-grid" :class="{ 'edit-mode-active': editMode }">
-          <!-- Cuadrícula izquierda 4x4 (16 botones) -->
+        <div class="main-grid">
+          <!-- 16 casillas de la mesa -->
           <div class="left-pad-grid">
             <button
               v-for="i in 16"
               :key="`L-${i - 1}`"
-              class="pad-btn"
-              :class="{
-                'empty-slot': !getTaperAtSlot('left', i - 1)?.name,
-                playing: isSlotPlaying('left', i - 1),
-                scheduled: isSlotScheduled('left', i - 1)
-              }"
+              type="button"
+              class="pad"
+              :class="padClasses('left', i - 1)"
               :style="getSlotCustomStyle(getTaperAtSlot('left', i - 1))"
+              data-zone="left"
+              :data-index="i - 1"
               @click="onSlotClick('left', i - 1)"
-              @contextmenu.prevent="openButtonEditorModal('left', i - 1)"
+              @pointerdown="onSlotPointerDown($event, 'left', i - 1)"
+              @contextmenu.prevent="onSlotContextMenu('left', i - 1)"
             >
+              <span class="pad-num" aria-hidden="true">{{ i }}</span>
               <template v-if="getTaperAtSlot('left', i - 1)?.name">
-                <span v-if="editMode" class="edit-pencil-tag">✏️</span>
                 <span class="pad-title">{{
                   getTaperAtSlot("left", i - 1).name
                 }}</span>
-                <span v-if="isSlotPlaying('left', i - 1)" class="playing-badge"
-                  >🔊 Sonando</span
-                >
+                <span v-if="isSlotPlaying('left', i - 1)" class="pad-state">
+                  <span class="eq" aria-hidden="true"
+                    ><i></i><i></i><i></i
+                  ></span>
+                  Sonando
+                </span>
                 <span
                   v-else-if="isSlotScheduled('left', i - 1)"
-                  class="playing-badge"
+                  class="pad-state"
                 >
-                  ⏳ En espera
+                  En espera
                 </span>
+                <q-icon v-if="editMode" name="edit" class="pad-tag" />
+                <q-icon
+                  v-if="reorderMode"
+                  name="drag_indicator"
+                  class="pad-tag"
+                />
               </template>
-              <template v-else-if="editMode">
-                <span class="empty-plus">+</span>
-              </template>
+              <q-icon v-else-if="editMode" name="add" class="pad-empty-icon" />
             </button>
           </div>
 
-          <!-- Panel derecho -->
           <div class="right-panel">
-            <div class="progress-card">
-              <div class="now-playing-banner">{{ bannerText }}</div>
+            <div class="now-card">
+              <div class="now-title truncate">{{ bannerText }}</div>
               <div
                 ref="progressTrackRef"
                 class="progress-track"
                 @click="seekProgress"
               >
-                <div
-                  class="progress-fill"
-                  :style="{ width: `${progressPct}%` }"
-                ></div>
-                <div class="cue-markers-layer">
+                <div class="progress-rail">
                   <div
-                    v-for="pin in cueMarkers"
-                    :key="pin.idx"
-                    class="cue-track-pin"
-                    :style="{
-                      left: `${pin.pct}%`,
-                      backgroundColor: pin.color,
-                      width: '4px',
-                      height: '18px',
-                      top: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      border: '1.5px solid #ffffff',
-                      borderRadius: '3px',
-                      boxShadow: '0 0 6px rgba(0,0,0,0.65)',
-                      zIndex: 5
-                    }"
+                    class="progress-fill"
+                    :style="{ width: `${progressPct}%` }"
                   ></div>
                 </div>
+                <div
+                  v-for="pin in cueMarkers"
+                  :key="pin.idx"
+                  class="cue-pin"
+                  :style="{ left: `${pin.pct}%`, backgroundColor: pin.color }"
+                ></div>
                 <div
                   class="progress-thumb"
                   :style="{ left: `${progressPct}%` }"
@@ -481,160 +412,193 @@
               </div>
             </div>
 
-            <!-- 6 Botones Permanentes (3x2) -->
-            <div class="right-blue-grid">
+            <!-- 6 botones fijos -->
+            <div class="fixed-grid">
               <button
                 v-for="i in 6"
                 :key="`R-${i - 1}`"
-                class="blue-slot-btn"
-                :class="{
-                  playing: isSlotPlaying('right', i - 1),
-                  scheduled: isSlotScheduled('right', i - 1)
-                }"
+                type="button"
+                class="pad pad-fixed"
+                :class="padClasses('right', i - 1)"
                 :style="getSlotCustomStyle(getTaperAtSlot('right', i - 1))"
+                data-zone="right"
+                :data-index="i - 1"
                 @click="onSlotClick('right', i - 1)"
-                @contextmenu.prevent="openButtonEditorModal('right', i - 1)"
+                @pointerdown="onSlotPointerDown($event, 'right', i - 1)"
+                @contextmenu.prevent="onSlotContextMenu('right', i - 1)"
               >
                 <template v-if="getTaperAtSlot('right', i - 1)?.name">
-                  <span v-if="editMode" class="edit-pencil-tag">✏️</span>
                   <span class="pad-title">{{
                     getTaperAtSlot("right", i - 1).name
                   }}</span>
-                  <span
-                    v-if="isSlotPlaying('right', i - 1)"
-                    class="playing-badge"
-                    >🔊 Sonando</span
-                  >
+                  <span v-if="isSlotPlaying('right', i - 1)" class="pad-state">
+                    <span class="eq" aria-hidden="true"
+                      ><i></i><i></i><i></i
+                    ></span>
+                    Sonando
+                  </span>
                   <span
                     v-else-if="isSlotScheduled('right', i - 1)"
-                    class="playing-badge"
+                    class="pad-state"
                   >
-                    ⏳ En espera
+                    En espera
                   </span>
+                  <q-icon v-if="editMode" name="edit" class="pad-tag" />
+                  <q-icon
+                    v-if="reorderMode"
+                    name="drag_indicator"
+                    class="pad-tag"
+                  />
                 </template>
-                <template v-else-if="editMode">
-                  <span class="empty-plus light">+</span>
-                </template>
+                <q-icon
+                  v-else-if="editMode"
+                  name="add"
+                  class="pad-empty-icon"
+                />
               </button>
             </div>
 
-            <!-- Fila de 5 Hot Cues -->
+            <!-- 5 Hot Cues -->
             <div class="hot-cue-row">
-              <button
-                v-for="i in 5"
-                :key="`cue-${i - 1}`"
-                type="button"
-                class="hot-cue-btn"
-                :class="[
-                  `cue-${i - 1}`,
-                  { assigned: typeof activeHotCues[i - 1] === 'number' }
-                ]"
-                @click="onHotCueClick(i - 1)"
-                @contextmenu.prevent="clearHotCue(i - 1)"
-              >
-                <span
-                  v-if="typeof activeHotCues[i - 1] === 'number'"
-                  class="hot-cue-clear-x"
-                  title="Borrar Hot Cue"
-                  @click.stop="clearHotCue(i - 1)"
+              <div v-for="i in 5" :key="`cue-${i - 1}`" class="hot-cue-cell">
+                <button
+                  type="button"
+                  class="hot-cue"
+                  :class="[
+                    `cue-${i - 1}`,
+                    { assigned: typeof activeHotCues[i - 1] === 'number' }
+                  ]"
+                  @click="onHotCueClick(i - 1)"
+                  @contextmenu.prevent="clearHotCue(i - 1)"
                 >
-                  ×
-                </span>
-                <span class="hot-cue-badge">CUE</span>
-                <span class="hot-cue-number">{{ i }}</span>
-                <span class="hot-cue-time">
-                  {{
+                  <b>Cue {{ i }}</b>
+                  <small>{{
                     typeof activeHotCues[i - 1] === "number"
                       ? formatCueShortTime(activeHotCues[i - 1])
-                      : "VACÍO"
-                  }}
-                </span>
-              </button>
+                      : "Vacío"
+                  }}</small>
+                </button>
+                <button
+                  v-if="typeof activeHotCues[i - 1] === 'number'"
+                  type="button"
+                  class="hot-cue-clear"
+                  :aria-label="`Borrar Hot Cue ${i}`"
+                  @click="clearHotCue(i - 1)"
+                >
+                  <q-icon name="close" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- BARRA INFERIOR -->
         <div class="bottom-bar">
           <div class="desk-selector">
             <button
               v-for="(desk, idx) in currentProfile?.desks || []"
               :key="idx"
-              class="desk-page-btn"
+              class="desk-page"
               :class="{ active: idx === currentDeskIndex }"
               :title="desk.name || `Mesa ${idx + 1}`"
+              :data-desk="idx"
               @click="currentDeskIndex = idx"
             >
               {{ idx + 1 }}
             </button>
             <button
-              class="desk-page-btn"
-              title="Añadir página de mesa"
+              class="desk-page"
+              title="Añadir mesa"
+              aria-label="Añadir mesa"
               @click="addDeskPage"
             >
-              +
+              <q-icon name="add" />
             </button>
           </div>
 
-          <div class="bottom-right-controls">
+          <div v-if="reorderMode" class="reorder-bar" role="status">
+            <span class="reorder-hint">{{ reorderHint }}</span>
+            <button class="btn" :disabled="!undoStack.length" @click="undoMove">
+              <q-icon name="undo" />Deshacer
+            </button>
+            <button class="btn btn-gold" @click="toggleReorderMode">
+              <q-icon name="check" />Listo
+            </button>
+          </div>
+
+          <div v-else class="bar-group bar-end">
             <button
-              class="skip-2s-btn"
+              class="btn"
               title="Retroceder 2 segundos"
               @click="skipBack2s"
             >
-              ←<br />2s
+              <q-icon name="fast_rewind" />2 s
             </button>
-            <div class="bottom-transport">
-              <button title="Pista anterior" @click="playPrevTrack"
-                >|&lt;</button
-              >
-              <button
-                :class="{ 'active-mode': autoplayEnabled }"
-                title="Reproducción continua"
-                @click="autoplayEnabled = !autoplayEnabled"
-              >
-                ☰▶
-              </button>
-              <button
-                :class="{ 'active-mode': loopEnabled }"
-                title="Repetir pista (Loop)"
-                @click="toggleLoop"
-              >
-                🔁
-              </button>
-              <button title="Siguiente pista" @click="playNextTrack"
-                >&gt;|</button
-              >
-            </div>
+            <button
+              class="btn btn-icon"
+              title="Pista anterior"
+              aria-label="Pista anterior"
+              @click="playPrevTrack"
+            >
+              <q-icon name="skip_previous" />
+            </button>
+            <button
+              class="btn btn-icon btn-mode"
+              :class="{ on: autoplayEnabled }"
+              :aria-pressed="autoplayEnabled"
+              title="Reproducción continua"
+              aria-label="Reproducción continua"
+              @click="autoplayEnabled = !autoplayEnabled"
+            >
+              <q-icon name="playlist_play" />
+            </button>
+            <button
+              class="btn btn-icon btn-mode"
+              :class="{ on: loopEnabled }"
+              :aria-pressed="loopEnabled"
+              title="Repetir pista"
+              aria-label="Repetir pista"
+              @click="toggleLoop"
+            >
+              <q-icon name="repeat" />
+            </button>
+            <button
+              class="btn btn-icon"
+              title="Siguiente pista"
+              aria-label="Siguiente pista"
+              @click="playNextTrack"
+            >
+              <q-icon name="skip_next" />
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- 4. PANTALLA MAGIC STUDIO -->
+      <!-- 4. MAGIC STUDIO -->
       <section
         class="view-screen studio-screen"
         :class="{ active: activeScreen === 'studioScreen' }"
       >
-        <div class="studio-topbar">
-          <div class="row-gap">
-            <button class="studio-back-btn" @click="closeStudioBack"
-              >&larr;</button
-            >
-            <span class="studio-title">{{ studioTrackTitle }}</span>
+        <header class="screen-head">
+          <button
+            class="btn btn-icon"
+            aria-label="Volver"
+            @click="closeStudioBack"
+          >
+            <q-icon name="arrow_back" />
+          </button>
+          <h2 class="truncate">{{ studioTrackTitle }}</h2>
+          <div class="bar-group bar-end">
+            <button class="btn" @click="studioRemoveInner">
+              <q-icon name="content_cut" />Quitar interior
+            </button>
+            <button class="btn" @click="studioRemoveOuter">
+              <q-icon name="crop" />Quitar exterior
+            </button>
+            <button class="btn btn-gold" @click="studioSaveChanges">
+              <q-icon name="save" />Guardar
+            </button>
           </div>
-
-          <div class="row-gap">
-            <button class="studio-pill" @click="studioRemoveInner"
-              >✂️ Remove Interior</button
-            >
-            <button class="studio-pill" @click="studioRemoveOuter"
-              >📐 Remover Exterior</button
-            >
-            <button class="studio-pill save-red" @click="studioSaveChanges"
-              >💾 Guardar</button
-            >
-          </div>
-        </div>
+        </header>
 
         <div class="studio-main">
           <div class="studio-workarea">
@@ -647,7 +611,6 @@
                 @pointerup="studioDraggingHandle = null"
               ></canvas>
             </div>
-
             <div class="studio-overview-box">
               <canvas
                 ref="studioOverviewCanvasRef"
@@ -656,16 +619,15 @@
             </div>
 
             <div v-if="studioActiveTool === 'levels'" class="studio-subtoolbar">
-              <button class="studio-pill" @click="applyStudioFade(true)"
-                >📈 Fade In (1.5s)</button
-              >
-              <button class="studio-pill" @click="applyStudioFade(false)">
-                📉 Fade Out (1.5s)
+              <button class="btn" @click="applyStudioFade(true)">
+                Fade in (1.5 s)
+              </button>
+              <button class="btn" @click="applyStudioFade(false)">
+                Fade out (1.5 s)
               </button>
             </div>
-
             <div v-if="studioActiveTool === 'eq'" class="studio-subtoolbar">
-              <label class="studio-slider-lbl">
+              <label class="studio-slider">
                 Graves
                 <input
                   v-model.number="studioEqValues.low"
@@ -674,7 +636,7 @@
                   max="12"
                 />
               </label>
-              <label class="studio-slider-lbl">
+              <label class="studio-slider">
                 Medios
                 <input
                   v-model.number="studioEqValues.mid"
@@ -683,7 +645,7 @@
                   max="12"
                 />
               </label>
-              <label class="studio-slider-lbl">
+              <label class="studio-slider">
                 Agudos
                 <input
                   v-model.number="studioEqValues.high"
@@ -693,10 +655,9 @@
                 />
               </label>
             </div>
-
             <div v-if="studioActiveTool === 'vol'" class="studio-subtoolbar">
-              <label class="studio-slider-lbl">
-                Volumen del clip:
+              <label class="studio-slider">
+                Volumen del clip
                 <input
                   v-model.number="studioEqValues.gain"
                   type="range"
@@ -708,166 +669,143 @@
               </label>
             </div>
 
-            <div class="row-between">
+            <div class="studio-foot">
               <button
-                class="studio-round-btn"
+                class="btn btn-icon"
                 title="Restaurar audio"
+                aria-label="Restaurar audio"
                 @click="studioUndo"
               >
-                ↩
+                <q-icon name="undo" />
               </button>
-
-              <div class="studio-hint-pill">
-                <span
-                  >Arrastra los bordes rojos para elegir qué parte se
-                  queda.</span
-                >
-                <span class="studio-readout">
+              <div class="studio-hint">
+                <span>Arrastra los bordes rojos para elegir qué se queda.</span>
+                <b>
                   {{ formatTimeMs(studioStartSec * 1000) }} -
                   {{ formatTimeMs(studioEndSec * 1000) }}
-                </span>
+                </b>
               </div>
-
-              <button class="studio-play-btn" @click="toggleStudioPlayback">
-                {{ studioIsPlaying ? "⏸" : "▶" }}
+              <button
+                class="btn btn-gold btn-icon btn-big"
+                aria-label="Reproducir o pausar"
+                @click="toggleStudioPlayback"
+              >
+                <q-icon :name="studioIsPlaying ? 'pause' : 'play_arrow'" />
               </button>
             </div>
           </div>
 
           <div class="studio-sidebar">
             <button
-              class="studio-tool-btn"
+              class="studio-tool"
               :class="{ active: studioLoop }"
               @click="studioLoop = !studioLoop"
             >
-              <span>🔁</span>
-              <span>Repetir</span>
+              <q-icon name="repeat" /><span>Repetir</span>
             </button>
             <button
-              class="studio-tool-btn"
-              :class="{ active: studioActiveTool === 'trim' }"
-              @click="studioActiveTool = 'trim'"
+              v-for="tool in [
+                ['trim', 'content_cut', 'Recortar'],
+                ['levels', 'trending_up', 'Niveles'],
+                ['eq', 'tune', 'Ecualizador'],
+                ['vol', 'volume_up', 'Volumen']
+              ]"
+              :key="tool[0]"
+              class="studio-tool"
+              :class="{ active: studioActiveTool === tool[0] }"
+              @click="studioActiveTool = tool[0]"
             >
-              <span>✂️</span>
-              <span>Recortar</span>
-            </button>
-            <button
-              class="studio-tool-btn"
-              :class="{ active: studioActiveTool === 'levels' }"
-              @click="studioActiveTool = 'levels'"
-            >
-              <span>📈</span>
-              <span>Niveles</span>
-            </button>
-            <button
-              class="studio-tool-btn"
-              :class="{ active: studioActiveTool === 'eq' }"
-              @click="studioActiveTool = 'eq'"
-            >
-              <span>🎚️</span>
-              <span>Ecualizador</span>
-            </button>
-            <button
-              class="studio-tool-btn"
-              :class="{ active: studioActiveTool === 'vol' }"
-              @click="studioActiveTool = 'vol'"
-            >
-              <span>🔊</span>
-              <span>Volumen</span>
+              <q-icon :name="tool[1]" /><span>{{ tool[2] }}</span>
             </button>
           </div>
         </div>
       </section>
     </div>
 
-    <!-- MODAL DE EDICIÓN DE BOTÓN -->
+    <!-- EDITAR BOTÓN -->
     <div class="modal-backdrop" :class="{ open: editorModalOpen }">
-      <div v-if="modalTempData" class="button-editor-card">
-        <button class="close-x-circle" title="Cerrar" @click="closeEditorModal"
-          >✕</button
-        >
+      <div v-if="modalTempData" class="modal-card editor-card">
+        <div class="modal-head">
+          <h3>Editar botón</h3>
+          <button
+            class="btn btn-icon btn-ghost"
+            aria-label="Cerrar"
+            @click="closeEditorModal"
+          >
+            <q-icon name="close" />
+          </button>
+        </div>
 
         <div class="editor-grid">
           <div class="editor-col">
-            <button class="ed-btn green" @click="singleAudioInputRef?.click()">
-              Cambiar archivo
+            <button class="btn btn-dark" @click="singleAudioInputRef?.click()">
+              <q-icon name="audio_file" />Cambiar archivo
             </button>
-
             <input
               v-model="modalTempData.name"
               type="text"
               placeholder="Nombre del botón (ej. Inicio)"
-              class="ed-name-input"
+              class="field"
             />
-
-            <div class="ed-color-bar">
-              <span>Seleccionar color</span>
-              <div class="row-gap-sm">
-                <button
-                  v-for="c in [
-                    '#ffffff',
-                    '#38bdf8',
-                    '#4ade80',
-                    '#facc15',
-                    '#f472b6'
-                  ]"
-                  :key="c"
-                  type="button"
-                  class="color-swatch"
-                  :style="{ backgroundColor: c }"
-                  @click="modalTempData.color = c"
-                ></button>
-                <input
-                  v-model="modalTempData.color"
-                  type="color"
-                  class="color-picker-native"
-                />
-              </div>
-            </div>
-
-            <div class="editor-two-col">
-              <select v-model="modalTempData.effect" class="ed-select">
-                <option value="none">Efectos: Ninguno</option>
-                <option value="echo">Efecto: Eco Mágico</option>
-                <option value="hall">Efecto: Teatro / Sala</option>
-                <option value="radio">Efecto: Radio Retro</option>
-              </select>
-
+            <div class="color-row">
+              <span>Color</span>
               <button
-                class="ed-btn green ed-sm"
-                @click="removeSilenceFromModal"
-              >
-                Remover silencio
+                v-for="c in [
+                  '#ffffff',
+                  '#38bdf8',
+                  '#4ade80',
+                  '#facc15',
+                  '#f472b6'
+                ]"
+                :key="c"
+                type="button"
+                class="swatch"
+                :class="{ selected: modalTempData.color === c }"
+                :style="{ backgroundColor: c }"
+                :aria-label="`Color ${c}`"
+                @click="modalTempData.color = c"
+              ></button>
+              <input
+                v-model="modalTempData.color"
+                type="color"
+                class="color-native"
+                aria-label="Otro color"
+              />
+            </div>
+            <div class="two-col">
+              <select v-model="modalTempData.effect" class="field">
+                <option value="none">Sin efecto</option>
+                <option value="echo">Eco mágico</option>
+                <option value="hall">Teatro / Sala</option>
+                <option value="radio">Radio retro</option>
+              </select>
+              <button class="btn" @click="removeSilenceFromModal">
+                Quitar silencio
               </button>
             </div>
-
-            <div class="ed-delay-row">
-              <label
-                class="row-gap-sm"
-                style="font-weight: 700; color: #475569; cursor: pointer"
-              >
+            <div class="delay-row">
+              <label class="row-gap">
                 <input v-model="modalDelayEnabled" type="checkbox" />
-                <span>Retraso (seg)</span>
+                <span>Retraso antes de sonar</span>
               </label>
-              <div class="ed-delay-pill">
+              <span class="row-gap">
                 <input
                   v-model.number="modalTempData.delaySec"
                   type="number"
                   min="0"
                   max="120"
-                  class="ed-delay-input"
+                  class="field delay-input"
                 />
-                <span>s</span>
-              </div>
+                s
+              </span>
             </div>
-
-            <button class="ed-btn orange" @click="openMagicStudio"
-              >Magic Studio ✂️</button
-            >
+            <button class="btn btn-gold" @click="openMagicStudio">
+              <q-icon name="auto_fix_high" />Magic Studio
+            </button>
           </div>
 
           <div class="editor-col">
-            <div class="ed-file-bar">
+            <div class="file-bar">
               <span class="truncate">
                 {{
                   modalTempData.file
@@ -876,133 +814,116 @@
                     : "Sin archivo seleccionado"
                 }}
               </span>
-              <button class="ed-preview-btn" @click="toggleModalPreview">
-                {{ modalPreviewPlaying ? "⏸" : "▶" }}
+              <button
+                class="btn btn-icon btn-dark"
+                aria-label="Escuchar"
+                @click="toggleModalPreview"
+              >
+                <q-icon :name="modalPreviewPlaying ? 'pause' : 'play_arrow'" />
               </button>
             </div>
-
-            <div class="ed-wave-box">
+            <div class="wave-box">
               <canvas
                 ref="modalMiniWaveCanvasRef"
-                class="ed-wave-canvas"
+                class="wave-canvas"
                 @pointerdown="onModalWavePointerDown"
                 @pointermove="onModalWavePointerMove"
                 @pointerup="modalDraggingHandle = null"
               ></canvas>
             </div>
-
-            <div class="editor-two-col">
-              <div class="ed-time-badge">
+            <div class="two-col">
+              <div class="time-badge">
                 {{ formatTimeMs(modalTempData.duration?.start || 0) }}
               </div>
-              <div class="ed-time-badge">
+              <div class="time-badge">
                 {{ formatTimeMs(modalTempData.duration?.end || 0) }}
               </div>
             </div>
-
-            <div>
-              <div class="ed-slider-hdr">
-                <span>Volumen de reproducción</span>
-                <span
-                  >{{ Math.round((modalTempData.volume ?? 1) * 100) }}%</span
-                >
-              </div>
-              <div class="ed-green-track">
-                <input
-                  v-model.number="modalVolPct"
-                  type="range"
-                  min="0"
-                  max="150"
-                  class="full-w"
-                  @input="onModalVolInput"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div class="ed-slider-hdr">
-                <span>Velocidad de reproducción</span>
-              </div>
-              <div class="row-gap-sm">
-                <div class="ed-green-track" style="flex: 1">
-                  <input
-                    v-model.number="modalTempData.speed"
-                    type="range"
-                    min="0.5"
-                    max="2.0"
-                    step="0.05"
-                    class="full-w"
-                    @input="onModalSpeedInput"
-                  />
-                </div>
-                <div class="ed-time-badge" style="width: 64px">
-                  {{ Number(modalTempData.speed ?? 1).toFixed(1) }}x
-                </div>
-              </div>
-            </div>
+            <label class="slider-block">
+              <span>
+                Volumen
+                <b>{{ Math.round((modalTempData.volume ?? 1) * 100) }}%</b>
+              </span>
+              <input
+                v-model.number="modalVolPct"
+                type="range"
+                min="0"
+                max="150"
+                @input="onModalVolInput"
+              />
+            </label>
+            <label class="slider-block">
+              <span>
+                Velocidad
+                <b>{{ Number(modalTempData.speed ?? 1).toFixed(2) }}x</b>
+              </span>
+              <input
+                v-model.number="modalTempData.speed"
+                type="range"
+                min="0.5"
+                max="2.0"
+                step="0.05"
+                @input="onModalSpeedInput"
+              />
+            </label>
           </div>
         </div>
 
-        <div class="editor-footer-actions">
-          <button class="ed-footer-btn blue" @click="clearEditingSlot"
-            >Limpiar</button
-          >
-          <button class="ed-footer-btn orange" @click="saveEditingSlot"
-            >Guardar</button
-          >
+        <div class="modal-foot">
+          <button class="btn" @click="clearEditingSlot">Limpiar botón</button>
+          <button class="btn btn-gold" @click="saveEditingSlot">Guardar</button>
         </div>
       </div>
     </div>
 
-    <!-- MODAL NUEVO SHOW -->
+    <!-- NUEVO SHOW -->
     <div class="modal-backdrop" :class="{ open: newShowModalOpen }">
-      <div class="new-show-card">
-        <h3 class="font-display new-show-title">Nuevo Show</h3>
-        <div class="editor-col">
-          <input
-            v-model="newShowName"
-            type="text"
-            placeholder="Nombre del show (ej. Cumpleaños)"
-            class="subpanel-input"
-          />
-          <div class="row-between">
-            <span style="font-weight: 700; font-size: 0.88rem; color: #475569"
-              >Icono:</span
-            >
-            <div class="row-gap-sm">
-              <button
-                v-for="ic in ['🎩', '🧸', '🎄', '🎃', '💃', '🃏']"
-                :key="ic"
-                type="button"
-                class="icon-opt"
-                :class="{ selected: newShowIcon === ic }"
-                @click="newShowIcon = ic"
-              >
-                {{ ic }}
-              </button>
-            </div>
-          </div>
-          <div class="row-between">
-            <span style="font-weight: 700; font-size: 0.88rem; color: #475569">
-              Color de fondo:
-            </span>
-            <input
-              v-model="newShowColor"
-              type="color"
-              class="color-picker-native"
-            />
-          </div>
-          <div class="row-end" style="margin-top: 10px">
-            <button class="subpanel-btn gray" @click="newShowModalOpen = false"
-              >Cancelar</button
-            >
-            <button class="subpanel-btn blue" @click="confirmCreateShow"
-              >Crear Show</button
-            >
-          </div>
+      <div class="modal-card new-show-card">
+        <div class="modal-head"><h3>Nuevo show</h3></div>
+        <input
+          v-model="newShowName"
+          type="text"
+          placeholder="Nombre del show (ej. Cumpleaños)"
+          class="field"
+        />
+        <div class="color-row">
+          <span>Icono</span>
+          <button
+            v-for="ic in ['🎩', '🧸', '🎄', '🎃', '💃', '🃏']"
+            :key="ic"
+            type="button"
+            class="icon-opt"
+            :class="{ selected: newShowIcon === ic }"
+            @click="newShowIcon = ic"
+          >
+            {{ ic }}
+          </button>
+        </div>
+        <label class="color-row">
+          <span>Color de la carta</span>
+          <input v-model="newShowColor" type="color" class="color-native" />
+        </label>
+        <div class="modal-foot">
+          <button class="btn" @click="newShowModalOpen = false"
+            >Cancelar</button
+          >
+          <button class="btn btn-gold" @click="confirmCreateShow">
+            Crear show
+          </button>
         </div>
       </div>
     </div>
+
+    <!-- Carta flotante mientras se arrastra -->
+    <Teleport to="body">
+      <div
+        v-if="drag.active"
+        class="drag-ghost"
+        :style="{ left: `${drag.x}px`, top: `${drag.y}px` }"
+      >
+        {{ drag.name }}
+      </div>
+    </Teleport>
 
     <audio
       ref="audioRef"
@@ -1028,7 +949,8 @@ import {
   computed,
   onMounted,
   onBeforeUnmount,
-  nextTick
+  nextTick,
+  watch
 } from "vue";
 import JSZip from "jszip";
 import {
@@ -1048,14 +970,15 @@ const AUDIO_RE = /\.(m4a|mp3|wav|ogg|aac|flac|opus)$/i;
 const I18N = {
   es: {
     greeting: "Hola, {name} 👋",
-    question: "¿Cuál es el show del día de hoy?",
-    loadFolderShort: "Cargar Carpeta",
+    question: "¿Cuál es el show de hoy?",
+    loadFolderShort: "Cargar ZIP",
     settingsTitle: "Ajustes",
     optAccount: "Cuenta",
     optRestore: "Restaurar",
     optImportExport: "Importar / Exportar",
     optFromFile: "Importar Show desde ZIP",
-    editMode: "Modo Edición"
+    editMode: "Editar",
+    reorderMode: "Ordenar"
   },
   en: {
     greeting: "Hello, {name} 👋",
@@ -1066,7 +989,8 @@ const I18N = {
     optRestore: "Restore",
     optImportExport: "Import / Export",
     optFromFile: "Import Show from ZIP",
-    editMode: "Edit Mode"
+    editMode: "Edit",
+    reorderMode: "Reorder"
   }
 };
 
@@ -1142,7 +1066,11 @@ let filterNode = null;
 let mediaSourceConnected = false;
 
 const volumeIcon = computed(() =>
-  masterVolumePct.value === 0 ? "🔇" : masterVolumePct.value < 50 ? "🔉" : "🔊"
+  masterVolumePct.value === 0
+    ? "volume_off"
+    : masterVolumePct.value < 50
+      ? "volume_down"
+      : "volume_up"
 );
 
 // Timer
@@ -1152,10 +1080,11 @@ let countdownInterval = null;
 let pendingTrack = null;
 
 const timerButtonLabel = computed(() => {
-  if (countdownInterval) return `⏳ ${formatTime(timerRemainingSeconds.value)}`;
+  if (timerRemainingSeconds.value > 0 && scheduledTrackId.value)
+    return `⏳ ${formatTime(timerRemainingSeconds.value)}`;
   if (timerPresetSeconds.value > 0)
-    return `🕒 Listo (${timerPresetSeconds.value}s)`;
-  return "🕒 Timer";
+    return `Timer ${timerPresetSeconds.value} s`;
+  return "Timer";
 });
 
 // Modal Nuevo Show
@@ -1314,17 +1243,16 @@ function persistState(syncCurrentShow = false) {
       }))
     }));
 
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        magicianName: appState.magicianName,
-        language: appState.language,
-        profiles: cleanProfiles
-      })
-    );
+    const serialized = JSON.stringify({
+      magicianName: appState.magicianName,
+      language: appState.language,
+      profiles: cleanProfiles
+    });
+    localStorage.setItem(STORAGE_KEY, serialized);
 
     if (syncCurrentShow && cleanProfiles[currentProfileIndex.value]) {
-      const target = cleanProfiles[currentProfileIndex.value];
+      // copia plana: IndexedDB no puede guardar los objetos reactivos de Vue
+      const target = JSON.parse(serialized).profiles[currentProfileIndex.value];
       void saveShowSnapshotForSync(target.profile.id, {
         title: target.profile.name,
         profile: target.profile,
@@ -1360,6 +1288,7 @@ function loadState() {
 }
 
 /* ================= HOME Y AJUSTES ================= */
+const settingsView = computed(() => settingsSubView.value || "account");
 function selectShow(idx) {
   currentProfileIndex.value = idx;
   currentDeskIndex.value = 0;
@@ -1679,6 +1608,7 @@ function getSlotCustomStyle(taper) {
 }
 
 function toggleEditMode() {
+  if (reorderMode.value) toggleReorderMode();
   editMode.value = !editMode.value;
   showToast(
     editMode.value
@@ -1771,7 +1701,233 @@ function applyRealtimeEffect(effectName) {
   }
 }
 
+/* ================= CAMBIAR CANCIONES DE POSICIÓN ================= */
+const reorderMode = ref(false);
+const picked = ref(null); // canción elegida con un toque
+const dropTarget = ref(null); // casilla bajo el dedo al arrastrar
+const undoStack = ref([]);
+const drag = reactive({ active: false, from: null, name: "", x: 0, y: 0 });
+let dragStart = null;
+let suppressClick = false;
+let deskHoverTimer = null;
+let deskHoverIndex = null;
+
+function slotPos(zone, index) {
+  // Los 6 botones fijos son los mismos en todas las mesas
+  return { zone, index, desk: zone === "left" ? currentDeskIndex.value : null };
+}
+
+function samePos(a, b) {
+  return Boolean(
+    a && b && a.zone === b.zone && a.index === b.index && a.desk === b.desk
+  );
+}
+
+function getList(pos) {
+  const pObj = currentProfile.value;
+  if (pos.zone === "left") return pObj.desks[pos.desk].tapers;
+  if (!pObj.profile.statics) pObj.profile.statics = [];
+  return pObj.profile.statics;
+}
+
+function taperAt(pos) {
+  return getList(pos).find(x => x.index === pos.index) || null;
+}
+
+function uidOf(pos) {
+  return pos.zone === "left"
+    ? `p${currentProfileIndex.value}-d${pos.desk}-L${pos.index}`
+    : `p${currentProfileIndex.value}-R${pos.index}`;
+}
+
+// Mueve la canción; si el destino está ocupado, las dos intercambian lugar
+function moveSong(from, to) {
+  if (!currentProfile.value || samePos(from, to)) return false;
+  const moving = taperAt(from);
+  if (!moving?.name) return false;
+  const other = taperAt(to);
+
+  const fromList = getList(from);
+  fromList.splice(fromList.indexOf(moving), 1);
+  const toList = getList(to);
+  if (other) toList.splice(toList.indexOf(other), 1);
+
+  moving.index = to.index;
+  toList.push(moving);
+  if (other) {
+    other.index = from.index;
+    getList(from).push(other);
+  }
+
+  // Lo que está sonando o en espera sigue a su canción
+  const fromUid = uidOf(from);
+  const toUid = uidOf(to);
+  const follow = uid =>
+    uid === fromUid ? toUid : uid === toUid ? fromUid : uid;
+  activeTrackId.value = follow(activeTrackId.value);
+  scheduledTrackId.value = follow(scheduledTrackId.value);
+  if (pendingTrack) pendingTrack.uid = follow(pendingTrack.uid);
+
+  persistState(true);
+  return true;
+}
+
+function applyMove(from, to) {
+  const name = taperAt(from)?.name;
+  const other = taperAt(to)?.name;
+  if (!moveSong(from, to)) return;
+  undoStack.value.push({ from, to });
+  showToast(
+    other
+      ? `↔️ "${name}" y "${other}" cambiaron de lugar`
+      : `✅ "${name}" movida`
+  );
+}
+
+function undoMove() {
+  const last = undoStack.value.pop();
+  if (!last) return;
+  picked.value = null;
+  if (moveSong(last.to, last.from)) showToast("↩ Cambio deshecho");
+}
+
+function resetReorder() {
+  endDrag();
+  picked.value = null;
+  undoStack.value = [];
+}
+
+function toggleReorderMode() {
+  reorderMode.value = !reorderMode.value;
+  if (reorderMode.value) editMode.value = false;
+  resetReorder();
+}
+
+function leaveDesk() {
+  reorderMode.value = false;
+  resetReorder();
+  activeScreen.value = "homeScreen";
+}
+
+watch(currentProfileIndex, resetReorder);
+
+const reorderHint = computed(() => {
+  const name = picked.value ? taperAt(picked.value)?.name : null;
+  return name
+    ? `Toca el lugar nuevo para "${name}"`
+    : "Arrastra una canción, o tócala y luego toca su nuevo lugar";
+});
+
+function handleReorderTap(zone, index) {
+  const pos = slotPos(zone, index);
+  if (!picked.value) {
+    if (taperAt(pos)?.name) picked.value = pos;
+    return;
+  }
+  const from = picked.value;
+  picked.value = null;
+  applyMove(from, pos);
+}
+
+function onSlotPointerDown(e, zone, index) {
+  suppressClick = false;
+  if (!reorderMode.value || e.button !== 0 || dragStart) return;
+  const pos = slotPos(zone, index);
+  const taper = taperAt(pos);
+  if (!taper?.name) return;
+  dragStart = { pos, x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+  drag.name = taper.name;
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragUp);
+  window.addEventListener("pointercancel", endDrag);
+}
+
+function slotUnder(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const slot = el?.closest("[data-zone]");
+  return slot ? slotPos(slot.dataset.zone, Number(slot.dataset.index)) : null;
+}
+
+// Al arrastrar sobre el número de otra mesa, se cambia de mesa
+function hoverDesk(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const page = el?.closest("[data-desk]");
+  const idx = page ? Number(page.dataset.desk) : null;
+  if (idx === deskHoverIndex) return;
+  deskHoverIndex = idx;
+  clearTimeout(deskHoverTimer);
+  if (idx === null) return;
+  deskHoverTimer = setTimeout(() => {
+    currentDeskIndex.value = idx;
+  }, 500);
+}
+
+function onDragMove(e) {
+  if (!dragStart || e.pointerId !== dragStart.pointerId) return;
+  if (!drag.active) {
+    if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) < 8)
+      return;
+    drag.active = true;
+    drag.from = dragStart.pos;
+    picked.value = null;
+  }
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  dropTarget.value = slotUnder(e);
+  hoverDesk(e);
+}
+
+function onDragUp(e) {
+  if (!dragStart || e.pointerId !== dragStart.pointerId) return;
+  if (drag.active) {
+    const from = drag.from;
+    const to = slotUnder(e);
+    suppressClick = true;
+    endDrag();
+    if (to) applyMove(from, to);
+    return;
+  }
+  endDrag();
+}
+
+function endDrag() {
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragUp);
+  window.removeEventListener("pointercancel", endDrag);
+  clearTimeout(deskHoverTimer);
+  deskHoverIndex = null;
+  dragStart = null;
+  drag.active = false;
+  drag.from = null;
+  dropTarget.value = null;
+}
+
+function padClasses(zone, index) {
+  const pos = slotPos(zone, index);
+  return {
+    empty: !getTaperAtSlot(zone, index)?.name,
+    playing: isSlotPlaying(zone, index),
+    scheduled: isSlotScheduled(zone, index),
+    picked: samePos(picked.value, pos),
+    "drag-source": drag.active && samePos(drag.from, pos),
+    "drop-target": samePos(dropTarget.value, pos)
+  };
+}
+
+function onSlotContextMenu(zone, index) {
+  // En modo Ordenar, dejar el dedo presionado no debe abrir el editor
+  if (!reorderMode.value) void openButtonEditorModal(zone, index);
+}
+
 async function onSlotClick(zone, slotIndex) {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
+  if (reorderMode.value) {
+    handleReorderTap(zone, slotIndex);
+    return;
+  }
   const taper = getTaperAtSlot(zone, slotIndex);
   if (editMode.value) {
     await openButtonEditorModal(zone, slotIndex);
@@ -2228,8 +2384,8 @@ function drawModalWaveform() {
     ? Math.round(modalTempBuffer.duration * 1000)
     : 0;
   if (!modalTempBuffer || totalMs <= 0) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "bold 12px Inter";
+    ctx.fillStyle = "#6b7773";
+    ctx.font = "bold 12px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(
       "Carga un audio para ver y recortar la onda",
@@ -2248,7 +2404,7 @@ function drawModalWaveform() {
   const xStart = padX + startRatio * usableW;
   const xEnd = padX + endRatio * usableW;
 
-  ctx.fillStyle = "rgba(14, 165, 233, 0.14)";
+  ctx.fillStyle = "rgba(14, 59, 54, 0.12)";
   ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), canvas.height);
 
   const data = modalTempBuffer.getChannelData(0);
@@ -2264,7 +2420,7 @@ function drawModalWaveform() {
     }
     const ratio = i / bars;
     ctx.fillStyle =
-      ratio >= startRatio && ratio <= endRatio ? "#0284c7" : "#cbd5e1";
+      ratio >= startRatio && ratio <= endRatio ? "#0e3b36" : "#cfc8b4";
     const h = Math.max(4, peak * (canvas.height - 14));
     ctx.fillRect(
       padX + i * barW + 1,
@@ -2275,11 +2431,11 @@ function drawModalWaveform() {
   }
 
   [xStart, xEnd].forEach(hx => {
-    ctx.fillStyle = "#0284c7";
+    ctx.fillStyle = "#c92a45";
     ctx.fillRect(hx - 1.5, 2, 3, canvas.height - 4);
     ctx.beginPath();
     ctx.arc(hx, canvas.height / 2, 8, 0, Math.PI * 2);
-    ctx.fillStyle = "#0077ff";
+    ctx.fillStyle = "#c92a45";
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#ffffff";
@@ -2618,7 +2774,7 @@ function drawStudioWaveforms(playheadSec = null) {
   const xStart = (studioStartSec.value / dur) * w;
   const xEnd = (studioEndSec.value / dur) * w;
 
-  ctx.fillStyle = "rgba(240, 101, 83, 0.16)";
+  ctx.fillStyle = "rgba(244, 182, 63, 0.16)";
   ctx.fillRect(xStart, 24, xEnd - xStart, h - 32);
 
   for (let i = 0; i < bars; i++) {
@@ -2628,13 +2784,13 @@ function drawStudioWaveforms(playheadSec = null) {
       if (v > peak) peak = v;
     }
     const x = i * 4;
-    ctx.fillStyle = x >= xStart && x <= xEnd ? "#cbd5e1" : "#475569";
+    ctx.fillStyle = x >= xStart && x <= xEnd ? "#f7f4ea" : "#3d5c58";
     const barH = Math.max(4, peak * (h - 54));
     ctx.fillRect(x, 24 + (h - 32 - barH) / 2, 2.2, barH);
   }
 
   [xStart, xEnd].forEach(hx => {
-    ctx.fillStyle = "#f06553";
+    ctx.fillStyle = "#c92a45";
     ctx.fillRect(hx - 1.5, 22, 3, h - 28);
     ctx.beginPath();
     ctx.arc(hx, h / 2 + 8, 16, 0, Math.PI * 2);
@@ -2643,7 +2799,7 @@ function drawStudioWaveforms(playheadSec = null) {
 
   if (playheadSec !== null) {
     const px = (playheadSec / dur) * w;
-    ctx.fillStyle = "#38bdf8";
+    ctx.fillStyle = "#f4b63f";
     ctx.fillRect(px - 1, 20, 2, h - 24);
   }
 
@@ -2653,7 +2809,7 @@ function drawStudioWaveforms(playheadSec = null) {
     ovCanvas.height = ovCanvas.parentElement.getBoundingClientRect().height;
     const octx = ovCanvas.getContext("2d");
     octx.clearRect(0, 0, ovCanvas.width, ovCanvas.height);
-    octx.strokeStyle = "#f06553";
+    octx.strokeStyle = "#c92a45";
     octx.lineWidth = 2;
     octx.strokeRect(
       (studioStartSec.value / dur) * ovCanvas.width,
@@ -2833,2832 +2989,1197 @@ onBeforeUnmount(() => {
       handleCloudShowsUpdated
     );
   }
+  endDrag();
   stopStudioPlayback();
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
 });
 </script>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap");
-
 .showbeat-host {
-  --bg-canvas: #0d8fd8;
-  --bar-bg: #f4f6f9;
-  --btn-white: #ffffff;
-  --btn-blue: #0077ff;
-  --btn-blue-dark: #1d4ed8;
-  --btn-orange: #ff9800;
-  --btn-green: #00c805;
-  --text-dark: #0f172a;
-  --text-light: #ffffff;
-  --shadow-soft: 0 4px 0 rgba(0, 0, 0, 0.16);
-
-  background-color: #0b192c;
-  min-height: 100vh;
-  min-height: 100dvh;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: max(8px, env(safe-area-inset-top))
-    max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
-    max(8px, env(safe-area-inset-left));
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  height: 100%;
+  min-height: 0 !important;
   user-select: none;
 }
-
-.font-display {
-  font-family: "Fredoka", "Inter", sans-serif;
-}
-
-.row-between {
+.app-shell {
+  container: shell / size;
+  position: relative;
+  flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
-.row-gap {
+.view-screen {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.view-screen.active {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.row-gap-sm {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.row-end {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-.full-w {
-  width: 100%;
 }
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.app-shell {
-  width: 100%;
-  max-width: 1140px;
-  min-height: 610px;
-  background: linear-gradient(180deg, #1b9ce5 0%, #0d8fd8 100%);
-  border-radius: 18px;
-  overflow: hidden;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
-  position: relative;
+.row-gap {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--sb-display);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
-.view-screen {
-  display: none;
-  flex: 1;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-}
-.view-screen.active {
-  display: flex;
-}
-
-/* HOME */
-.home-screen {
-  background: radial-gradient(circle at 50% 25%, #2ab0f6 0%, #0d8fd8 75%);
-  justify-content: space-between;
-  padding: 18px 24px 20px;
-}
-.magic-logo-badge {
-  background: #ffffff;
-  border: 3px solid #0f172a;
-  border-radius: 14px;
-  padding: 6px 18px;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
+/* ===== Botones y campos ===== */
+.btn {
   display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  transform: rotate(-1.5deg);
-}
-.logo-title {
-  font-size: 1.7rem;
-  font-weight: 800;
-  color: #0f172a;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.text-blue {
-  color: #2563eb;
-}
-.logo-sub {
-  background: #0f172a;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.28em;
-  padding: 2px 12px;
-  border-radius: 4px;
-}
-.show-selector-card {
-  background: #0066cc;
-  border-radius: 28px;
-  padding: 20px 24px 24px;
-  box-shadow:
-    0 10px 0 #004999,
-    0 18px 30px rgba(0, 0, 0, 0.25);
-  max-width: 840px;
-  width: 100%;
-  margin: auto;
-}
-.text-outline-blue {
-  text-shadow:
-    0 2px 0 #084298,
-    -1px -1px 0 #084298,
-    1px -1px 0 #084298,
-    -1px 1px 0 #084298,
-    1px 1px 0 #084298;
-}
-.home-greeting {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #fff;
-  text-align: center;
-  margin: 0 0 4px;
-}
-.home-question {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #fff;
-  text-align: center;
-  margin: 0 0 16px;
-}
-.show-carousel-tray {
-  background: #eef6ff;
-  border-radius: 22px;
-  padding: 18px 16px;
-  box-shadow: inset 0 3px 6px rgba(0, 40, 100, 0.12);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  overflow-x: auto;
-}
-.show-item-card {
   flex: 0 0 auto;
-  min-width: 122px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-.show-circle-avatar {
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
-  border: 4px solid #ffffff;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18);
-  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.3rem;
+  gap: 6px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--sb-line);
+  border-radius: 10px;
+  background: var(--sb-surface);
+  color: var(--sb-ivory);
+  font: 700 0.9rem var(--sb-body);
+  white-space: nowrap;
+  cursor: pointer;
 }
-.add-avatar {
-  background: #ffffff;
-  border: 4px dashed #60a5fa;
-  color: #2563eb;
-  font-weight: 900;
+.btn .q-icon {
+  font-size: 1.3rem;
 }
-.show-item-label {
-  font-weight: 700;
-  color: #1e3a8a;
-  font-size: 0.88rem;
-  max-width: 115px;
-  text-align: center;
+.btn:hover {
+  filter: brightness(1.12);
 }
-.round-nav-btn {
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn-icon {
+  width: 44px;
+  padding: 0;
+}
+.btn-gold {
+  background: var(--sb-gold);
+  border-color: var(--sb-gold);
+  color: var(--sb-ink);
+}
+.btn-red {
+  background: var(--sb-red);
+  border-color: var(--sb-red);
+  color: #fff;
+}
+.btn-dark {
+  background: var(--sb-ink);
+  border-color: var(--sb-ink);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+}
+.btn-mode.on {
+  background: var(--sb-ivory);
+  border-color: var(--sb-ivory);
+  color: var(--sb-ink);
+}
+.btn-big {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #f8fafc;
-  border: 3px solid #e2e8f0;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--sb-gold);
+  outline-offset: 2px;
+}
+.field {
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #c9c2ad;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--sb-ink);
+  font: 700 0.9rem var(--sb-body);
+}
+input[type="range"] {
+  accent-color: var(--sb-gold);
+}
+
+/* ===== Inicio ===== */
+.home-screen {
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px;
+  overflow-y: auto;
+}
+.home-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-name {
+  font: 800 1.3rem var(--sb-display);
+}
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+}
+.brand-mark i {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--sb-gold);
+}
+.brand-mark i:nth-child(1) {
+  height: 10px;
+}
+.brand-mark i:nth-child(2) {
+  height: 24px;
+  background: var(--sb-red);
+}
+.brand-mark i:nth-child(3) {
+  height: 16px;
+}
+.brand-mark i:nth-child(4) {
+  height: 8px;
+  background: var(--sb-red);
+}
+.home-title h1 {
+  font-size: clamp(1.8rem, 6cqh, 3.2rem);
+}
+.home-title p {
+  margin: 4px 0 0;
+  color: var(--sb-muted);
+  font-size: 1.05rem;
+}
+.show-fan {
+  display: flex;
+  flex-shrink: 0;
+  gap: 18px;
+  margin: auto 0;
+  padding: 14px 4px;
+  overflow-x: auto;
+}
+.show-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: clamp(120px, 14cqw, 180px);
+  height: clamp(160px, 42cqh, 250px);
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.show-card:hover,
+.show-card:focus-visible {
+  transform: translateY(-8px);
+}
+.show-card-art {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  border-radius: 9px;
+  background: var(--show);
+  font-size: clamp(2.6rem, 13cqh, 4.6rem);
 }
-.quick-load-btn {
-  background: #ffffff;
-  color: #0f172a;
-  font-weight: 700;
-  font-size: 0.85rem;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: none;
-  cursor: pointer;
-}
-.home-storage-info {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-/* AJUSTES */
-.settings-screen {
-  background: #eaf5ff;
-  color: #0f172a;
-  padding-bottom: 24px;
-}
-.settings-header {
-  background: #ffffff;
-  padding: 14px 24px;
+.show-card-name {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  min-height: 46px;
+  font: 800 1rem/1.15 var(--sb-display);
+  overflow-wrap: anywhere;
 }
-.circle-back-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 1.4rem;
-  font-weight: 900;
-  cursor: pointer;
+.show-card.is-new {
+  background: transparent;
+  color: var(--sb-ivory);
+  border: 2px dashed var(--sb-muted);
+  box-shadow: none;
 }
-.settings-title {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #1d4ed8;
-  margin: 0;
+.show-card.is-new .show-card-art {
+  background: transparent;
+}
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ===== Ajustes ===== */
+.screen-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--sb-line);
+}
+.screen-head h2 {
+  font-size: 1.35rem;
+  min-width: 0;
+}
+.screen-head .bar-end {
+  margin-left: auto;
 }
 .settings-body {
   flex: 1;
-  max-width: 860px;
+  display: grid;
+  grid-template-columns: minmax(200px, 270px) 1fr;
+  gap: 16px;
+  min-height: 0;
   width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 24px 20px;
+  padding: 16px;
+}
+.settings-nav {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-}
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-}
-.settings-pill-btn {
-  background: linear-gradient(180deg, #1d5fd1 0%, #1549a8 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: 999px;
-  height: 66px;
-  padding: 0 26px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: 0 6px 0 #0d3278;
-  cursor: pointer;
-}
-.settings-pill-btn.span-2 {
-  grid-column: span 2;
-}
-.settings-subpanel {
-  margin-top: 22px;
-  background: #ffffff;
-  border-radius: 20px;
-  padding: 20px;
-  border: 2px solid #bfdbfe;
-}
-.subpanel-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0 0 10px;
-}
-.subpanel-title.blue {
-  color: #1e40af;
-}
-.subpanel-title.red {
-  color: #dc2626;
-}
-.subpanel-desc {
-  font-size: 0.88rem;
-  color: #475569;
-  margin: 0 0 12px;
-}
-.subpanel-input {
-  flex: 1;
-  height: 44px;
-  border-radius: 12px;
-  border: 2px solid #bfdbfe;
-  padding: 0 14px;
-  font-weight: 700;
-  outline: none;
-}
-.subpanel-btn {
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 12px;
-  border: none;
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-}
-.subpanel-btn.green {
-  background: #16a34a;
-}
-.subpanel-btn.red {
-  background: #dc2626;
-}
-.subpanel-btn.blue {
-  background: #2563eb;
-}
-.subpanel-btn.amber {
-  background: #f59e0b;
-}
-.subpanel-btn.gray {
-  background: #e2e8f0;
-  color: #334155;
-}
-.settings-footer {
-  text-align: center;
-  font-size: 0.78rem;
-  color: #3b82f6;
-  font-weight: 600;
-}
-
-/* MESA DE SONIDO */
-.desk-screen {
-  background-color: var(--bg-canvas);
-  gap: 12px;
-  padding-bottom: 12px;
-}
-.top-bar {
-  background-color: var(--bar-bg);
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom-left-radius: 16px;
-  border-bottom-right-radius: 16px;
-  flex-wrap: wrap;
-}
-.top-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.pill-btn {
-  border: none;
-  border-radius: 16px;
-  height: 44px;
-  padding: 0 14px;
-  font-weight: 700;
-  font-size: 0.95rem;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
-  box-shadow: var(--shadow-soft);
+  overflow-y: auto;
 }
-.btn-back {
-  background-color: var(--btn-blue);
-  color: #fff;
-  width: 54px;
-  font-size: 1.35rem;
-}
-.btn-reset {
-  background-color: var(--btn-orange);
-  color: #fff;
-  width: 52px;
-  font-size: 1.25rem;
-}
-.btn-timer {
-  background-color: var(--btn-green);
-  color: #fff;
-  min-width: 132px;
-}
-.btn-timer.armed {
-  background-color: #f59e0b;
-  outline: 3px solid #fff;
-}
-.btn-timer.counting {
-  background-color: #ef4444;
-  outline: 3px solid #fff;
-}
-.btn-edit-mode {
-  background-color: #e2e8f0;
-  color: #0f172a;
-  border: 2px solid #cbd5e1;
-}
-.btn-edit-mode.active {
-  background-color: #facc15;
-  border-color: #ca8a04;
-}
-
-.vol-slider-wrap {
+.nav-item {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 10px;
-  background: #e9edf3;
-  border-radius: 999px;
-  padding: 0 14px 0 12px;
-  height: 48px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sb-ivory);
+  font: 700 0.95rem var(--sb-body);
+  text-align: left;
+  cursor: pointer;
 }
-.vol-icon-btn {
+.nav-item .q-icon {
+  font-size: 1.3rem;
+}
+.nav-item:hover {
+  background: var(--sb-surface);
+}
+.nav-item.active {
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+}
+.settings-panel {
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+}
+.settings-panel h3 {
+  font-size: 1.4rem;
+  margin-bottom: 6px;
+}
+.settings-panel p {
+  max-width: 60ch;
+  margin: 0 0 16px;
+  color: #4d5a57;
+}
+.settings-panel .field {
+  flex: 1;
+}
+.settings-panel .btn:not(.btn-gold):not(.btn-red),
+.modal-card .btn:not(.btn-gold):not(.btn-red):not(.btn-dark) {
+  background: #e9e4d4;
+  border-color: #d6cfba;
+  color: var(--sb-ink);
+}
+.manage-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #ddd6c0;
+}
+.manage-icon {
+  font-size: 1.6rem;
+}
+.manage-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+}
+
+/* ===== Mesa de sonido ===== */
+.desk-screen {
+  gap: 10px;
+  padding: 8px 10px;
+}
+.top-bar,
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.bar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bar-end {
+  justify-content: flex-end;
+}
+.btn-timer {
+  min-width: 118px;
+  font-variant-numeric: tabular-nums;
+}
+.btn-timer.armed {
+  background: var(--sb-gold);
+  border-color: var(--sb-gold);
+  color: var(--sb-ink);
+}
+.btn-timer.counting {
+  background: var(--sb-red);
+  border-color: var(--sb-red);
+}
+.show-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 180px;
+}
+.vol-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 10px 0 4px;
+  border-radius: 10px;
+  background: var(--sb-felt-deep);
+}
+.vol-btn {
+  border: 0;
   background: none;
-  border: none;
-  font-size: 1.25rem;
+  color: var(--sb-ivory);
+  font-size: 1.35rem;
   cursor: pointer;
 }
 .vol-slider {
-  -webkit-appearance: none;
   appearance: none;
-  width: 160px;
-  height: 20px;
-  border-radius: 999px;
-  background:
-    linear-gradient(90deg, #4ee3e3 0%, #4cef4f 100%) 0 0 / var(--pct) 100%
-      no-repeat,
-    #f1f3f6;
+  width: 130px;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(var(--sb-gold), var(--sb-gold)) 0 0 / var(--pct)
+    100% no-repeat rgba(255, 255, 255, 0.2);
   cursor: pointer;
+}
+.vol-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sb-ivory);
 }
 .vol-percent {
-  color: #0f172a;
-  font-weight: 800;
-  font-size: 0.85rem;
-  min-width: 44px;
+  min-width: 4ch;
   text-align: right;
-}
-.transport-pill {
-  display: flex;
-  background-color: var(--btn-orange);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: var(--shadow-soft);
-  height: 44px;
-}
-.transport-pill button {
-  background: transparent;
-  border: none;
-  color: #fff;
-  width: 52px;
-  font-size: 1.15rem;
-  cursor: pointer;
-}
-.profile-pill-info {
-  background: #e2e8f0;
-  color: var(--text-dark);
-  padding: 6px 12px;
-  border-radius: 14px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .main-grid {
+  flex: 1;
   display: grid;
-  grid-template-columns: 1.45fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 14px;
-  padding: 0 14px;
+  min-height: 0;
 }
 .left-pad-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(4, 82px);
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
 }
-.pad-btn {
-  background-color: var(--btn-white);
-  color: var(--text-dark);
-  border: none;
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
-  cursor: pointer;
-  padding: 8px 10px;
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.fixed-grid {
+  flex: 3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
+}
+
+/* Las casillas son cartas: marfil, con su número en la esquina */
+.pad {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  font-family: var(--sb-body);
+  cursor: pointer;
 }
-.pad-btn.empty-slot {
-  opacity: 0.88;
+.pad:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
-.edit-mode-active .pad-btn,
-.edit-mode-active .blue-slot-btn {
-  outline: 2.5px dashed #facc15;
-  outline-offset: -3px;
+.pad-fixed {
+  background: var(--sb-red);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.22),
+    0 3px 0 rgba(0, 0, 0, 0.35);
 }
-.edit-pencil-tag {
+.pad.empty {
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--sb-muted);
+  border: 1.5px dashed rgba(247, 244, 234, 0.25);
+  box-shadow: none;
+}
+.pad-num {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font: 800 0.72rem var(--sb-display);
+  opacity: 0.55;
+}
+.pad-tag {
   position: absolute;
   top: 4px;
-  right: 6px;
-  font-size: 0.72rem;
-  background: rgba(15, 23, 42, 0.75);
-  color: #facc15;
-  border-radius: 6px;
-  padding: 1px 5px;
+  right: 5px;
+  font-size: 0.95rem;
+  opacity: 0.75;
 }
-.pad-btn.playing,
-.blue-slot-btn.playing {
-  background-color: #16a34a !important;
-  color: #ffffff !important;
-  outline: 3px solid #fef08a !important;
-}
-.pad-btn.scheduled,
-.blue-slot-btn.scheduled {
-  background-color: #f59e0b !important;
-  color: #ffffff !important;
+.pad-empty-icon {
+  font-size: 1.5rem;
 }
 .pad-title {
-  font-weight: 800;
-  font-size: 0.92rem;
-  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   max-width: 100%;
-  word-break: break-word;
+  font-weight: 700;
+  font-size: clamp(0.78rem, 1.6cqw, 1.05rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
-.playing-badge {
-  font-size: 0.66rem;
-  font-weight: 800;
-  margin-top: 4px;
-  background: rgba(0, 0, 0, 0.28);
-  color: #fff;
-  padding: 2px 7px;
-  border-radius: 999px;
+.pad-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
 }
-.empty-plus {
-  color: #94a3b8;
-  font-weight: 800;
-  font-size: 1.3rem;
+.pad.playing {
+  background: var(--sb-gold) !important;
+  color: var(--sb-ink) !important;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 22px rgba(244, 182, 63, 0.75);
 }
-.empty-plus.light {
-  color: #bfdbfe;
+.pad.scheduled {
+  background: #ff8a3d !important;
+  color: var(--sb-ink) !important;
+  outline: 3px dashed #fff;
+  outline-offset: -5px;
+}
+.eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.eq i {
+  width: 3px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: eq 0.7s ease-in-out infinite alternate;
+}
+.eq i:nth-child(2) {
+  animation-delay: -0.45s;
+}
+.eq i:nth-child(3) {
+  animation-delay: -0.2s;
+}
+@keyframes eq {
+  from {
+    transform: scaleY(0.25);
+  }
 }
 
-.right-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.edit-mode-active .pad {
+  outline: 2px dashed var(--sb-gold);
+  outline-offset: -4px;
 }
-.progress-card {
-  background: linear-gradient(90deg, #b59b2d 0%, #c8ad37 100%);
-  border-radius: 14px;
-  padding: 8px 14px;
-  height: 82px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: var(--shadow-soft);
-  color: #fff;
+.reorder-mode-active .pad {
+  touch-action: none;
+  cursor: grab;
 }
-.now-playing-banner {
-  font-size: 0.85rem;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.reorder-mode-active .pad.empty {
+  border-color: var(--sb-gold);
+}
+.pad.picked {
+  outline: 4px solid var(--sb-gold);
+  outline-offset: -4px;
+  transform: scale(0.95);
+}
+.pad.drop-target {
+  outline: 4px solid #fff;
+  outline-offset: -4px;
+  filter: brightness(1.2);
+}
+.pad.drag-source {
+  opacity: 0.4;
+}
+
+.now-card {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--sb-felt-deep);
+}
+.now-title {
+  font: 800 0.95rem var(--sb-display);
 }
 .progress-track {
-  width: 100%;
-  height: 7px;
-  background: rgba(255, 255, 255, 0.45);
-  border-radius: 999px;
   position: relative;
+  height: 20px;
   cursor: pointer;
+}
+.progress-rail {
+  position: absolute;
+  inset: 7px 0;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.2);
 }
 .progress-fill {
   height: 100%;
-  background: #ffffff;
-  border-radius: 999px;
+  background: var(--sb-gold);
 }
-.progress-thumb {
-  width: 16px;
-  height: 16px;
-  background: #ffffff;
-  border-radius: 50%;
+.progress-thumb,
+.cue-pin {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-}
-.cue-markers-layer {
-  position: absolute;
-  inset: 0;
   pointer-events: none;
 }
-.cue-track-pin {
-  position: absolute;
-  top: 50%;
+.progress-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sb-ivory);
+}
+.cue-pin {
   width: 5px;
-  height: 13px;
-  border-radius: 2px;
+  height: 18px;
   border: 1px solid #fff;
-  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  z-index: 1;
 }
 .time-row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.right-blue-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(3, 82px);
-  gap: 10px;
-}
-.blue-slot-btn {
-  background-color: var(--btn-blue-dark);
-  color: var(--text-light);
-  border: none;
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
-  cursor: pointer;
-  padding: 8px 10px;
-  font-weight: 800;
-  font-size: 0.92rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
+  font-size: 0.78rem;
+  color: var(--sb-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .hot-cue-row {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: 82px;
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  min-height: 40px;
 }
-.hot-cue-btn {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  color: #cbd5e1;
-  border: 2px solid #334155;
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
-  cursor: pointer;
+.hot-cue-cell {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+.hot-cue {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px;
+  border: 1px solid var(--sb-line);
+  border-radius: 10px;
+  background: var(--sb-felt-deep);
+  color: var(--sb-muted);
+  font: 700 0.78rem var(--sb-body);
+  cursor: pointer;
 }
-.hot-cue-btn.assigned {
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.85);
+.hot-cue small {
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
 }
-.hot-cue-btn.cue-0.assigned {
-  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-}
-.hot-cue-btn.cue-1.assigned {
-  background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
-}
-.hot-cue-btn.cue-2.assigned {
-  background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
-}
-.hot-cue-btn.cue-3.assigned {
-  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
-}
-.hot-cue-btn.cue-4.assigned {
-  background: linear-gradient(180deg, #06b6d4 0%, #0e7490 100%);
-}
-.hot-cue-badge {
-  font-size: 0.7rem;
-  font-weight: 900;
-}
-.hot-cue-number {
-  font-size: 1.1rem;
-  font-weight: 900;
-  line-height: 1;
-}
-.hot-cue-time {
-  font-size: 0.65rem;
-  font-weight: 800;
-  background: rgba(0, 0, 0, 0.28);
-  padding: 1px 5px;
-  border-radius: 6px;
-}
-.hot-cue-clear-x {
-  position: absolute;
-  top: 3px;
-  right: 4px;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.75);
+.hot-cue.assigned {
   color: #fff;
-  font-size: 0.7rem;
+  border-color: rgba(255, 255, 255, 0.7);
+}
+.hot-cue.cue-0.assigned {
+  background: #c62f2f;
+}
+.hot-cue.cue-1.assigned {
+  background: #c2550c;
+}
+.hot-cue.cue-2.assigned {
+  background: #8f6a04;
+}
+.hot-cue.cue-3.assigned {
+  background: #167a3c;
+}
+.hot-cue.cue-4.assigned {
+  background: #0c7089;
+}
+.hot-cue-clear {
+  position: absolute;
+  top: -5px;
+  right: -4px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+  cursor: pointer;
 }
 
-.bottom-bar {
-  padding: 4px 14px 2px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
 .desk-selector {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex: 0 1 auto;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 3px;
 }
-.desk-page-btn {
-  width: 50px;
-  height: 46px;
-  border-radius: 14px;
-  border: none;
-  background-color: var(--btn-white);
-  color: var(--text-dark);
-  font-size: 1.1rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: var(--shadow-soft);
-}
-.desk-page-btn.active {
-  background-color: var(--btn-blue);
-  color: #ffffff;
-}
-.bottom-right-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.skip-2s-btn {
-  width: 64px;
-  height: 46px;
-  border-radius: 14px;
-  border: none;
-  background-color: var(--btn-blue);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-.bottom-transport {
-  display: flex;
-  background-color: var(--btn-orange);
-  border-radius: 14px;
-  overflow: hidden;
-  height: 46px;
-}
-.bottom-transport button {
+.desk-page {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 38px;
+  border: 1px solid var(--sb-line);
+  border-radius: 9px;
   background: transparent;
-  border: none;
-  color: #fff;
-  width: 58px;
-  font-size: 1.15rem;
+  color: var(--sb-ivory);
+  font: 800 0.95rem var(--sb-display);
   cursor: pointer;
 }
-.bottom-transport button.active-mode {
-  background: rgba(0, 0, 0, 0.26);
+.desk-page.active {
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+}
+.reorder-bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.reorder-hint {
+  color: var(--sb-gold);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: right;
 }
 
-/* MAGIC STUDIO */
-.studio-screen {
-  background-color: #1f242d;
-  color: #f8fafc;
-}
-.studio-topbar {
-  background: #262c36;
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1px solid #333b48;
-}
-.studio-back-btn {
-  background: none;
-  border: none;
-  color: #fff;
-  font-size: 1.5rem;
-  font-weight: 900;
-  cursor: pointer;
-}
-.studio-title {
-  font-weight: 800;
-  font-size: 1.05rem;
-}
-.studio-pill {
-  background: #2f3744;
-  color: #e2e8f0;
-  border: 1px solid #404a59;
-  border-radius: 999px;
-  padding: 8px 16px;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-.studio-pill.save-red {
-  background: #f06553;
-  color: #ffffff;
-  border-color: #f06553;
-}
+/* ===== Magic Studio ===== */
 .studio-main {
   flex: 1;
   display: flex;
-  overflow: hidden;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
 }
 .studio-workarea {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 16px;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.studio-wave-box,
+.studio-overview-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #061b1b;
 }
 .studio-wave-box {
   flex: 1;
-  min-height: 240px;
-  background: #252b36;
-  border-radius: 16px;
-  border: 1px solid #334155;
-  overflow: hidden;
+  min-height: 80px;
 }
 .studio-overview-box {
-  height: 44px;
-  background: #252b36;
-  border-radius: 12px;
-  border: 1px solid #334155;
-  overflow: hidden;
+  flex: 0 0 30px;
 }
 .studio-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
   touch-action: none;
 }
 .studio-subtoolbar {
-  background: #282f3c;
-  border-radius: 12px;
-  padding: 10px 14px;
-  border: 1px solid #475569;
   display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: 14px;
   flex-wrap: wrap;
+  gap: 10px;
 }
-.studio-slider-lbl {
+.studio-slider {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.82rem;
+  min-width: 160px;
   font-weight: 700;
 }
-.studio-round-btn {
-  width: 52px;
-  height: 44px;
-  border-radius: 999px;
-  border: 2px solid #f06553;
-  background: transparent;
-  color: #e2e8f0;
-  font-size: 1.1rem;
-  cursor: pointer;
+.studio-slider input {
+  flex: 1;
+  min-width: 0;
 }
-.studio-hint-pill {
-  background: #2c3340;
-  color: #cbd5e1;
-  font-size: 0.8rem;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid #475569;
+.studio-foot {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.studio-readout {
-  color: #fcd34d;
-  font-weight: 800;
+.studio-hint {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  color: var(--sb-muted);
+  font-size: 0.8rem;
 }
-.studio-play-btn {
-  width: 64px;
-  height: 44px;
-  border-radius: 999px;
-  border: 2px solid #f06553;
-  background: #2c3340;
-  color: #f06553;
-  font-weight: 900;
-  font-size: 1.1rem;
-  cursor: pointer;
+.studio-hint b {
+  color: var(--sb-ivory);
+  font-variant-numeric: tabular-nums;
 }
 .studio-sidebar {
-  width: 80px;
-  background: #262c36;
-  border-left: 1px solid #334155;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-around;
-  padding: 12px 4px;
+  gap: 6px;
+  width: 92px;
+  overflow-y: auto;
 }
-.studio-tool-btn {
-  width: 68px;
-  padding: 10px 4px;
-  border-radius: 12px;
-  background: transparent;
-  border: 1.5px solid transparent;
-  color: #cbd5e1;
+.studio-tool {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  border: 1px solid var(--sb-line);
+  border-radius: 10px;
+  background: var(--sb-surface);
+  color: var(--sb-ivory);
+  font: 700 0.72rem var(--sb-body);
   cursor: pointer;
 }
-.studio-tool-btn.active {
-  border-color: #f06553;
-  color: #f06553;
-  background: rgba(240, 101, 83, 0.1);
+.studio-tool .q-icon {
+  font-size: 1.3rem;
+}
+.studio-tool.active {
+  background: var(--sb-gold);
+  color: var(--sb-ink);
 }
 
-/* MODALES */
+/* ===== Ventanas y avisos ===== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(6, 20, 42, 0.72);
-  backdrop-filter: blur(4px);
+  z-index: 3000;
   display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 12px;
+  padding: 10px;
+  overflow-y: auto;
+  background: rgba(3, 18, 18, 0.78);
 }
 .modal-backdrop.open {
   display: flex;
 }
-.button-editor-card {
-  background: #ffffff;
-  border: 6px solid #0077ff;
-  border-radius: 28px;
+.modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   width: 100%;
-  max-width: 860px;
-  padding: 20px 22px 28px;
-  position: relative;
-  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.55);
-  color: #0f172a;
+  margin: auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
 }
-.close-x-circle {
-  position: absolute;
-  top: -18px;
-  right: -18px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: #e0f2fe;
-  border: 4px solid #ffffff;
-  color: #0284c7;
-  font-size: 1.4rem;
-  font-weight: 900;
-  cursor: pointer;
+.editor-card {
+  max-width: 760px;
+}
+.new-show-card {
+  max-width: 430px;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-head h3 {
+  font-size: 1.3rem;
+}
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
 }
 .editor-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 .editor-col {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-.editor-two-col {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+  min-width: 0;
 }
-.ed-btn {
-  width: 100%;
-  height: 48px;
-  border: none;
-  border-radius: 16px;
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.05rem;
-  cursor: pointer;
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.ed-btn.ed-sm {
-  height: 44px;
-  font-size: 0.85rem;
-}
-.ed-btn.green {
-  background: #00c805;
-  box-shadow: 0 4px 0 #008f04;
-}
-.ed-btn.orange {
-  background: linear-gradient(180deg, #ffb703 0%, #fb8500 100%);
-  box-shadow: 0 4px 0 #c96a00;
-}
-.ed-name-input {
-  width: 100%;
-  height: 48px;
-  border-radius: 16px;
-  border: none;
-  background: #bae6fd;
-  color: #1e293b;
-  font-weight: 800;
-  text-align: center;
-  font-size: 1.05rem;
-  outline: none;
-}
-.ed-color-bar {
-  width: 100%;
-  height: 48px;
-  border-radius: 16px;
-  background: #6384ff;
-  padding: 0 14px;
+.color-row,
+.delay-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: #fff;
-  font-weight: 800;
-}
-.color-swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  cursor: pointer;
-}
-.color-picker-native {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-.ed-select {
-  height: 44px;
-  border-radius: 16px;
-  border: none;
-  background: #0077ff;
-  color: #fff;
-  font-weight: 800;
-  font-size: 0.85rem;
-  padding: 0 10px;
-}
-.ed-delay-row {
-  height: 48px;
-  border-radius: 16px;
-  background: #f0f9ff;
-  border: 2px solid #bae6fd;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.ed-delay-pill {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: #bae6fd;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: 800;
-}
-.ed-delay-input {
-  width: 44px;
-  border: none;
-  background: transparent;
-  text-align: center;
-  font-weight: 800;
-  outline: none;
-}
-.ed-file-bar {
-  height: 48px;
-  border-radius: 16px;
-  background: #8c8c8c;
-  padding: 0 6px 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #fff;
+  flex-wrap: wrap;
+  gap: 8px;
   font-weight: 700;
-  font-size: 0.85rem;
 }
-.ed-preview-btn {
-  width: 44px;
-  height: 40px;
-  border-radius: 12px;
-  border: none;
-  background: #00c805;
-  color: #fff;
-  font-weight: 900;
+.delay-row {
+  justify-content: space-between;
+}
+.delay-input {
+  width: 72px;
+}
+.swatch {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #c9c2ad;
+  border-radius: 50%;
   cursor: pointer;
 }
-.ed-wave-box {
-  height: 64px;
-  border-radius: 16px;
-  border: 2px solid #cbd5e1;
-  background: #f8fafc;
-  overflow: hidden;
+.swatch.selected {
+  border: 3px solid var(--sb-ink);
 }
-.ed-wave-canvas {
+.color-native {
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.file-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+}
+.wave-box {
+  height: 76px;
+  border-radius: 10px;
+  background: #fff;
+}
+.wave-canvas {
   width: 100%;
   height: 100%;
-  display: block;
   touch-action: none;
-  cursor: ew-resize;
 }
-.ed-time-badge {
-  height: 36px;
-  border-radius: 999px;
-  background: #bae6fd;
-  color: #334155;
-  font-weight: 800;
-  font-size: 0.85rem;
+.time-badge {
+  padding: 4px;
+  border-radius: 8px;
+  background: #e9e4d4;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.slider-block {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  font-weight: 700;
 }
-.ed-slider-hdr {
+.slider-block span {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: #475569;
-  margin-bottom: 4px;
 }
-.ed-green-track {
-  height: 36px;
-  border-radius: 999px;
-  background: #00c805;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-}
-.editor-footer-actions {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 20px;
-  margin-bottom: -44px;
-}
-.ed-footer-btn {
-  padding: 0 32px;
-  height: 44px;
-  border-radius: 16px;
-  border: none;
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-}
-.ed-footer-btn.blue {
-  background: #0077ff;
-  box-shadow: 0 4px 0 #0051b3;
-}
-.ed-footer-btn.orange {
-  background: #ff9800;
-  box-shadow: 0 4px 0 #c66900;
-}
-
-.new-show-card {
-  background: #ffffff;
-  border: 4px solid #2563eb;
-  border-radius: 24px;
-  padding: 24px;
-  max-width: 420px;
-  width: 100%;
-}
-.new-show-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #1d4ed8;
-  text-align: center;
-  margin: 0 0 16px;
+.slider-block input {
+  accent-color: var(--sb-felt);
 }
 .icon-opt {
-  font-size: 1.4rem;
-  padding: 6px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
   border: 2px solid transparent;
-  background: #f1f5f9;
+  border-radius: 10px;
+  background: #e9e4d4;
+  font-size: 1.3rem;
   cursor: pointer;
 }
 .icon-opt.selected {
-  background: #dbeafe;
-  border-color: #3b82f6;
+  border-color: var(--sb-ink);
+  background: #fff;
 }
-
 .toast-box {
   position: fixed;
-  bottom: 18px;
   left: 50%;
-  transform: translateX(-50%) translateY(100px);
-  background: #0f172a;
-  color: #ffffff;
-  border: 2px solid #38bdf8;
-  padding: 10px 20px;
-  border-radius: 999px;
+  top: 52px;
+  z-index: 4000;
+  max-width: 90vw;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: var(--sb-ivory);
+  color: var(--sb-ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   font-weight: 700;
-  font-size: 0.9rem;
-  z-index: 100;
-  transition: transform 0.25s ease;
+  font-size: 0.88rem;
+  text-align: center;
+  opacity: 0;
   pointer-events: none;
+  transform: translate(-50%, -10px);
+  transition: 0.2s ease;
 }
 .toast-box.show {
-  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 5000;
+  max-width: 180px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--sb-gold);
+  color: var(--sb-ink);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+  font-weight: 700;
+  pointer-events: none;
+  transform: translate(-50%, -110%) rotate(-3deg);
 }
 
-/* ===== DISEÑO RESPONSIVO (PC, TABLET Y TELÉFONO) ===== */
-.board-shell,
-.top-controls-row,
-.bottom-bar {
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-@media (max-width: 1080px) {
-  .main-grid {
-    grid-template-columns: 1.15fr 1fr;
-    gap: 10px;
-    padding: 0 10px;
+/* ===== Adaptación al tamaño real disponible ===== */
+@container shell (max-width: 980px) {
+  .btn-mode span,
+  .vol-percent {
+    display: none;
   }
-  .left-pad-grid {
-    grid-template-rows: repeat(4, minmax(72px, 1fr));
-    gap: 8px;
-  }
-  .right-blue-grid {
-    grid-template-rows: repeat(3, minmax(72px, 1fr));
-    gap: 8px;
-  }
-  .hot-cue-row {
-    grid-template-rows: minmax(72px, 1fr);
-    gap: 6px;
-  }
-  .pad-title,
-  .blue-slot-btn {
-    font-size: 0.84rem;
-  }
-}
-
-@media (max-width: 860px) {
-  .main-grid,
-  .editor-grid,
-  .settings-grid {
-    grid-template-columns: 1fr;
-  }
-  .settings-pill-btn.span-2 {
-    grid-column: span 1;
-  }
-  .right-panel {
-    order: -1;
-  }
-  .top-controls-row,
-  .bottom-bar {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-}
-
-@media (max-width: 600px) {
-  .board-shell {
-    padding: 6px !important;
-    border-radius: 14px !important;
-  }
-  .main-grid {
-    padding: 0 4px;
-    gap: 10px;
-  }
-  .left-pad-grid {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(8, minmax(64px, auto));
-    gap: 8px;
-  }
-  .right-blue-grid {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(3, minmax(64px, auto));
-    gap: 8px;
-  }
-  .hot-cue-row {
-    grid-template-columns: repeat(5, 1fr);
-    grid-template-rows: 68px;
-    gap: 5px;
-  }
-  .hot-cue-badge {
-    font-size: 0.62rem;
-  }
-  .hot-cue-number {
-    font-size: 0.95rem;
-  }
-  .hot-cue-time {
-    font-size: 0.58rem;
-    padding: 1px 3px;
-  }
-  .progress-card {
-    height: auto;
-    min-height: 76px;
-    padding: 8px 10px;
-  }
-  .editor-two-col {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 900px) and (orientation: landscape) {
-  .main-grid {
-    grid-template-columns: 1.3fr 1fr;
-  }
-  .right-panel {
-    order: 0;
-  }
-  .left-pad-grid {
-    grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: repeat(4, 58px);
-    gap: 6px;
-  }
-  .right-blue-grid {
-    grid-template-rows: repeat(3, 58px);
-    gap: 6px;
-  }
-  .hot-cue-row {
-    grid-template-rows: 58px;
-  }
-}
-
-/* ===== OPTIMIZACIÓN PARA CELULAR EN HORIZONTAL (PANTALLA BAJA <= 540px) ===== */
-@media (max-height: 540px) {
-  /* 1. Pantalla de selección de Show (Inicio) */
-  .show-selector-card {
-    padding: 8px 12px !important;
-    margin: 2px auto !important;
-    max-width: 96vw !important;
-    border-radius: 16px !important;
-  }
-  .home-greeting {
-    font-size: 1.05rem !important;
-    margin: 0 0 2px 0 !important;
-    line-height: 1.1 !important;
-  }
-  .home-question {
-    font-size: 0.8rem !important;
-    margin: 0 0 6px 0 !important;
-    line-height: 1.1 !important;
-  }
-  .show-carousel-tray {
-    padding: 6px 8px !important;
-    gap: 10px !important;
-    border-radius: 14px !important;
-  }
-  .show-item-card {
-    min-width: 74px !important;
-    gap: 3px !important;
-  }
-  .show-circle-avatar {
-    width: 52px !important;
-    height: 52px !important;
-    font-size: 1.5rem !important;
-  }
-  .show-item-label {
-    font-size: 0.72rem !important;
-  }
-  .round-nav-btn {
-    width: 34px !important;
-    height: 34px !important;
-    font-size: 0.9rem !important;
-  }
-  .quick-load-btn {
-    height: 32px !important;
-    padding: 0 10px !important;
-    font-size: 0.75rem !important;
-  }
-
-  /* 2. Mesa de sonido en vivo: TODO EN 1 SOLA PANTALLA SIN SCROLL */
-  .board-shell {
-    padding: 4px 6px !important;
-    margin: 2px auto !important;
-    border-radius: 12px !important;
-    min-height: calc(100dvh - 34px) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-  }
-
-  /* Barra blanca superior en 1 sola línea compacta */
-  .board-top-bar,
-  .top-bar,
-  .top-controls-row {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 3px 6px !important;
-    margin-bottom: 4px !important;
-    border-radius: 12px !important;
-    gap: 4px !important;
-    min-height: 34px !important;
-    overflow-x: auto !important;
-  }
-  .top-group {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 4px !important;
-  }
-  .pill-btn {
-    height: 28px !important;
-    min-height: 28px !important;
-    padding: 0 9px !important;
-    font-size: 0.72rem !important;
-    border-radius: 999px !important;
-    white-space: nowrap !important;
-  }
-  .btn-back,
-  .btn-reset {
-    width: 28px !important;
-    padding: 0 !important;
-  }
-  .vol-slider-wrap {
-    height: 28px !important;
-    padding: 0 8px !important;
-    gap: 4px !important;
+  .btn-mode {
+    width: 44px;
+    padding: 0;
   }
   .vol-slider {
-    width: 68px !important;
+    width: 80px;
   }
-  .vol-percent {
-    font-size: 0.7rem !important;
-  }
-  .transport-pill {
-    height: 28px !important;
-    padding: 0 6px !important;
-    gap: 4px !important;
-  }
-  .transport-pill button {
-    width: 24px !important;
-    height: 24px !important;
-    font-size: 0.75rem !important;
-  }
-  .profile-pill-info {
-    height: 28px !important;
-    padding: 0 8px !important;
-    font-size: 0.72rem !important;
-    white-space: nowrap !important;
-  }
-
-  /* Cuerpo central de pads + derecha */
-  .main-grid {
-    grid-template-columns: 1.42fr 1fr !important;
-    gap: 6px !important;
-    padding: 0 2px !important;
-    flex: 1 !important;
-  }
-  .right-panel {
-    order: 0 !important;
-    gap: 4px !important;
-  }
-  .left-pad-grid {
-    grid-template-columns: repeat(4, 1fr) !important;
-    grid-template-rows: repeat(4, minmax(36px, 1fr)) !important;
-    gap: 4px !important;
-  }
-  .right-blue-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    grid-template-rows: repeat(3, minmax(34px, 1fr)) !important;
-    gap: 4px !important;
-  }
-  .progress-card {
-    height: 40px !important;
-    min-height: 40px !important;
-    padding: 3px 8px !important;
-    border-radius: 9px !important;
-  }
-  .now-playing-banner {
-    font-size: 0.66rem !important;
-    line-height: 1.1 !important;
-  }
-  .progress-track {
-    height: 4px !important;
-  }
-  .progress-thumb {
-    width: 11px !important;
-    height: 11px !important;
-  }
-  .time-row {
-    font-size: 0.6rem !important;
-  }
-  .hot-cue-row {
-    grid-template-columns: repeat(5, 1fr) !important;
-    grid-template-rows: minmax(36px, 1fr) !important;
-    gap: 3px !important;
-  }
-  .hot-cue-btn {
-    border-radius: 8px !important;
-    border-width: 1.5px !important;
-    gap: 0 !important;
-  }
-  .hot-cue-badge {
-    font-size: 0.5rem !important;
-    line-height: 1 !important;
-  }
-  .hot-cue-number {
-    font-size: 0.76rem !important;
-    line-height: 1 !important;
-  }
-  .hot-cue-time {
-    display: none !important;
-  }
-  .pad-btn,
-  .blue-slot-btn {
-    border-radius: 8px !important;
-    padding: 2px 4px !important;
-  }
-  .pad-title,
-  .blue-slot-btn {
-    font-size: 0.66rem !important;
-    line-height: 1.05 !important;
-  }
-  .empty-plus {
-    font-size: 0.95rem !important;
-  }
-  .playing-badge {
-    display: none !important;
-  }
-
-  /* Igualar altura exacta de los 16 pads con el panel derecho en pantalla baja */
-  .main-grid {
-    align-items: stretch !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  .left-pad-grid {
-    height: 100% !important;
-    min-height: 0 !important;
-    grid-template-columns: repeat(4, 1fr) !important;
-    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
-    gap: 5px !important;
-  }
-  .right-panel {
-    height: 100% !important;
-    min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    gap: 5px !important;
-  }
-  .right-blue-grid {
-    flex: 1 !important;
-    min-height: 0 !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
-    gap: 5px !important;
-  }
-  .hot-cue-row {
-    height: 44px !important;
-    min-height: 44px !important;
-    grid-template-rows: 1fr !important;
-  }
-  .pad-btn,
-  .blue-slot-btn,
-  .hot-cue-btn {
-    aspect-ratio: auto !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: none !important;
-  }
-
-  /* Barra inferior de mesas y transporte en 1 sola línea delgada */
-  .bottom-bar {
-    padding: 4px 4px 0 4px !important;
-    margin-top: 2px !important;
-    min-height: 30px !important;
-    flex-wrap: nowrap !important;
-    gap: 4px !important;
-  }
-  .desk-page-btn {
-    width: 26px !important;
-    height: 26px !important;
-    font-size: 0.72rem !important;
-  }
-  .skip-2s-btn,
-  .bottom-transport button {
-    height: 26px !important;
-    min-height: 26px !important;
-    padding: 0 7px !important;
-    font-size: 0.68rem !important;
+  .show-chip {
+    max-width: 130px;
   }
 }
-
-/* ===== OPTIMIZACIÓN PARA TABLET EN HORIZONTAL (ALTURA 541px - 820px) ===== */
-@media (min-height: 541px) and (max-height: 820px) {
-  /* 1. Pantalla de selección de Show en Tablet */
-  .show-selector-card {
-    padding: 18px 24px !important;
-    margin: 8px auto !important;
-    max-width: 92vw !important;
-  }
-  .home-greeting {
-    font-size: 1.65rem !important;
-    margin-bottom: 4px !important;
-  }
-  .home-question {
-    font-size: 1.05rem !important;
-    margin-bottom: 14px !important;
-  }
-  .show-carousel-tray {
-    padding: 14px 18px !important;
-    gap: 18px !important;
-  }
-  .show-circle-avatar {
-    width: 84px !important;
-    height: 84px !important;
-    font-size: 2.3rem !important;
-  }
-
-  /* 2. Mesa de sonido en vivo en Tablet (aprovecha todo el alto sin scroll) */
-  .board-shell {
-    padding: 8px 12px !important;
-    margin: 4px auto !important;
-  }
-  .main-grid {
-    grid-template-columns: 1.35fr 1fr !important;
-    gap: 10px !important;
-    padding: 0 8px !important;
-  }
-  .right-panel {
-    order: 0 !important;
-    gap: 8px !important;
-  }
-  .left-pad-grid {
-    grid-template-columns: repeat(4, 1fr) !important;
-    grid-template-rows: repeat(4, clamp(62px, 11.5vh, 78px)) !important;
-    gap: 8px !important;
-  }
-  .right-blue-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    grid-template-rows: repeat(3, clamp(60px, 11vh, 76px)) !important;
-    gap: 8px !important;
-  }
-  .progress-card {
-    height: clamp(66px, 12vh, 80px) !important;
-    min-height: 66px !important;
-    padding: 6px 12px !important;
-  }
-  .hot-cue-row {
-    grid-template-columns: repeat(5, 1fr) !important;
-    grid-template-rows: clamp(60px, 11vh, 76px) !important;
-    gap: 6px !important;
-  }
-  .pad-title,
-  .blue-slot-btn {
-    font-size: 0.85rem !important;
-  }
-}
-
-/* PC grande: aprovechar más pantalla */
-@media (min-width: 1500px) {
-  .app-shell {
-    max-width: 1360px;
-  }
-}
-
-/* ===== Ajuste de altura real: la barra superior (App.vue) ocupa espacio y
-   q-page ya no debe medir 100vh completo, o toda la app queda "scrolleable" ===== */
-.showbeat-host {
-  min-height: calc(100dvh - 38px) !important;
-}
-
-/* Celular en horizontal: todo en una sola pantalla, sin scroll de página */
-@media (max-height: 540px) {
-  .showbeat-host {
-    min-height: calc(100dvh - 34px) !important;
-    height: calc(100dvh - 34px);
-    padding: 2px max(4px, env(safe-area-inset-right)) 2px
-      max(4px, env(safe-area-inset-left)) !important;
-    justify-content: stretch;
-  }
-  .app-shell {
-    min-height: 0 !important;
-    height: 100%;
-    border-radius: 12px;
-  }
-  .view-screen.active {
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .board-shell {
-    min-height: 0 !important;
-    height: 100%;
-    margin: 0 auto !important;
-  }
-}
-
-/* Tablet en horizontal: que el contenedor llene el alto disponible */
-@media (min-height: 541px) and (max-height: 820px) {
-  .app-shell {
-    min-height: calc(100dvh - 54px);
-  }
-}
-
-/* ===== Celular en horizontal: barra inferior, reproductor y panel de edición ===== */
-@media (max-height: 540px) {
-  /* Barra inferior: botones centrados y del mismo alto */
-  .bottom-right-controls {
-    gap: 6px;
-    align-items: center;
-  }
-  .skip-2s-btn {
-    width: 46px !important;
-    height: 30px !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    line-height: 1.05 !important;
-    font-size: 0.62rem !important;
-    white-space: nowrap;
-  }
-  .bottom-transport {
-    height: 30px !important;
-    align-items: stretch;
-    border-radius: 10px;
-  }
-  .bottom-transport button {
-    height: 100% !important;
-    min-height: 0 !important;
-    width: 44px;
-    padding: 0 !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-  }
-  .desk-page-btn {
-    min-height: 0 !important;
-  }
-
-  /* Reproductor: que el texto no se pise con los marcadores CUE */
-  .progress-card {
-    height: 50px !important;
-    min-height: 50px !important;
-    gap: 2px;
-  }
-  .progress-card .cue-track-pin {
-    height: 12px !important;
-  }
-  .now-playing-banner {
-    line-height: 1.2 !important;
-  }
-
-  /* Panel de edición del botón: 2 columnas compactas, sin salirse de la pantalla */
-  .modal-backdrop {
-    padding: 6px;
-  }
-  .button-editor-card {
-    max-width: min(900px, 96vw);
-    max-height: calc(100dvh - 12px);
-    overflow-y: auto;
-    border-width: 4px;
-    border-radius: 18px;
-    padding: 10px 14px 12px;
-  }
-  .close-x-circle {
-    top: 4px;
-    right: 4px;
-    width: 30px;
-    height: 30px;
-    font-size: 1rem;
-    border-width: 3px;
-    z-index: 2;
-  }
-  .editor-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-  .editor-col,
-  .editor-two-col {
-    gap: 6px;
-  }
-  .ed-btn,
-  .ed-btn.ed-sm,
-  .ed-name-input,
-  .ed-color-bar,
-  .ed-delay-row,
-  .ed-file-bar,
-  .ed-select {
-    height: 34px;
-    border-radius: 12px;
-    font-size: 0.8rem;
-  }
-  .ed-btn.ed-sm {
-    font-size: 0.7rem;
-  }
-  .ed-color-bar {
-    padding: 0 10px;
-    font-size: 0.72rem;
-  }
-  .ed-delay-row {
-    padding: 0 10px;
-  }
-  .ed-delay-pill {
-    padding: 2px 10px;
-  }
-  .color-swatch {
-    width: 18px;
-    height: 18px;
-  }
-  .color-picker-native {
-    width: 22px;
-    height: 22px;
-  }
-  .ed-preview-btn {
-    width: 36px;
-    height: 28px;
-    border-radius: 10px;
-  }
-  .ed-wave-box {
-    height: 52px;
-    border-radius: 12px;
-  }
-  .ed-time-badge {
-    height: 28px;
-    font-size: 0.75rem;
-  }
-  .ed-slider-hdr {
-    font-size: 0.68rem;
-    margin-bottom: 2px;
-  }
-  .ed-green-track {
-    height: 28px;
-  }
-  .editor-footer-actions {
-    margin: 8px 0 0;
-    gap: 12px;
-  }
-  .ed-footer-btn {
-    height: 34px;
-    padding: 0 26px;
-    border-radius: 12px;
-  }
-}
-
-/* ===== Magic Studio en celular horizontal: todo en una sola pantalla ===== */
-@media (max-height: 540px) {
-  .studio-screen.view-screen.active {
-    overflow: hidden;
-  }
-  .studio-topbar {
-    padding: 4px 10px;
-    gap: 6px;
-    flex-wrap: nowrap;
-  }
-  .studio-topbar .row-gap {
-    gap: 6px;
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  .studio-back-btn {
-    font-size: 1.2rem;
-    padding: 0 4px;
-    line-height: 1;
-  }
-  .studio-title {
-    font-size: 0.85rem;
-    max-width: 22vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .studio-pill {
-    padding: 4px 10px;
-    font-size: 0.7rem;
-    white-space: nowrap;
-  }
-  .studio-main {
-    min-height: 0;
-  }
-  .studio-workarea {
-    padding: 6px 8px;
-    gap: 6px;
-    min-height: 0;
-    min-width: 0;
-  }
-  .studio-wave-box {
-    position: relative;
-    min-height: 0;
-    border-radius: 12px;
-  }
-  .studio-wave-box .studio-canvas {
-    position: absolute;
-    inset: 0;
-  }
-  .studio-overview-box {
-    height: 28px;
-    flex: none;
-    border-radius: 10px;
-  }
-  .studio-subtoolbar {
-    padding: 4px 8px;
-    gap: 8px;
-    flex: none;
-  }
-  .studio-slider-lbl {
-    font-size: 0.7rem;
-    gap: 4px;
-  }
-  .studio-workarea .row-between {
-    flex: none;
-    gap: 8px;
-  }
-  .studio-round-btn {
-    width: 40px;
-    height: 30px;
-    font-size: 0.95rem;
-  }
-  .studio-hint-pill {
-    font-size: 0.66rem;
-    padding: 4px 10px;
-    gap: 8px;
-    min-width: 0;
-  }
-  .studio-play-btn {
-    width: 48px;
-    height: 30px;
-    font-size: 0.95rem;
-  }
-  .studio-sidebar {
-    width: 64px;
-    padding: 4px 2px;
-  }
-  .studio-tool-btn {
-    width: 56px;
-    padding: 3px 2px;
-    gap: 1px;
-    font-size: 0.6rem;
-    border-radius: 10px;
-  }
-  .studio-tool-btn span:first-child {
-    font-size: 1rem;
-    line-height: 1;
-  }
-}
-
-/* =====================================================================
-   TABLET (Y PC) EN HORIZONTAL  ·  >= 700px de ancho y >= 470px de alto
-   Todo se escala con el tamaño real de la pantalla (vh / vw / clamp),
-   así que cabe completo sin scroll en cualquier tablet.
-   Va al FINAL del <style> para ganar sobre las reglas de celular.
-   El celular horizontal (alto < 470px) NO se toca.
-   ===================================================================== */
-@media (min-width: 700px) and (min-height: 470px) {
-  .showbeat-host {
-    --tb-h: 40px;
-    --gap: 8px;
-    --ctl-h: 38px;
-    --radius: 12px;
-    height: calc(100vh - 40px) !important;
-    min-height: 0 !important;
-    justify-content: stretch !important;
-    padding: 6px 8px !important;
-  }
-  .app-shell {
-    max-width: 1500px !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    border-radius: 16px !important;
-  }
-  .view-screen.active {
-    min-height: 0;
-    overflow: hidden;
-  }
-  .home-screen.active,
-  .settings-screen.active {
-    overflow-y: auto;
-  }
-  .home-screen.active {
-    padding: 10px 14px !important;
-  }
-  .logo-title {
-    font-size: 1.3rem !important;
-  }
-  .magic-logo-badge {
-    padding: 4px 16px !important;
-  }
-  .show-selector-card {
-    max-width: 94% !important;
-    padding: 12px 16px !important;
-    margin: auto !important;
-    border-radius: 28px !important;
-  }
-  .home-greeting {
-    font-size: 1.5rem !important;
-    margin: 0 0 4px !important;
-  }
-  .home-question {
-    font-size: 1rem !important;
-    margin: 0 0 8px !important;
-  }
-  .show-carousel-tray {
-    padding: 10px 16px !important;
-    gap: 12px !important;
-    border-radius: 22px !important;
-  }
-  .show-item-card {
-    min-width: 90px !important;
-    gap: 6px !important;
-  }
-  .show-circle-avatar {
-    width: 64px !important;
-    height: 64px !important;
-    font-size: 1.8rem !important;
-  }
-  .show-item-label {
-    font-size: 0.78rem !important;
-    max-width: 130px !important;
-  }
-  .round-nav-btn {
-    width: 44px !important;
-    height: 44px !important;
-  }
-  .quick-load-btn {
-    height: auto !important;
-    padding: 10px 16px !important;
-    font-size: 0.85rem !important;
-  }
-  .home-storage-info {
-    font-size: 0.66rem !important;
-    text-align: center;
-  }
-  .settings-header {
-    padding: 8px 14px !important;
-  }
-  .settings-title {
-    font-size: 1.25rem !important;
-  }
-  .settings-body {
-    padding: 10px 14px !important;
-    justify-content: flex-start !important;
-  }
-  .settings-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-  }
-  .settings-pill-btn {
-    height: 48px !important;
-    font-size: 0.95rem !important;
-    padding: 0 16px !important;
-  }
-  .settings-pill-btn.span-2 {
-    grid-column: span 2 !important;
-  }
-  .settings-subpanel {
-    margin-top: 12px !important;
-    padding: 12px !important;
-  }
-  .settings-footer {
-    padding-top: 8px;
-  }
-  .desk-screen.active {
-    gap: var(--gap) !important;
-    padding: 0 0 6px !important;
-  }
-  .top-bar {
-    flex: 0 0 auto !important;
-    flex-wrap: nowrap !important;
-    gap: 8px !important;
-    margin: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    padding: 6px 8px !important;
-    border-radius: 0 0 16px 16px !important;
-  }
-  .top-group {
-    flex-wrap: nowrap !important;
-    gap: 6px !important;
-    min-width: 0;
-  }
-  .top-group:last-child {
-    flex: 0 1 auto;
-  }
-  .pill-btn {
-    height: var(--ctl-h) !important;
-    min-height: 0 !important;
-    padding: 0 10px !important;
-    font-size: 0.8rem !important;
-    border-radius: 16px !important;
-    white-space: nowrap !important;
-  }
-  .btn-back,
-  .btn-reset {
-    width: calc(var(--ctl-h) * 1.15) !important;
-    padding: 0 !important;
-    font-size: 1.1rem !important;
+@container shell (max-width: 700px) {
+  .vol-slider {
+    display: none;
   }
   .btn-timer {
-    min-width: 92px !important;
-  }
-  .vol-slider-wrap {
-    height: var(--ctl-h) !important;
-    padding: 0 12px 0 10px !important;
-    gap: 8px !important;
-    flex: 0 1 auto;
-  }
-  .vol-slider {
-    width: 70px !important;
-  }
-  .vol-percent {
-    font-size: 0.8rem !important;
-    min-width: 38px !important;
-  }
-  .transport-pill {
-    height: var(--ctl-h) !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    border-radius: 16px !important;
-  }
-  .transport-pill button {
-    width: calc(var(--ctl-h) * 1.2) !important;
-    height: 100% !important;
-    font-size: 1rem !important;
-  }
-  .profile-pill-info {
-    height: var(--ctl-h) !important;
-    padding: 0 12px !important;
-    font-size: 0.76rem !important;
-    max-width: 110px;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap !important;
   }
-  .profile-pill-info span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .show-chip .truncate {
+    display: none;
   }
-  .main-grid {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    gap: var(--gap) !important;
-    padding: 0 8px !important;
-    align-items: stretch !important;
-    overflow: visible !important;
+  .settings-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
   }
-  .left-pad-grid {
-    height: 100% !important;
-    min-height: 0 !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
-    gap: var(--gap) !important;
-  }
-  .right-panel {
-    order: 0 !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    gap: var(--gap) !important;
-  }
-  .progress-card {
-    flex: 0 0 auto !important;
-    height: 62px !important;
-    min-height: 0 !important;
-    padding: 6px 10px !important;
-    border-radius: var(--radius) !important;
-  }
-  .now-playing-banner {
-    font-size: 0.78rem !important;
-    line-height: 1.2 !important;
-  }
-  .progress-track {
-    height: 6px !important;
-  }
-  .progress-thumb {
-    width: 14px !important;
-    height: 14px !important;
-  }
-  .progress-card .cue-track-pin {
-    height: 12px !important;
-  }
-  .time-row {
-    font-size: 0.7rem !important;
-  }
-  .right-blue-grid {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
-    gap: var(--gap) !important;
-  }
-  .hot-cue-row {
-    flex: 0 0 auto !important;
-    height: 52px !important;
-    min-height: 0 !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    gap: 4px !important;
-  }
-  .pad-btn,
-  .blue-slot-btn,
-  .hot-cue-btn {
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: auto !important;
-    border-radius: var(--radius) !important;
-  }
-  .pad-btn,
-  .blue-slot-btn {
-    padding: 4px 6px !important;
-  }
-  .pad-title,
-  .blue-slot-btn {
-    font-size: 0.78rem !important;
-    line-height: 1.12 !important;
-  }
-  .pad-title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-  }
-  .playing-badge {
-    display: inline-block !important;
-    font-size: 0.56rem !important;
-    margin-top: 3px !important;
-    padding: 1px 7px !important;
-  }
-  .empty-plus {
-    font-size: 1.1rem !important;
-  }
-  .edit-pencil-tag {
-    font-size: 0.6rem !important;
-  }
-  .hot-cue-btn {
-    border-width: 2px !important;
-    gap: 1px !important;
-  }
-  .hot-cue-badge {
-    font-size: 0.55rem !important;
-    line-height: 1 !important;
-  }
-  .hot-cue-number {
-    font-size: 0.9rem !important;
-    line-height: 1 !important;
-  }
-  .hot-cue-time {
-    display: inline-block !important;
-    font-size: 0.52rem !important;
-  }
-  .bottom-bar {
-    flex: 0 0 auto !important;
-    flex-wrap: nowrap !important;
-    gap: 10px !important;
-    margin: 0 !important;
-    min-height: 0 !important;
-    padding: 0 10px !important;
-  }
-  .desk-selector {
-    gap: 6px !important;
-    min-width: 0;
+  .settings-nav {
+    flex-direction: row;
     overflow-x: auto;
   }
-  .desk-page-btn {
-    flex: 0 0 auto;
-    width: calc(var(--ctl-h) * 1.1) !important;
-    height: var(--ctl-h) !important;
-    min-height: 0 !important;
-    font-size: 0.9rem !important;
-    border-radius: 14px !important;
+  .editor-grid {
+    grid-template-columns: 1fr;
   }
-  .bottom-right-controls {
-    gap: 8px !important;
-    flex: 0 0 auto;
+}
+@container shell (max-height: 480px) {
+  .home-screen {
+    gap: 8px;
+    padding: 10px 16px;
   }
-  .skip-2s-btn {
-    width: calc(var(--ctl-h) * 1.5) !important;
-    height: var(--ctl-h) !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    line-height: 1.05 !important;
-    font-size: 0.7rem !important;
-    border-radius: 14px !important;
-    white-space: nowrap;
+  .home-head {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-self: stretch;
   }
-  .bottom-transport {
-    height: var(--ctl-h) !important;
-    border-radius: 14px !important;
+  .home-title p {
+    margin: 0;
+    font-size: 0.9rem;
   }
-  .bottom-transport button {
-    width: calc(var(--ctl-h) * 1.3) !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    font-size: 0.95rem !important;
+  .show-fan {
+    padding: 8px 4px 4px;
   }
-  .studio-screen.view-screen.active {
-    overflow: hidden;
+  .desk-screen {
+    gap: 6px;
+    padding: 5px 8px;
   }
-  .studio-topbar {
-    flex: 0 0 auto;
-    flex-wrap: nowrap !important;
-    gap: 8px !important;
-    padding: 6px 10px !important;
+  .btn {
+    height: 34px;
+    font-size: 0.8rem;
   }
-  .studio-topbar .row-gap {
-    flex-wrap: nowrap !important;
-    gap: 8px !important;
-    min-width: 0;
+  .btn-icon,
+  .btn-mode {
+    width: 38px;
   }
-  .studio-back-btn {
-    font-size: 1.2rem !important;
-    line-height: 1;
+  .btn-big {
+    width: 44px;
+    height: 44px;
   }
-  .studio-title {
-    font-size: 0.9rem !important;
-    max-width: 24vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .vol-wrap {
+    height: 34px;
   }
-  .studio-pill {
-    padding: 5px 10px !important;
-    font-size: 0.72rem !important;
-    white-space: nowrap;
+  .desk-page {
+    width: 34px;
+    height: 30px;
+  }
+  .left-pad-grid,
+  .right-panel,
+  .fixed-grid {
+    gap: 5px;
+  }
+  .now-card {
+    padding: 3px 10px;
+  }
+  .now-title {
+    font-size: 0.8rem;
+  }
+  .progress-track {
+    height: 14px;
+  }
+  .progress-rail {
+    inset: 4px 0;
+  }
+  .time-row {
+    font-size: 0.66rem;
+  }
+  .hot-cue-row {
+    min-height: 32px;
+  }
+  .pad-title {
+    font-size: 0.76rem;
+  }
+  .screen-head {
+    padding: 4px 10px;
+  }
+  .settings-body {
+    padding: 8px;
+  }
+  .nav-item {
+    min-height: 38px;
   }
   .studio-main {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
+    padding: 6px;
+    gap: 6px;
   }
   .studio-workarea {
-    padding: 8px 10px !important;
-    gap: 6px !important;
-    min-height: 0 !important;
-    min-width: 0 !important;
-  }
-  .studio-wave-box {
-    position: relative;
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-  }
-  .studio-wave-box .studio-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    gap: 5px;
   }
   .studio-overview-box {
-    flex: none !important;
-    height: 30px !important;
+    flex-basis: 18px;
   }
-  .studio-subtoolbar {
-    flex: none;
-    padding: 6px 14px !important;
-    gap: 12px !important;
+  .studio-tool {
+    flex-direction: row;
+    min-height: 34px;
   }
-  .studio-slider-lbl {
-    font-size: 0.72rem !important;
-  }
-  .studio-workarea .row-between {
-    flex: none;
-    gap: 10px;
-  }
-  .studio-round-btn {
-    width: 44px !important;
-    height: var(--ctl-h) !important;
-  }
-  .studio-play-btn {
-    width: 52px !important;
-    height: var(--ctl-h) !important;
-  }
-  .studio-hint-pill {
-    min-width: 0;
-    font-size: 0.68rem !important;
-    padding: 4px 14px !important;
-    gap: 10px !important;
+  .studio-tool span {
+    display: none;
   }
   .studio-sidebar {
-    width: 64px !important;
-    padding: 8px 4px !important;
+    width: 46px;
   }
-  .studio-tool-btn {
-    width: 54px !important;
-    padding: 5px 4px !important;
-    gap: 2px !important;
-    font-size: 0.6rem !important;
-  }
-  .studio-tool-btn span:first-child {
-    font-size: 1.05rem !important;
-    line-height: 1;
-  }
-  .modal-backdrop {
-    padding: 22px 16px 30px !important;
-    align-items: flex-start !important;
-    overflow-y: auto !important;
-  }
-  .button-editor-card,
-  .new-show-card {
-    margin: auto !important;
-  }
-  .button-editor-card {
-    max-width: 100% !important;
-    max-height: none !important;
-    overflow: visible !important;
-    border-width: 5px !important;
-    border-radius: 22px !important;
-    padding: 12px 14px 26px !important;
-  }
-  .close-x-circle {
-    top: -16px !important;
-    right: -16px !important;
-    width: 40px !important;
-    height: 40px !important;
-    font-size: 1.15rem !important;
-    border-width: 3px !important;
-    z-index: 3;
-  }
-  .editor-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+}
+@media (max-height: 560px) {
+  .modal-card {
+    padding: 10px 14px;
+    gap: 6px;
   }
   .editor-col {
-    gap: 6px !important;
-    min-width: 0;
+    gap: 6px;
   }
-  .editor-two-col {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
+  .modal-card .btn,
+  .modal-card .field {
+    height: 32px;
   }
-  .ed-btn,
-  .ed-name-input,
-  .ed-color-bar,
-  .ed-delay-row,
-  .ed-file-bar {
-    height: 36px !important;
-    border-radius: 14px !important;
-    font-size: 0.82rem !important;
-  }
-  .ed-btn.sm,
-  .ed-select {
-    height: 36px !important;
-    border-radius: 14px !important;
-    font-size: 0.7rem !important;
-  }
-  .ed-color-bar {
-    padding: 0 12px !important;
-    font-size: 0.72rem !important;
-  }
-  .ed-delay-row {
-    padding: 0 12px !important;
-  }
-  .ed-delay-pill {
-    padding: 2px 10px !important;
-  }
-  .color-swatch {
-    width: 20px !important;
-    height: 20px !important;
-  }
-  .color-picker-native {
-    width: 24px !important;
-    height: 24px !important;
-  }
-  .ed-preview-btn {
-    width: 44px !important;
-    height: 28px !important;
-    border-radius: 10px !important;
-  }
-  .ed-wave-box {
-    height: 48px !important;
-    border-radius: 14px !important;
-  }
-  .ed-time-badge {
-    height: 28px !important;
-    font-size: 0.72rem !important;
-  }
-  .ed-slider-hdr {
-    font-size: 0.66rem !important;
-    margin-bottom: 2px !important;
-  }
-  .ed-green-track {
-    height: 30px !important;
-  }
-  .editor-footer-actions {
-    margin: 12px 0 -40px !important;
-    gap: 16px !important;
-  }
-  .ed-footer-btn {
-    height: 36px !important;
-    padding: 0 26px !important;
-    border-radius: 14px !important;
-  }
-  .new-show-card {
-    max-width: 460px !important;
-  }
-  @supports (height: 100dvh) {
-    .showbeat-host {
-      height: calc(100dvh - 40px) !important;
-    }
-  }
-  @supports (width: clamp(1px, 2px, 3px)) {
-    .showbeat-host {
-      --gap: clamp(6px, 1.4vh, 12px);
-      --ctl-h: clamp(36px, 6.8vh, 48px);
-      --radius: clamp(10px, 1.9vh, 16px);
-      padding: clamp(4px, 1vh, 10px)
-        max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-right))
-        clamp(4px, 1vh, 10px)
-        max(clamp(6px, 1.2vw, 14px), env(safe-area-inset-left)) !important;
-    }
-    .home-screen.active {
-      padding: clamp(10px, 2vh, 20px) clamp(14px, 2.4vw, 28px) !important;
-    }
-    .logo-title {
-      font-size: clamp(1.3rem, 3.8vh, 1.75rem) !important;
-    }
-    .show-selector-card {
-      max-width: min(920px, 94%) !important;
-      padding: clamp(12px, 2.6vh, 24px) clamp(16px, 2.6vw, 28px) !important;
-    }
-    .home-greeting {
-      font-size: clamp(1.5rem, 4.6vh, 2.2rem) !important;
-    }
-    .home-question {
-      font-size: clamp(1rem, 2.8vh, 1.4rem) !important;
-      margin: 0 0 clamp(8px, 2vh, 16px) !important;
-    }
-    .show-carousel-tray {
-      padding: clamp(10px, 2vh, 18px) 16px !important;
-      gap: clamp(12px, 2vw, 20px) !important;
-    }
-    .show-item-card {
-      min-width: clamp(90px, 12vw, 124px) !important;
-    }
-    .show-circle-avatar {
-      width: clamp(64px, 14vh, 96px) !important;
-      height: clamp(64px, 14vh, 96px) !important;
-      font-size: clamp(1.8rem, 5vh, 2.6rem) !important;
-    }
-    .show-item-label {
-      font-size: clamp(0.78rem, 1.8vh, 0.95rem) !important;
-    }
-    .round-nav-btn {
-      width: clamp(44px, 8.4vh, 58px) !important;
-      height: clamp(44px, 8.4vh, 58px) !important;
-    }
-    .home-storage-info {
-      font-size: clamp(0.66rem, 1.4vh, 0.78rem) !important;
-    }
-    .settings-header {
-      padding: clamp(8px, 1.6vh, 14px) clamp(14px, 2vw, 24px) !important;
-    }
-    .settings-title {
-      font-size: clamp(1.25rem, 3.6vh, 1.8rem) !important;
-    }
-    .settings-body {
-      padding: clamp(10px, 2vh, 24px) clamp(14px, 2vw, 20px) !important;
-    }
-    .settings-grid {
-      gap: clamp(10px, 1.8vh, 18px) !important;
-    }
-    .settings-pill-btn {
-      height: clamp(48px, 9vh, 66px) !important;
-      font-size: clamp(0.95rem, 2.2vh, 1.15rem) !important;
-      padding: 0 clamp(16px, 2vw, 26px) !important;
-    }
-    .settings-subpanel {
-      margin-top: clamp(12px, 2vh, 22px) !important;
-      padding: clamp(12px, 2vh, 20px) !important;
-    }
-    .desk-screen.active {
-      padding: 0 0 clamp(6px, 1.2vh, 12px) !important;
-    }
-    .top-bar {
-      padding: clamp(6px, 1.1vh, 10px) clamp(8px, 1.2vw, 14px) !important;
-    }
-    .pill-btn {
-      padding: 0 clamp(10px, 1.4vw, 16px) !important;
-      font-size: clamp(0.8rem, 1.7vh, 0.95rem) !important;
-    }
-    .btn-back,
-    .btn-reset {
-      font-size: clamp(1.1rem, 2.6vh, 1.35rem) !important;
-    }
-    .btn-timer {
-      min-width: clamp(92px, 12vw, 132px) !important;
-    }
-    .vol-slider {
-      width: clamp(70px, 11vw, 170px) !important;
-    }
-    .transport-pill button {
-      font-size: clamp(1rem, 2.4vh, 1.2rem) !important;
-    }
-    .profile-pill-info {
-      font-size: clamp(0.76rem, 1.7vh, 0.88rem) !important;
-      max-width: clamp(110px, 18vw, 240px);
-    }
-    .main-grid {
-      padding: 0 clamp(8px, 1.4vw, 16px) !important;
-    }
-    .progress-card {
-      height: clamp(62px, 13vh, 96px) !important;
-      padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.4vw, 16px) !important;
-    }
-    .now-playing-banner {
-      font-size: clamp(0.78rem, 1.7vh, 0.98rem) !important;
-    }
-    .progress-track {
-      height: clamp(6px, 1.2vh, 9px) !important;
-    }
-    .progress-thumb {
-      width: clamp(14px, 2.4vh, 20px) !important;
-      height: clamp(14px, 2.4vh, 20px) !important;
-    }
-    .progress-card .cue-track-pin {
-      height: clamp(12px, 2.4vh, 18px) !important;
-    }
-    .time-row {
-      font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
-    }
-    .hot-cue-row {
-      height: clamp(52px, 11vh, 84px) !important;
-      gap: clamp(4px, 0.9vh, 8px) !important;
-    }
-    .pad-title,
-    .blue-slot-btn {
-      font-size: clamp(0.78rem, 0.9vw + 0.9vh, 1.05rem) !important;
-    }
-    .playing-badge {
-      font-size: clamp(0.56rem, 1.3vh, 0.68rem) !important;
-    }
-    .empty-plus {
-      font-size: clamp(1.1rem, 3vh, 1.5rem) !important;
-    }
-    .edit-pencil-tag {
-      font-size: clamp(0.6rem, 1.4vh, 0.74rem) !important;
-    }
-    .hot-cue-badge {
-      font-size: clamp(0.55rem, 1.3vh, 0.7rem) !important;
-    }
-    .hot-cue-number {
-      font-size: clamp(0.9rem, 2.4vh, 1.2rem) !important;
-    }
-    .hot-cue-time {
-      font-size: clamp(0.52rem, 1.2vh, 0.66rem) !important;
-    }
-    .bottom-bar {
-      padding: 0 clamp(10px, 1.6vw, 18px) !important;
-    }
-    .desk-page-btn {
-      font-size: clamp(0.9rem, 2.2vh, 1.1rem) !important;
-    }
-    .skip-2s-btn {
-      font-size: clamp(0.7rem, 1.6vh, 0.82rem) !important;
-    }
-    .bottom-transport button {
-      font-size: clamp(0.95rem, 2.3vh, 1.15rem) !important;
-    }
-    .studio-topbar {
-      padding: clamp(6px, 1.2vh, 10px) clamp(10px, 1.6vw, 16px) !important;
-    }
-    .studio-back-btn {
-      font-size: clamp(1.2rem, 3vh, 1.5rem) !important;
-    }
-    .studio-title {
-      font-size: clamp(0.9rem, 2vh, 1.05rem) !important;
-    }
-    .studio-pill {
-      padding: clamp(5px, 1vh, 8px) clamp(10px, 1.4vw, 16px) !important;
-      font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
-    }
-    .studio-workarea {
-      padding: clamp(8px, 1.6vh, 16px) clamp(10px, 1.6vw, 16px) !important;
-      gap: clamp(6px, 1.2vh, 12px) !important;
-    }
-    .studio-overview-box {
-      height: clamp(30px, 6vh, 44px) !important;
-    }
-    .studio-subtoolbar {
-      padding: clamp(6px, 1.2vh, 10px) 14px !important;
-    }
-    .studio-slider-lbl {
-      font-size: clamp(0.72rem, 1.6vh, 0.82rem) !important;
-    }
-    .studio-round-btn {
-      width: clamp(44px, 7vw, 56px) !important;
-    }
-    .studio-play-btn {
-      width: clamp(52px, 8vw, 68px) !important;
-    }
-    .studio-hint-pill {
-      font-size: clamp(0.68rem, 1.5vh, 0.8rem) !important;
-      padding: clamp(4px, 1vh, 8px) 14px !important;
-    }
-    .studio-sidebar {
-      width: clamp(64px, 8vw, 88px) !important;
-    }
-    .studio-tool-btn {
-      width: clamp(54px, 7vw, 72px) !important;
-      padding: clamp(5px, 1vh, 10px) 4px !important;
-      font-size: clamp(0.6rem, 1.5vh, 0.74rem) !important;
-    }
-    .studio-tool-btn span:first-child {
-      font-size: clamp(1.05rem, 2.8vh, 1.4rem) !important;
-    }
-    .modal-backdrop {
-      padding: 22px clamp(16px, 2.4vw, 28px) 30px !important;
-    }
-    .button-editor-card {
-      max-width: min(980px, 100%) !important;
-      padding: clamp(12px, 2.2vh, 20px) clamp(14px, 2vw, 24px) 26px !important;
-    }
-    .editor-grid {
-      gap: clamp(12px, 2vw, 22px) !important;
-    }
-    .editor-col {
-      gap: clamp(6px, 1.2vh, 10px) !important;
-    }
-    .ed-btn,
-    .ed-name-input,
-    .ed-color-bar,
-    .ed-delay-row,
-    .ed-file-bar {
-      height: clamp(36px, 6.4vh, 46px) !important;
-      font-size: clamp(0.82rem, 1.8vh, 1rem) !important;
-    }
-    .ed-btn.sm,
-    .ed-select {
-      height: clamp(36px, 6.4vh, 44px) !important;
-      font-size: clamp(0.7rem, 1.5vh, 0.85rem) !important;
-    }
-    .ed-color-bar {
-      font-size: clamp(0.72rem, 1.6vh, 0.88rem) !important;
-    }
-    .color-swatch {
-      width: clamp(20px, 3.4vh, 26px) !important;
-      height: clamp(20px, 3.4vh, 26px) !important;
-    }
-    .color-picker-native {
-      width: clamp(24px, 4vh, 30px) !important;
-      height: clamp(24px, 4vh, 30px) !important;
-    }
-    .ed-preview-btn {
-      height: clamp(28px, 5vh, 38px) !important;
-    }
-    .ed-wave-box {
-      height: clamp(48px, 9vh, 72px) !important;
-    }
-    .ed-time-badge {
-      height: clamp(28px, 5vh, 36px) !important;
-      font-size: clamp(0.72rem, 1.6vh, 0.85rem) !important;
-    }
-    .ed-slider-hdr {
-      font-size: clamp(0.66rem, 1.4vh, 0.76rem) !important;
-    }
-    .ed-green-track {
-      height: clamp(30px, 5.4vh, 38px) !important;
-    }
-    .ed-footer-btn {
-      height: clamp(36px, 6vh, 44px) !important;
-      padding: 0 clamp(26px, 4vw, 40px) !important;
-    }
+  .wave-box {
+    height: 50px;
   }
 }
-</style>
-
-<!-- Global (sin scoped): evita que el layout de Quasar agregue scroll extra en tablet -->
-<style>
-@media (min-width: 700px) and (min-height: 470px) {
-  html,
-  body {
-    overflow: hidden;
-    height: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .eq i {
+    animation: none;
   }
-  .q-layout,
-  .q-page-container {
-    min-height: 0 !important;
-  }
-  .q-layout {
-    height: calc(100vh - 40px);
-    overflow: hidden;
-  }
-}
-@supports (height: 100dvh) {
-  @media (min-width: 700px) and (min-height: 470px) {
-    .q-layout {
-      height: calc(100dvh - 40px);
-    }
+  .show-card,
+  .toast-box {
+    transition: none;
   }
 }
 </style>
