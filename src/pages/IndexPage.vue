@@ -1234,7 +1234,6 @@ const appState = reactive({
 });
 
 const audioFilesMap = new Map();
-const audioBuffersCache = new Map();
 
 const activeScreen = ref("homeScreen");
 const settingsSubView = ref(null);
@@ -1594,7 +1593,6 @@ function toggleLanguage() {
 function restoreFactoryDefaults() {
   localStorage.removeItem(STORAGE_KEY);
   audioFilesMap.clear();
-  audioBuffersCache.clear();
   audioRef.value?.clearCache();
   warmFiles.clear();
   appState.profiles = getDefaultProfiles();
@@ -2654,7 +2652,10 @@ const showWave = computed(() => editMode.value && Boolean(waveFile.value));
 async function getPeaks(file) {
   if (peaksCache.has(file)) return peaksCache.get(file);
   ensureAudioContext();
-  const buffer = await audioCtx.decodeAudioData(await file.arrayBuffer());
+  const buffer = await audioRef.value.decode(
+    file,
+    fileKeyOf(activeTaperRef.value) || file.name
+  );
   const data = buffer.getChannelData(0);
   const size = Math.max(1, Math.floor(buffer.sampleRate / PEAKS_PER_SEC));
   const peaks = new Float32Array(Math.ceil(data.length / size));
@@ -3234,15 +3235,17 @@ async function openButtonEditorModal(zone, slotIndex) {
       })
     : null;
   modalTempBuffer = null;
+  modalWaveStatus.value = modalTempFile ? "loading" : "empty";
 
   editorModalOpen.value = true;
   await nextTick();
 
   if (modalTempFile) {
-    modalTempBuffer = await decodeAudioFile(
-      modalTempFile,
-      modalTempData.value.file.filename
-    );
+    drawModalWaveform(); // "Cargando onda..."
+    const file = modalTempFile;
+    const buffer = await decodeAudioFile(file, fileKeyOf(modalTempData.value));
+    if (file !== modalTempFile) return; // ya se abrió otro botón
+    modalTempBuffer = buffer;
     if (!modalTempData.value.duration.end && modalTempBuffer) {
       modalTempData.value.duration.end = Math.round(
         modalTempBuffer.duration * 1000
@@ -3258,20 +3261,32 @@ function closeEditorModal() {
   editorModalOpen.value = false;
 }
 
+// "empty" | "loading" | "error": mensaje del editor cuando no hay onda
+const modalWaveStatus = ref("empty");
+
 async function decodeAudioFile(fileObj, cacheKey) {
-  if (cacheKey && audioBuffersCache.has(cacheKey)) {
-    return audioBuffersCache.get(cacheKey);
-  }
   try {
     ensureAudioContext();
-    const arrayBuf = await fileObj.arrayBuffer();
-    const decoded = await audioCtx.decodeAudioData(arrayBuf);
-    if (cacheKey) audioBuffersCache.set(cacheKey, decoded);
-    return decoded;
+    return await audioRef.value.decode(fileObj, cacheKey || fileObj.name);
   } catch (e) {
     console.warn("Error decodificando audio:", e);
+    modalWaveStatus.value = "error";
+    showToast(`⚠️ No se pudo leer la onda (${e?.name || "error"})`);
     return null;
   }
+}
+
+/* Magic Studio modifica las muestras: trabaja sobre una copia */
+function cloneBuffer(buffer) {
+  const out = audioCtx.createBuffer(
+    buffer.numberOfChannels,
+    buffer.length,
+    buffer.sampleRate
+  );
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    out.copyToChannel(buffer.getChannelData(ch), ch);
+  }
+  return out;
 }
 
 async function onSingleAudioChange(e) {
@@ -3302,7 +3317,10 @@ async function onSingleAudioChange(e) {
     modalTempData.value.name = file.name.replace(/\.[^/.]+$/, "");
   }
 
-  modalTempBuffer = await decodeAudioFile(file, uniqueKey);
+  modalTempBuffer = null;
+  modalWaveStatus.value = "loading";
+  drawModalWaveform();
+  modalTempBuffer = await decodeAudioFile(file, fileKeyOf(modalTempData.value));
   if (modalTempBuffer) {
     modalTempData.value.duration = {
       start: 0,
@@ -3329,7 +3347,10 @@ function drawModalWaveform() {
     ctx.font = "bold 12px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(
-      "Carga un audio para ver y recortar la onda",
+      {
+        loading: "Cargando onda...",
+        error: "No se pudo leer la onda de este audio"
+      }[modalWaveStatus.value] || "Carga un audio para ver y recortar la onda",
       canvas.width / 2,
       canvas.height / 2 + 4
     );
@@ -3583,6 +3604,7 @@ async function openMagicStudio() {
   audioRef.value?.pause();
   editorModalOpen.value = false;
 
+  modalTempBuffer = cloneBuffer(modalTempBuffer);
   studioBuffer = modalTempBuffer;
   studioStartSec.value = (modalTempData.value.duration?.start || 0) / 1000;
   studioEndSec.value =
@@ -3670,11 +3692,12 @@ function studioRemoveInner() {
 
 async function studioUndo() {
   if (!modalTempFile || !modalTempData.value?.file) return;
-  audioBuffersCache.delete(modalTempData.value.file.filename);
-  studioBuffer = await decodeAudioFile(
+  const original = await decodeAudioFile(
     modalTempFile,
-    modalTempData.value.file.filename
+    fileKeyOf(modalTempData.value)
   );
+  if (!original) return;
+  studioBuffer = cloneBuffer(original);
   modalTempBuffer = studioBuffer;
   studioStartSec.value = 0;
   studioEndSec.value = studioBuffer.duration;

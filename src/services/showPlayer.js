@@ -11,7 +11,18 @@
  *  - velocidad distinta de 1x (conserva el tono de la voz/música)
  *  - archivos que el navegador no logre decodificar
  */
-const CACHE_LIMIT = 300 * 1024 * 1024; // audio decodificado en RAM
+const CACHE_LIMIT = 200 * 1024 * 1024; // audio decodificado en RAM
+
+/* Quita la etiqueta ID3 (título, carátula...) del inicio de un MP3: Safari a
+   veces no logra decodificar el archivo por culpa de ella */
+function stripId3(data) {
+  const b = new Uint8Array(data, 0, Math.min(10, data.byteLength));
+  if (b.length < 10 || String.fromCharCode(b[0], b[1], b[2]) !== "ID3")
+    return null;
+  const size = (b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9];
+  const skip = 10 + size + (b[5] & 0x10 ? 10 : 0);
+  return skip < data.byteLength ? data.slice(skip) : null;
+}
 
 export function createShowPlayer({ element, getContext, getInput, on }) {
   const cache = new Map(); // clave -> AudioBuffer (el primero es el más viejo)
@@ -42,6 +53,22 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
     }
   }
 
+  async function decodeFile(file) {
+    try {
+      return await getContext().decodeAudioData(await file.arrayBuffer());
+    } catch (error) {
+      // segundo intento: con la memoria libre y sin la etiqueta ID3
+      cache.clear();
+      cacheBytes = 0;
+      const data = await file.arrayBuffer();
+      try {
+        return await getContext().decodeAudioData(stripId3(data) || data);
+      } catch {
+        throw error;
+      }
+    }
+  }
+
   function decode(file, key) {
     const hit = cache.get(key);
     if (hit) {
@@ -50,9 +77,7 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
       return Promise.resolve(hit);
     }
     if (!pending.has(key)) {
-      const job = file
-        .arrayBuffer()
-        .then(data => getContext().decodeAudioData(data))
+      const job = decodeFile(file)
         .then(decoded => {
           remember(key, decoded);
           return decoded;
@@ -134,6 +159,9 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
   }
 
   const player = {
+    /* Audio decodificado, compartido con el editor y la onda. No modificarlo */
+    decode,
+
     /* Carga una canción. `rate` distinto de 1 usa el <audio> */
     setSource({ file, url: newUrl, key, rate = 1 }) {
       const mine = ++token;
