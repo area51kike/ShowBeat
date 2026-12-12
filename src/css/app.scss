@@ -1,7 +1,53 @@
 // app global css
+// Colores de ShowBeat: tapete de magia, cartas marfil, rojo de naipe y dorado
+:root {
+  --sb-felt: #0e3b36;
+  --sb-felt-deep: #082624;
+  --sb-surface: #17514a;
+  --sb-line: rgba(247, 244, 234, 0.18);
+  --sb-ivory: #f7f4ea;
+  --sb-muted: #a9c4bd;
+  --sb-ink: #14201f;
+  --sb-red: #c92a45;
+  --sb-gold: #f4b63f;
+  // Roboto viene incluida con la app, así que funciona sin internet
+  --sb-display: "Roboto", system-ui, sans-serif;
+  --sb-body: "Roboto", system-ui, sans-serif;
+}
 
-// Fondo oscuro para que nunca se vea blanco al hacer overscroll o en bordes
 html,
+body,
+#q-app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--sb-felt);
+}
+
 body {
-  background: #0b192c;
+  height: 100dvh;
+  font-family: var(--sb-body);
+  color: var(--sb-ivory);
+}
+
+// La app ocupa exactamente la pantalla: barra superior + página
+.sb-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sb-root > .q-layout {
+  flex: 1;
+  min-height: 0 !important;
+}
+
+.sb-root .q-page-container,
+.sb-root .showbeat-host {
+  height: 100%;
+  min-height: 0 !important;
+}
+
+.sb-root > .q-layout .q-page-container {
+  box-sizing: border-box;
 }
