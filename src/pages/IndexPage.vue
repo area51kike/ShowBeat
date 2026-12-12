@@ -362,6 +362,9 @@
                   ></span>
                   Sonando
                 </span>
+                <span v-else-if="isSlotLoaded('left', i - 1)" class="pad-state">
+                  Cargada
+                </span>
                 <span
                   v-else-if="isSlotScheduled('left', i - 1)"
                   class="pad-state"
@@ -385,8 +388,16 @@
               <div
                 ref="progressTrackRef"
                 class="progress-track"
+                :class="{ wave: showWave }"
                 @click="seekProgress"
+                @pointerdown="onScrubStart"
+                @pointermove="onScrubMove"
               >
+                <canvas
+                  v-show="showWave"
+                  ref="deskWaveCanvasRef"
+                  class="desk-wave"
+                ></canvas>
                 <div class="progress-rail">
                   <div
                     class="progress-fill"
@@ -434,6 +445,12 @@
                       ><i></i><i></i><i></i
                     ></span>
                     Sonando
+                  </span>
+                  <span
+                    v-else-if="isSlotLoaded('right', i - 1)"
+                    class="pad-state"
+                  >
+                    Cargada
                   </span>
                   <span
                     v-else-if="isSlotScheduled('right', i - 1)"
@@ -929,8 +946,9 @@
       ref="audioRef"
       crossorigin="anonymous"
       @timeupdate="onAudioTimeUpdate"
+      @loadedmetadata="onAudioLoaded"
       @ended="onAudioEnded"
-      @play="isPlaying = true"
+      @play="onAudioPlay"
       @pause="isPlaying = false"
     ></audio>
     <audio
@@ -950,7 +968,8 @@ import {
   onMounted,
   onBeforeUnmount,
   nextTick,
-  watch
+  watch,
+  shallowRef
 } from "vue";
 import JSZip from "jszip";
 import {
@@ -1612,7 +1631,7 @@ function toggleEditMode() {
   editMode.value = !editMode.value;
   showToast(
     editMode.value
-      ? "✏️ Modo Edición activado: toca cualquier botón para editarlo"
+      ? "✏️ Toca un botón para editarlo; mantén presionado para ver su onda"
       : "▶️ Modo Show en vivo"
   );
 }
@@ -1831,7 +1850,11 @@ function handleReorderTap(zone, index) {
 
 function onSlotPointerDown(e, zone, index) {
   suppressClick = false;
-  if (!reorderMode.value || e.button !== 0 || dragStart) return;
+  if (!reorderMode.value) {
+    startLongPress(e, zone, index);
+    return;
+  }
+  if (e.button !== 0 || dragStart) return;
   const pos = slotPos(zone, index);
   const taper = taperAt(pos);
   if (!taper?.name) return;
@@ -1907,6 +1930,7 @@ function padClasses(zone, index) {
   return {
     empty: !getTaperAtSlot(zone, index)?.name,
     playing: isSlotPlaying(zone, index),
+    loaded: isSlotLoaded(zone, index),
     scheduled: isSlotScheduled(zone, index),
     picked: samePos(picked.value, pos),
     "drag-source": drag.active && samePos(drag.from, pos),
@@ -1914,9 +1938,54 @@ function padClasses(zone, index) {
   };
 }
 
+/* ===== Mantener presionado: cargar la canción sin reproducirla ===== */
+const LONG_PRESS_MS = 500;
+let longPress = null;
+
+function startLongPress(e, zone, index) {
+  cancelLongPress();
+  if (e.button !== 0) return;
+  const taper = getTaperAtSlot(zone, index);
+  if (!taper?.name) return;
+
+  longPress = { x: e.clientX, y: e.clientY, fired: false };
+  longPress.timer = setTimeout(() => {
+    longPress.fired = true;
+    suppressClick = true; // que al soltar no empiece a sonar
+    void handleTrackSelection(zone, index, taper, false);
+  }, LONG_PRESS_MS);
+
+  window.addEventListener("pointermove", onLongPressMove);
+  window.addEventListener("pointerup", onLongPressUp);
+  window.addEventListener("pointercancel", cancelLongPress);
+}
+
+function onLongPressMove(e) {
+  if (!longPress || longPress.fired) return;
+  if (Math.hypot(e.clientX - longPress.x, e.clientY - longPress.y) > 10)
+    cancelLongPress();
+}
+
+function onLongPressUp() {
+  // iPad solo activa el audio dentro de un gesto del usuario
+  if (longPress?.fired) ensureAudioContext();
+  cancelLongPress();
+}
+
+function cancelLongPress() {
+  if (longPress) clearTimeout(longPress.timer);
+  longPress = null;
+  window.removeEventListener("pointermove", onLongPressMove);
+  window.removeEventListener("pointerup", onLongPressUp);
+  window.removeEventListener("pointercancel", cancelLongPress);
+}
+
 function onSlotContextMenu(zone, index) {
-  // En modo Ordenar, dejar el dedo presionado no debe abrir el editor
-  if (!reorderMode.value) void openButtonEditorModal(zone, index);
+  // Mantener presionado (o clic derecho en PC) carga la canción
+  if (reorderMode.value || longPress) return;
+  const taper = getTaperAtSlot(zone, index); // clic derecho en PC
+  if (taper?.name && !suppressClick)
+    void handleTrackSelection(zone, index, taper, false);
 }
 
 async function onSlotClick(zone, slotIndex) {
@@ -1937,7 +2006,7 @@ async function onSlotClick(zone, slotIndex) {
   await handleTrackSelection(zone, slotIndex, taper);
 }
 
-async function handleTrackSelection(zone, slotIndex, taper) {
+async function handleTrackSelection(zone, slotIndex, taper, autoplay = true) {
   ensureAudioContext();
   const uid = getSlotUid(zone, slotIndex);
 
@@ -1956,6 +2025,12 @@ async function handleTrackSelection(zone, slotIndex, taper) {
   if (!fileObj) {
     showToast(`⚠️ "${taper.name}" necesita un archivo de audio`);
     await openButtonEditorModal(zone, slotIndex);
+    return;
+  }
+
+  if (!autoplay) {
+    cancelCountdown();
+    executePlayTrack(uid, taper, fileObj, false);
     return;
   }
 
@@ -2000,7 +2075,7 @@ function cancelCountdown() {
   timerPresetSeconds.value = 0;
 }
 
-function executePlayTrack(uid, taper, fileObj) {
+function executePlayTrack(uid, taper, fileObj, autoplay = true) {
   const audio = audioRef.value;
   if (!audio) return;
 
@@ -2014,6 +2089,9 @@ function executePlayTrack(uid, taper, fileObj) {
   audio.pause();
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = URL.createObjectURL(fileObj);
+  loadedOnly.value = false;
+  waveFile.value = fileObj;
+  loadedDuration.value = 0; // fuerza redibujar las marcas de cue
   audio.src = currentObjectUrl;
   audio.playbackRate = taper.speed ?? 1.0;
   audio.loop = loopEnabled.value || Boolean(taper.loop);
@@ -2027,8 +2105,138 @@ function executePlayTrack(uid, taper, fileObj) {
   activeTrackBounds.end = endSec;
 
   audio.currentTime = startSec;
-  void audio.play();
-  bannerText.value = `🔊 Sonando: ${taper.name}`;
+  if (autoplay) {
+    void audio.play();
+    bannerText.value = `🔊 Sonando: ${taper.name}`;
+  } else {
+    // al cambiar de archivo el evento "pause" se pierde: se marca a mano
+    isPlaying.value = false;
+    loadedOnly.value = true;
+    audio.load();
+    bannerText.value = `⏸ Cargada: ${taper.name}`;
+    progressPct.value = 0;
+    currentTimeDisplay.value = "00:00";
+    navigator.vibrate?.(30);
+  }
+}
+
+const loadedOnly = ref(false);
+
+function onAudioPlay() {
+  isPlaying.value = true;
+  loadedOnly.value = false;
+}
+
+function isSlotLoaded(zone, slotIndex) {
+  return (
+    loadedOnly.value && activeTrackId.value === getSlotUid(zone, slotIndex)
+  );
+}
+
+/* ===== Forma de onda de la canción cargada (modo Editar) ===== */
+const PEAKS_PER_SEC = 100;
+const deskWaveCanvasRef = ref(null);
+const waveFile = shallowRef(null);
+const peaksCache = new WeakMap(); // archivo -> picos
+let wavePeaks = null;
+const showWave = computed(() => editMode.value && Boolean(waveFile.value));
+
+async function getPeaks(file) {
+  if (peaksCache.has(file)) return peaksCache.get(file);
+  ensureAudioContext();
+  const buffer = await audioCtx.decodeAudioData(await file.arrayBuffer());
+  const data = buffer.getChannelData(0);
+  const size = Math.max(1, Math.floor(buffer.sampleRate / PEAKS_PER_SEC));
+  const peaks = new Float32Array(Math.ceil(data.length / size));
+  for (let i = 0; i < data.length; i++) {
+    const v = Math.abs(data[i]);
+    const bin = (i / size) | 0;
+    if (v > peaks[bin]) peaks[bin] = v;
+  }
+  peaksCache.set(file, peaks);
+  return peaks;
+}
+
+function drawDeskWave() {
+  const canvas = deskWaveCanvasRef.value;
+  if (!canvas || !showWave.value) return;
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  ctx.fillStyle = "#f4b63f";
+  if (!wavePeaks) {
+    ctx.textAlign = "center";
+    ctx.fillText("Cargando onda...", width / 2, height / 2);
+    return;
+  }
+  // mismo tramo que la barra: respeta el recorte de la canción
+  const first = activeTrackBounds.start * PEAKS_PER_SEC;
+  const last = activeTrackBounds.end
+    ? activeTrackBounds.end * PEAKS_PER_SEC
+    : wavePeaks.length;
+  const step = (last - first) / (width / 3);
+  for (let x = 0, n = 0; x < width; x += 3, n++) {
+    const from = Math.floor(first + n * step);
+    const to = Math.max(from + 1, Math.floor(first + (n + 1) * step));
+    let peak = 0;
+    for (let i = from; i < to && i < wavePeaks.length; i++)
+      peak = Math.max(peak, wavePeaks[i]);
+    const h = Math.max(2, Math.min(1, peak) * (height - 4));
+    ctx.fillRect(x, (height - h) / 2, 2, h);
+  }
+}
+
+watch(
+  [
+    showWave,
+    waveFile,
+    () => activeTrackBounds.start,
+    () => activeTrackBounds.end
+  ],
+  async () => {
+    if (!showWave.value) return;
+    const file = waveFile.value;
+    wavePeaks = peaksCache.get(file) || null;
+    await nextTick();
+    drawDeskWave();
+    if (wavePeaks) return;
+    try {
+      const peaks = await getPeaks(file);
+      if (waveFile.value !== file) return; // ya se cargó otra canción
+      wavePeaks = peaks;
+      drawDeskWave();
+    } catch (e) {
+      console.warn("No se pudo dibujar la onda:", e);
+    }
+  }
+);
+onMounted(() => window.addEventListener("resize", drawDeskWave));
+onBeforeUnmount(() => window.removeEventListener("resize", drawDeskWave));
+
+// Arrastrar el dedo sobre la onda para buscar el punto exacto
+function onScrubStart(e) {
+  if (!showWave.value) return;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  seekProgress(e);
+}
+
+function onScrubMove(e) {
+  if (showWave.value && e.buttons & 1) seekProgress(e);
+}
+
+// Con la canción cargada (sin sonar) muestra duración y marcas de cue
+const loadedDuration = ref(0);
+function onAudioLoaded() {
+  const audio = audioRef.value;
+  if (!audio) return;
+  if (audio.currentTime < activeTrackBounds.start)
+    audio.currentTime = activeTrackBounds.start;
+  loadedDuration.value = audio.duration;
+  onAudioTimeUpdate();
 }
 
 function onMasterVolumeInput() {
@@ -2199,6 +2407,7 @@ const activeHotCues = computed(() =>
 
 const cueMarkers = computed(() => {
   void progressPct.value;
+  void loadedDuration.value;
   const audio = audioRef.value;
   if (!activeTaperRef.value || !audio?.duration || Number.isNaN(audio.duration))
     return [];
@@ -2229,10 +2438,6 @@ function onHotCueClick(cueIndex) {
   const savedSec = track.hotCues[cueIndex];
 
   if (typeof savedSec === "number") {
-    if (editMode.value) {
-      clearHotCue(cueIndex);
-      return;
-    }
     ensureAudioContext();
     const startLimit = activeTrackBounds.start || 0;
     const endLimit = activeTrackBounds.end || audio.duration || Infinity;
@@ -3003,6 +3208,13 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* Evita el menú y la selección de texto de iPad al mantener presionado */
+.pad {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .showbeat-host {
   display: flex;
   height: 100%;
@@ -4188,5 +4400,35 @@ input[type="range"] {
   .toast-box {
     transition: none;
   }
+}
+
+/* Forma de onda en modo Editar */
+.progress-track.wave {
+  height: clamp(56px, 16vh, 110px);
+  touch-action: none;
+}
+.progress-track.wave .progress-rail {
+  display: none;
+}
+.desk-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.progress-track.wave .progress-thumb {
+  width: 2px;
+  height: 100%;
+  border-radius: 0;
+  z-index: 2;
+}
+.progress-track.wave .cue-pin {
+  width: 3px;
+  height: 100%;
+}
+.pad.loaded {
+  outline: 4px solid #38bdf8;
+  outline-offset: -3px;
 }
 </style>
