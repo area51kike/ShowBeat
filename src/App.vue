@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="sb-root">
     <!-- Barra superior flotante no intrusiva -->
     <div
       v-if="authReady"
@@ -8,12 +8,7 @@
       <!-- Estado izquierdo: Perfil o Modo Offline -->
       <div class="row items-center q-gutter-sm">
         <template v-if="currentUser">
-          <q-avatar
-            size="24px"
-            color="primary"
-            text-color="white"
-            class="text-weight-bold"
-          >
+          <q-avatar size="24px" class="sb-avatar text-weight-bold">
             {{ magicianInitial }}
           </q-avatar>
           <span class="text-white text-weight-medium" style="font-size: 13px">
@@ -35,12 +30,8 @@
       <div class="row items-center q-gutter-sm">
         <template v-if="currentUser">
           <!-- Indicador de progreso activo (no bloquea la app) -->
-          <div
-            v-if="syncState.isSyncing"
-            class="row items-center q-gutter-xs bg-blue-10 text-blue-2 q-px-sm q-py-xs rounded-borders"
-            style="border: 1px solid rgba(66, 165, 245, 0.35)"
-          >
-            <q-spinner-rings color="light-blue-4" size="18px" />
+          <div v-if="syncState.isSyncing" class="sync-chip is-busy">
+            <q-spinner-rings color="amber-5" size="18px" />
             <span style="font-size: 11px">
               {{ syncState.currentLabel || "Subiendo..." }}
               <strong>{{ syncProgressPercent }}%</strong>
@@ -52,18 +43,16 @@
             v-else-if="
               syncState.status === 'completed' && syncState.lastCompletedAt
             "
-            class="row items-center q-gutter-xs bg-green-10 text-green-2 q-px-sm q-py-xs rounded-borders"
-            style="border: 1px solid rgba(102, 187, 106, 0.35); font-size: 11px"
+            class="sync-chip is-ok"
           >
             <q-icon name="cloud_done" color="light-green-4" size="16px" />
-            <span>Todo el show está en la nube</span>
+            <span class="gt-xs">Todo el show está en la nube</span>
           </div>
 
           <!-- Aviso si hubo algún error de red -->
           <div
             v-else-if="syncState.status === 'error'"
-            class="row items-center q-gutter-xs bg-red-10 text-red-2 q-px-sm q-py-xs rounded-borders"
-            style="font-size: 11px"
+            class="sync-chip is-error"
           >
             <q-icon name="cloud_alert" color="red-4" size="16px" />
             <span
@@ -80,12 +69,10 @@
             dense
             unelevated
             size="sm"
-            color="light-blue-7"
-            text-color="white"
             icon="cloud_upload"
             :label="syncState.isSyncing ? 'Subiendo...' : 'Subir todo el show'"
             :loading="syncState.isSyncing"
-            class="q-px-sm text-weight-medium"
+            class="sb-gold-btn q-px-sm text-weight-bold"
             @click="uploadEntireShow"
           >
             <template #loading>
@@ -124,10 +111,10 @@
             dense
             unelevated
             size="sm"
-            color="primary"
+            no-caps
             icon="cloud_sync"
             label="Conectar cuenta / Respaldar"
-            class="q-px-md text-weight-bold"
+            class="sb-gold-btn q-px-md text-weight-bold"
             @click="openAuthDialog('login')"
           />
         </template>
@@ -138,10 +125,10 @@
     <q-linear-progress
       v-if="syncState.isSyncing"
       :value="syncProgressRatio"
-      color="light-blue-4"
-      track-color="blue-grey-10"
+      color="amber-5"
+      track-color="transparent"
       size="3px"
-      style="position: sticky; top: 38px; z-index: 9998"
+      style="flex: 0 0 auto"
     />
 
     <!-- Modal estético de Autenticación y Recuperación -->
@@ -152,12 +139,7 @@
           class="showbeat-auth-header row items-center justify-between"
         >
           <div class="row items-center q-gutter-sm">
-            <q-avatar
-              size="38px"
-              color="light-blue-8"
-              text-color="white"
-              icon="graphic_eq"
-            />
+            <q-avatar size="38px" class="sb-avatar" icon="graphic_eq" />
             <div>
               <div
                 class="text-subtitle1 text-weight-bold"
@@ -173,7 +155,7 @@
                         : "Bienvenido a ShowBeat"
                 }}
               </div>
-              <div class="text-caption text-blue-2">
+              <div class="text-caption auth-sub">
                 {{
                   authMode === "reset"
                     ? "Te enviaremos un enlace seguro a tu correo"
@@ -182,7 +164,7 @@
               </div>
             </div>
           </div>
-          <q-btn icon="close" flat round dense color="blue-2" v-close-popup />
+          <q-btn icon="close" flat round dense color="teal-1" v-close-popup />
         </q-card-section>
 
         <q-card-section class="q-pt-md q-gutter-md">
@@ -265,10 +247,10 @@
               dark
               outlined
               dense
-              color="light-blue-4"
+              color="amber-5"
             >
               <template #prepend>
-                <q-icon name="auto_fix_high" color="light-blue-3" />
+                <q-icon name="auto_fix_high" color="amber-4" />
               </template>
             </q-input>
 
@@ -280,7 +262,7 @@
               dark
               outlined
               dense
-              color="light-blue-4"
+              color="amber-5"
             >
               <template #prepend>
                 <q-icon name="mail" color="grey-5" />
@@ -295,7 +277,7 @@
               dark
               outlined
               dense
-              color="light-blue-4"
+              color="amber-5"
               @keyup.enter="handleAuthSubmit"
             >
               <template #prepend>
@@ -318,7 +300,7 @@
                 dense
                 no-caps
                 size="sm"
-                color="light-blue-3"
+                color="amber-4"
                 label="¿Olvidaste tu contraseña?"
                 @click="switchMode('reset')"
               />
@@ -337,7 +319,7 @@
               dense
               no-caps
               size="sm"
-              color="blue-2"
+              color="teal-1"
               label="¿No tienes cuenta? Regístrate"
               @click="switchMode('register')"
             />
@@ -347,7 +329,7 @@
               dense
               no-caps
               size="sm"
-              color="blue-2"
+              color="teal-1"
               label="Volver a iniciar sesión"
               @click="switchMode('login')"
             />
@@ -356,9 +338,7 @@
           <q-btn
             unelevated
             no-caps
-            color="light-blue-7"
-            text-color="white"
-            class="q-px-md text-weight-bold"
+            class="sb-gold-btn q-px-md text-weight-bold"
             :label="
               authMode === 'register'
                 ? 'Crear cuenta'
@@ -385,13 +365,13 @@
         <div class="text-h6 text-weight-bold text-white q-mt-sm"
           >Gira tu dispositivo</div
         >
-        <div class="text-body2 text-blue-2 q-mt-xs q-mb-md">
+        <div class="text-body2 auth-sub q-mt-xs q-mb-md">
           ShowBeat está diseñado para usarse en modo horizontal (landscape).
         </div>
         <q-btn
-          color="primary"
+          class="sb-gold-btn"
           unelevated
-          rounded
+          no-caps
           icon="screen_rotation"
           label="Girar pantalla ahora"
           @click="activateLandscapeMode"
@@ -726,30 +706,68 @@ onMounted(async () => {
 
 <style scoped>
 .showbeat-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 9999;
-  min-height: 38px;
-  background: linear-gradient(90deg, #091322 0%, #0d213d 50%, #091322 100%);
-  border-bottom: 1px solid rgba(66, 165, 245, 0.25);
-  backdrop-filter: blur(8px);
+  position: relative;
+  z-index: 100;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 44px;
+  overflow: hidden;
+  background: var(--sb-felt-deep);
+  border-bottom: 1px solid var(--sb-line);
   padding-top: env(safe-area-inset-top);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+.showbeat-topbar > div {
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.sb-avatar {
+  background: var(--sb-red);
+  color: #fff;
+}
+
+.sb-gold-btn {
+  background: var(--sb-gold);
+  color: var(--sb-ink);
+}
+
+.sync-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--sb-line);
+  border-radius: 8px;
+  font-size: 11px;
+}
+.sync-chip.is-ok {
+  color: #9be8b4;
+}
+.sync-chip.is-error {
+  color: #ffb4bd;
 }
 
 .showbeat-auth-card {
   width: 400px;
   max-width: 94vw;
-  background: #0c1829;
-  border: 1px solid rgba(66, 165, 245, 0.3);
+  background: var(--sb-felt);
+  border: 1px solid var(--sb-line);
   border-radius: 16px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
 }
 
 .showbeat-auth-header {
-  background: linear-gradient(135deg, #0d2b52 0%, #091a33 100%);
-  border-bottom: 1px solid rgba(66, 165, 245, 0.2);
+  background: var(--sb-felt-deep);
+  border-bottom: 1px solid var(--sb-line);
+}
+
+.auth-sub {
+  color: var(--sb-muted);
 }
 
 .google-btn {
@@ -758,27 +776,6 @@ onMounted(async () => {
   border-radius: 10px;
   height: 42px;
   font-size: 14px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease;
-}
-
-.google-btn:hover {
-  background: #f5f7fa;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-}
-
-@media (max-width: 640px) {
-  .showbeat-topbar {
-    flex-wrap: wrap;
-    padding: 6px 8px !important;
-    gap: 6px;
-  }
-  .showbeat-topbar .text-caption {
-    display: none;
-  }
 }
 
 .portrait-lock-overlay {
@@ -790,7 +787,7 @@ onMounted(async () => {
     position: fixed;
     inset: 0;
     z-index: 999999;
-    background: radial-gradient(circle at center, #0d213d 0%, #060d18 100%);
+    background: var(--sb-felt-deep);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -800,10 +797,9 @@ onMounted(async () => {
   .portrait-lock-card {
     max-width: 340px;
     padding: 28px 22px;
-    border-radius: 20px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(66, 165, 245, 0.35);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    border-radius: 16px;
+    background: var(--sb-felt);
+    border: 1px solid var(--sb-line);
   }
   .rotate-phone-icon {
     font-size: 52px;
@@ -822,28 +818,29 @@ onMounted(async () => {
 }
 
 @media (max-height: 540px) {
+  .showbeat-topbar {
+    height: 34px;
+    min-height: 34px;
+    box-sizing: content-box;
+    font-size: 0.75rem;
+  }
   .showbeat-topbar .gt-xs {
     display: none !important;
   }
-  .showbeat-topbar {
-    height: 34px;
-    box-sizing: border-box;
-    overflow: hidden;
-    min-height: 28px !important;
-    padding: 2px 10px !important;
-    font-size: 0.75rem !important;
-  }
   .showbeat-topbar .q-btn {
-    min-height: 22px !important;
-    padding: 2px 8px !important;
-    font-size: 0.7rem !important;
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
   }
 }
 
 .portrait-lock-overlay.force-rotated {
   display: none !important;
 }
+</style>
 
+<!-- Sin scoped: con scoped esta regla nunca alcanzaba a #q-app -->
+<style>
 @media screen and (orientation: portrait) and (max-width: 700px) {
   body:has(.portrait-lock-overlay.force-rotated) #q-app {
     position: fixed;
@@ -854,33 +851,6 @@ onMounted(async () => {
     transform: rotate(90deg);
     transform-origin: top left;
     overflow: hidden;
-  }
-}
-
-/* ===== Tablet / PC horizontal: barra superior de 40px exactos en una línea ===== */
-@media (min-width: 700px) and (min-height: 470px) {
-  .showbeat-topbar {
-    height: 40px !important;
-    min-height: 40px !important;
-    box-sizing: border-box;
-    flex-wrap: nowrap !important;
-    overflow: hidden;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: 0 !important;
-    font-size: 0.8rem !important;
-  }
-  .showbeat-topbar .gt-xs {
-    display: inline !important;
-  }
-  .showbeat-topbar .q-btn {
-    min-height: 28px !important;
-    padding: 2px 10px !important;
-    font-size: 0.72rem !important;
-  }
-}
-@media (min-width: 700px) and (max-width: 899px) and (min-height: 470px) {
-  .showbeat-topbar .gt-xs {
-    display: none !important;
   }
 }
 </style>
