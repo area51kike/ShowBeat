@@ -1051,6 +1051,8 @@ import {
   syncShowNow,
   getShowsSyncInfo
 } from "../services/showbeatBridge";
+import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
+import { processSyncQueue } from "../services/syncEngine";
 
 const STORAGE_KEY = "showbeat_state_v1";
 const HOT_CUE_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4"];
@@ -3457,9 +3459,20 @@ function isLightColor(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 155;
 }
 
+// Al volver a la app, primero sube lo pendiente y luego baja lo nuevo.
+// No se hace mientras suena una canción, para no interrumpir el show.
+async function refreshFromCloud() {
+  if (isPlaying.value || document.visibilityState !== "visible") return;
+  await processSyncQueue();
+  await pullAllUserShowsFromCloud();
+}
+const onVisible = () => void refreshFromCloud();
+
 onMounted(async () => {
   loadState();
   await hydrateAudioMapFromDexie(audioFilesMap);
+  document.addEventListener("visibilitychange", onVisible);
+  void refreshFromCloud();
 });
 
 const handleCloudShowsUpdated = async () => {
@@ -3489,6 +3502,7 @@ onBeforeUnmount(() => {
       handleCloudShowsUpdated
     );
   }
+  document.removeEventListener("visibilitychange", onVisible);
   endDrag();
   stopStudioPlayback();
 });

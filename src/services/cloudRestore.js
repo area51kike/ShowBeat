@@ -93,12 +93,7 @@ export async function pullAllUserShowsFromCloud() {
       }
     });
 
-    // Guardar shows en Dexie
-    for (const s of cloudShows) {
-      await db.shows.put(s);
-    }
-
-    // Mezclar con localStorage para que IndexPage los muestre inmediatamente
+    // Estado local actual (para mezclar con la nube)
     let currentState = {
       magicianName: user.displayName || "Mago",
       language: "es",
@@ -114,20 +109,36 @@ export async function pullAllUserShowsFromCloud() {
     const localMap = new Map(
       (currentState.profiles || []).map(p => [p?.profile?.id, p])
     );
-    for (const s of cloudShows) {
-      if (!localMap.has(s.id)) {
-        localMap.set(s.id, { profile: s.profile, desks: s.desks });
-      }
-    }
-    currentState.profiles = Array.from(localMap.values());
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
 
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("showbeat:cloud-shows-updated", {
-          detail: currentState
-        })
-      );
+    // Solo se aplica lo que es nuevo o más reciente que lo local.
+    // Nunca se pisa un show con cambios pendientes de subir.
+    let changed = false;
+    for (const s of cloudShows) {
+      const inLocalStorage = localMap.has(s.id);
+      const local = await db.shows.get(s.id);
+
+      if (inLocalStorage) {
+        if (!local) continue;
+        if (local.syncStatus === "pending") continue;
+        if ((local.updatedAt || 0) >= s.updatedAt) continue;
+      }
+
+      await db.shows.put(s);
+      localMap.set(s.id, { profile: s.profile, desks: s.desks });
+      changed = true;
+    }
+
+    if (changed) {
+      currentState.profiles = Array.from(localMap.values());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("showbeat:cloud-shows-updated", {
+            detail: currentState
+          })
+        );
+      }
     }
 
     // Descargar los audios faltantes desde R2 a IndexedDB
