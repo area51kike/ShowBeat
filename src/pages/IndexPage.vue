@@ -376,13 +376,43 @@
                   En espera
                 </span>
                 <q-icon v-if="editMode" name="edit" class="pad-tag" />
-                <q-icon
-                  v-if="reorderMode"
-                  name="drag_indicator"
-                  class="pad-tag"
-                />
               </template>
               <q-icon v-else-if="editMode" name="add" class="pad-empty-icon" />
+              <span v-if="reorderMode" class="pad-actions">
+                <span
+                  v-if="hasSong('left', i - 1)"
+                  role="button"
+                  class="pad-act"
+                  title="Copiar"
+                  aria-label="Copiar"
+                  @pointerdown.stop
+                  @click.stop="copySlot('left', i - 1)"
+                >
+                  <q-icon name="content_copy" />
+                </span>
+                <span
+                  v-if="clipboard"
+                  role="button"
+                  class="pad-act paste"
+                  title="Pegar aquí"
+                  aria-label="Pegar aquí"
+                  @pointerdown.stop
+                  @click.stop="pasteSlot('left', i - 1)"
+                >
+                  <q-icon name="content_paste" />
+                </span>
+                <span
+                  v-if="hasSong('left', i - 1)"
+                  role="button"
+                  class="pad-act danger"
+                  title="Borrar"
+                  aria-label="Borrar"
+                  @pointerdown.stop
+                  @click.stop="deleteSlot('left', i - 1)"
+                >
+                  <q-icon name="close" />
+                </span>
+              </span>
             </button>
           </div>
 
@@ -497,17 +527,47 @@
                     En espera
                   </span>
                   <q-icon v-if="editMode" name="edit" class="pad-tag" />
-                  <q-icon
-                    v-if="reorderMode"
-                    name="drag_indicator"
-                    class="pad-tag"
-                  />
                 </template>
                 <q-icon
                   v-else-if="editMode"
                   name="add"
                   class="pad-empty-icon"
                 />
+                <span v-if="reorderMode" class="pad-actions">
+                  <span
+                    v-if="hasSong('right', i - 1)"
+                    role="button"
+                    class="pad-act"
+                    title="Copiar"
+                    aria-label="Copiar"
+                    @pointerdown.stop
+                    @click.stop="copySlot('right', i - 1)"
+                  >
+                    <q-icon name="content_copy" />
+                  </span>
+                  <span
+                    v-if="clipboard"
+                    role="button"
+                    class="pad-act paste"
+                    title="Pegar aquí"
+                    aria-label="Pegar aquí"
+                    @pointerdown.stop
+                    @click.stop="pasteSlot('right', i - 1)"
+                  >
+                    <q-icon name="content_paste" />
+                  </span>
+                  <span
+                    v-if="hasSong('right', i - 1)"
+                    role="button"
+                    class="pad-act danger"
+                    title="Borrar"
+                    aria-label="Borrar"
+                    @pointerdown.stop
+                    @click.stop="deleteSlot('right', i - 1)"
+                  >
+                    <q-icon name="close" />
+                  </span>
+                </span>
               </button>
             </div>
 
@@ -521,6 +581,7 @@
                     `cue-${i - 1}`,
                     { assigned: typeof activeHotCues[i - 1] === 'number' }
                   ]"
+                  :title="editMode ? 'Editar el tiempo de este cue' : ''"
                   @click="onHotCueClick(i - 1)"
                   @contextmenu.prevent="clearHotCue(i - 1)"
                 >
@@ -577,6 +638,17 @@
 
           <div v-if="reorderMode" class="reorder-bar" role="status">
             <span class="reorder-hint">{{ reorderHint }}</span>
+            <button
+              class="btn btn-mode"
+              :class="{ on: pasteWithCues }"
+              :aria-pressed="pasteWithCues"
+              title="Al pegar, copiar también los Cues guardados"
+              @click="pasteWithCues = !pasteWithCues"
+            >
+              <q-icon name="bookmarks" /><span>{{
+                pasteWithCues ? "Con cues" : "Sin cues"
+              }}</span>
+            </button>
             <button class="btn" :disabled="!undoStack.length" @click="undoMove">
               <q-icon name="undo" />Deshacer
             </button>
@@ -892,12 +964,22 @@
               ></canvas>
             </div>
             <div class="two-col">
-              <div class="time-badge">
+              <button
+                type="button"
+                class="time-badge time-badge-btn"
+                title="Toca para escribir el tiempo de inicio"
+                @click="openTimeEditor('trimStart')"
+              >
                 {{ formatTimeMs(modalTempData.duration?.start || 0) }}
-              </div>
-              <div class="time-badge">
+              </button>
+              <button
+                type="button"
+                class="time-badge time-badge-btn"
+                title="Toca para escribir el tiempo final"
+                @click="openTimeEditor('trimEnd')"
+              >
                 {{ formatTimeMs(modalTempData.duration?.end || 0) }}
-              </div>
+              </button>
             </div>
             <label class="slider-block">
               <span>
@@ -996,6 +1078,74 @@
           </button>
           <button class="btn" @click="deskModalOpen = false">Cancelar</button>
           <button class="btn btn-gold" @click="saveDeskName">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDITAR TIEMPO (minutos : segundos . milésimas) -->
+    <div
+      class="modal-backdrop"
+      :class="{ open: timeModal.open }"
+      @click.self="timeModal.open = false"
+    >
+      <div class="modal-card new-show-card time-card">
+        <div class="modal-head">
+          <h3>{{ timeModal.title }}</h3>
+        </div>
+        <div class="time-fields">
+          <label class="time-field">
+            <input
+              v-model.number="timeModal.min"
+              type="number"
+              min="0"
+              max="99"
+              inputmode="numeric"
+              class="field"
+              @focus="$event.target.select()"
+              @keyup.enter="saveTimeEditor"
+            />
+            <span>min</span>
+          </label>
+          <span class="time-sep">:</span>
+          <label class="time-field">
+            <input
+              v-model.number="timeModal.sec"
+              type="number"
+              min="0"
+              max="59"
+              inputmode="numeric"
+              class="field"
+              @focus="$event.target.select()"
+              @keyup.enter="saveTimeEditor"
+            />
+            <span>seg</span>
+          </label>
+          <span class="time-sep">.</span>
+          <label class="time-field">
+            <input
+              v-model.number="timeModal.ms"
+              type="number"
+              min="0"
+              max="999"
+              inputmode="numeric"
+              class="field"
+              @focus="$event.target.select()"
+              @keyup.enter="saveTimeEditor"
+            />
+            <span>ms</span>
+          </label>
+        </div>
+        <p class="time-help">{{ timeModal.help }}</p>
+        <div class="modal-foot">
+          <button
+            v-if="timeModal.kind === 'cue' && timeModal.hasValue"
+            class="btn btn-red btn-push-left"
+            @click="clearCueFromTimeEditor"
+          >
+            <q-icon name="delete" />Borrar
+          </button>
+          <button class="btn" @click="timeModal.open = false">Cancelar</button>
+          <button class="btn btn-gold" @click="saveTimeEditor">Guardar</button>
         </div>
       </div>
     </div>
@@ -1308,6 +1458,30 @@ function sanitizeTaper(taper) {
   };
 }
 
+// Los datos de un ZIP pueden traer números como texto, negativos o un
+// recorte incoherente: se limpian para que la pista siempre arranque bien.
+function normalizeImportedTaper(taper) {
+  const num = (v, fallback) => {
+    const n = Number(v);
+    return isFinite(n) && n >= 0 ? n : fallback;
+  };
+  let start = num(taper.duration?.start, 0);
+  let end = num(taper.duration?.end, 0);
+  if (end > 0 && end <= start) {
+    start = 0;
+    end = 0;
+  }
+  taper.duration = { start, end };
+  taper.volume = num(taper.volume, 1.0);
+  taper.speed = Math.min(2, Math.max(0.5, num(taper.speed, 1.0)));
+  taper.delaySec = num(taper.delaySec, 0);
+  taper.hotCues = normalizeHotCues(
+    (Array.isArray(taper.hotCues) ? taper.hotCues : []).map(v =>
+      v === null || v === undefined || v === "" ? null : Number(v)
+    )
+  );
+}
+
 function getCurrentShowId() {
   const p = currentProfile.value;
   if (!p) return `show-${currentProfileIndex.value}`;
@@ -1572,6 +1746,11 @@ async function onZipImportChange(e) {
       };
     });
 
+    // Limpia tiempos de inicio/fin, cues, volumen y velocidad de cada botón
+    for (const pObj of newProfiles) {
+      collectTapers([pObj]).forEach(normalizeImportedTaper);
+    }
+
     const audioEntries = new Map();
     Object.values(zip.files).forEach(f => {
       if (f.dir || !AUDIO_RE.test(f.name)) return;
@@ -1703,7 +1882,7 @@ function toggleEditMode() {
   editMode.value = !editMode.value;
   showToast(
     editMode.value
-      ? "✏️ Toca un botón para editarlo; mantén presionado para ver su onda. Toca la página activa para renombrarla o borrarla"
+      ? "✏️ Toca un botón para editarlo, o un Cue para escribir su tiempo. Mantén presionado para ver la onda"
       : "▶️ Modo Show en vivo"
   );
 }
@@ -1878,7 +2057,11 @@ function applyRealtimeEffect(effectName) {
 const reorderMode = ref(false);
 const picked = ref(null); // canción elegida con un toque
 const dropTarget = ref(null); // casilla bajo el dedo al arrastrar
-const undoStack = ref([]);
+const undoStack = ref([]); // { type: "move" | "set", ... }
+const clipboard = ref(null); // canción copiada (copia profunda)
+const clipboardShowId = ref(null);
+const pasteWithCues = ref(true);
+const UNDO_LIMIT = 60;
 const drag = reactive({ active: false, from: null, name: "", x: 0, y: 0 });
 let dragStart = null;
 let suppressClick = false;
@@ -1945,11 +2128,16 @@ function moveSong(from, to) {
   return true;
 }
 
+function pushUndo(entry) {
+  undoStack.value.push(entry);
+  if (undoStack.value.length > UNDO_LIMIT) undoStack.value.shift();
+}
+
 function applyMove(from, to) {
   const name = taperAt(from)?.name;
   const other = taperAt(to)?.name;
   if (!moveSong(from, to)) return;
-  undoStack.value.push({ from, to });
+  pushUndo({ type: "move", from, to });
   showToast(
     other
       ? `↔️ "${name}" y "${other}" cambiaron de lugar`
@@ -1957,10 +2145,102 @@ function applyMove(from, to) {
   );
 }
 
+const cloneTaper = taper => JSON.parse(JSON.stringify(taper));
+const hasSong = (zone, index) => Boolean(getTaperAtSlot(zone, index)?.name);
+
+// Reemplaza (o vacía, con null) lo que hay en una casilla
+function putTaper(pos, taper) {
+  const list = getList(pos);
+  const i = list.findIndex(x => x.index === pos.index);
+  if (i >= 0) list.splice(i, 1);
+  if (taper) {
+    taper.index = pos.index;
+    list.push(taper);
+  }
+}
+
+// Si la casilla suena o está en espera, se detiene antes de cambiarla
+function releasePlayback(pos) {
+  const uid = uidOf(pos);
+  if (scheduledTrackId.value === uid) cancelCountdown();
+  if (activeTrackId.value === uid) {
+    stopAllAudio();
+    activeTrackId.value = null;
+    activeTaperRef.value = null;
+    loadedOnly.value = false;
+  }
+}
+
+function copySlot(zone, index) {
+  const taper = taperAt(slotPos(zone, index));
+  if (!taper?.name) return;
+  clipboard.value = cloneTaper(taper);
+  clipboardShowId.value = getCurrentShowId();
+  showToast(`📋 "${taper.name}" copiada. Toca pegar en cualquier casilla`);
+}
+
+function deleteSlot(zone, index) {
+  const pos = slotPos(zone, index);
+  const taper = taperAt(pos);
+  if (!taper?.name) return;
+  const before = cloneTaper(taper);
+  releasePlayback(pos);
+  putTaper(pos, null);
+  pushUndo({ type: "set", pos, before });
+  picked.value = null;
+  persistState(true);
+  showToast(`🗑️ "${before.name}" borrada. Puedes deshacer`);
+}
+
+function pasteSlot(zone, index) {
+  const src = clipboard.value;
+  if (!src) {
+    showToast("⚠️ Primero copia una canción");
+    return;
+  }
+  const pos = slotPos(zone, index);
+  const current = taperAt(pos);
+  const before = current ? cloneTaper(current) : null;
+
+  const copy = cloneTaper(src);
+  copy.id = `slot-${Date.now()}-${Math.floor(Math.random() * 1e4)}`;
+  if (!pasteWithCues.value) copy.hotCues = [null, null, null, null, null];
+
+  releasePlayback(pos);
+  putTaper(pos, copy);
+  pushUndo({ type: "set", pos, before });
+  picked.value = null;
+  persistState(true);
+
+  // Pegada en otro show: se registra su audio también para ese show
+  const showId = getCurrentShowId();
+  if (copy.file && clipboardShowId.value !== showId) {
+    void resolveAudioFile({
+      filename: copy.file.filename,
+      hash: copy.file.hash,
+      audioFilesMap
+    })
+      .then(file => file && registerAudioForSync(file, showId))
+      .catch(() => {});
+  }
+  showToast(
+    `📌 "${copy.name}" pegada ${pasteWithCues.value ? "con" : "sin"} cues` +
+      (before?.name ? ` (reemplazó a "${before.name}")` : "")
+  );
+  void prewarmDesk();
+}
+
 function undoMove() {
   const last = undoStack.value.pop();
   if (!last) return;
   picked.value = null;
+  if (last.type === "set") {
+    releasePlayback(last.pos);
+    putTaper(last.pos, last.before ? cloneTaper(last.before) : null);
+    persistState(true);
+    showToast("↩ Acción deshecha");
+    return;
+  }
   if (moveSong(last.to, last.from)) showToast("↩ Cambio deshecho");
 }
 
@@ -1970,15 +2250,18 @@ function resetReorder() {
   undoStack.value = [];
 }
 
+// Al salir de Ordenar se conserva el historial: al volver se puede deshacer
 function toggleReorderMode() {
   reorderMode.value = !reorderMode.value;
   if (reorderMode.value) editMode.value = false;
-  resetReorder();
+  endDrag();
+  picked.value = null;
 }
 
 function leaveDesk() {
   reorderMode.value = false;
-  resetReorder();
+  endDrag();
+  picked.value = null;
   activeScreen.value = "homeScreen";
 }
 
@@ -1986,9 +2269,10 @@ watch(currentProfileIndex, resetReorder);
 
 const reorderHint = computed(() => {
   const name = picked.value ? taperAt(picked.value)?.name : null;
-  return name
-    ? `Toca el lugar nuevo para "${name}"`
-    : "Arrastra una canción, o tócala y luego toca su nuevo lugar";
+  if (name) return `Toca el lugar nuevo para "${name}"`;
+  if (clipboard.value)
+    return `Copiada: "${clipboard.value.name}". Toca pegar en una casilla`;
+  return "Arrastra para mover. Copia, pega o borra con los botones de cada casilla";
 });
 
 function handleReorderTap(zone, index) {
@@ -2314,7 +2598,13 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
   activeTrackBounds.start = startSec;
   activeTrackBounds.end = endSec;
 
-  audio.currentTime = startSec;
+  // Si el audio aún no tiene metadatos, onAudioLoaded vuelve a colocar el
+  // inicio; además onAudioTimeUpdate corrige cualquier arranque adelantado.
+  try {
+    audio.currentTime = startSec;
+  } catch {
+    // se corrige en onAudioLoaded
+  }
   if (autoplay) {
     void audio.play();
     bannerText.value = `🔊 Sonando: ${taper.name}`;
@@ -2517,6 +2807,13 @@ const loadedDuration = ref(0);
 function onAudioLoaded() {
   const audio = audioRef.value;
   if (!audio) return;
+  const dur = audio.duration;
+  if (isFinite(dur) && dur > 0) {
+    // Recortes que no caben en el archivo real (típico al importar): se ajustan
+    if (activeTrackBounds.start >= dur - 0.1) activeTrackBounds.start = 0;
+    if (activeTrackBounds.end && activeTrackBounds.end > dur)
+      activeTrackBounds.end = null;
+  }
   if (audio.currentTime < activeTrackBounds.start)
     audio.currentTime = activeTrackBounds.start;
   loadedDuration.value = audio.duration;
@@ -2654,6 +2951,18 @@ function onAudioTimeUpdate() {
     return;
   }
 
+  // Si la pista arrancó antes del inicio configurado (o el loop volvió al 0),
+  // se vuelve al punto de inicio.
+  if (
+    !audio.paused &&
+    !audio.seeking &&
+    startLimit > 0 &&
+    cur < startLimit - 0.3
+  ) {
+    audio.currentTime = startLimit;
+    return;
+  }
+
   const relCur = Math.max(0, cur - startLimit);
   const relDur = Math.max(0.01, endLimit - startLimit);
   currentTimeDisplay.value = formatTime(relCur);
@@ -2722,6 +3031,12 @@ function onHotCueClick(cueIndex) {
     return;
   }
 
+  // En modo Editar: se abre la ventana para escribir el tiempo exacto
+  if (editMode.value) {
+    openTimeEditor("cue", cueIndex);
+    return;
+  }
+
   track.hotCues = normalizeHotCues(track.hotCues);
   const savedSec = track.hotCues[cueIndex];
 
@@ -2756,6 +3071,122 @@ function clearHotCue(cueIndex) {
   track.hotCues[cueIndex] = null;
   persistState(true);
   showToast(`🗑️ Hot Cue ${cueIndex + 1} borrado`);
+}
+
+/* ================= EDITOR DE TIEMPO (min : seg . ms) ================= */
+const timeModal = reactive({
+  open: false,
+  kind: null, // "trimStart" | "trimEnd" | "cue"
+  idx: null,
+  title: "",
+  help: "",
+  min: 0,
+  sec: 0,
+  ms: 0,
+  hasValue: false
+});
+
+function setTimeFields(totalMs) {
+  const total = Math.max(0, Math.round(totalMs || 0));
+  timeModal.min = Math.floor(total / 60000);
+  timeModal.sec = Math.floor((total % 60000) / 1000);
+  timeModal.ms = total % 1000;
+}
+
+function openTimeEditor(kind, idx = null) {
+  timeModal.kind = kind;
+  timeModal.idx = idx;
+  timeModal.hasValue = false;
+
+  if (kind === "cue") {
+    const track = activeTaperRef.value;
+    const audio = audioRef.value;
+    if (!track || !audio?.src) {
+      showToast("⚠️ Reproduce o carga primero una pista");
+      return;
+    }
+    const start = activeTrackBounds.start || 0;
+    const saved = normalizeHotCues(track.hotCues)[idx];
+    timeModal.hasValue = typeof saved === "number";
+    const relSec =
+      typeof saved === "number"
+        ? saved - start
+        : Math.max(0, (audio.currentTime || 0) - start);
+    timeModal.title = `Tiempo del Cue ${idx + 1}`;
+    timeModal.help =
+      "Tiempo dentro de la canción, contando desde su inicio recortado.";
+    setTimeFields(relSec * 1000);
+  } else {
+    const d = modalTempData.value;
+    if (!d) return;
+    const total = modalTempBuffer
+      ? Math.round(modalTempBuffer.duration * 1000)
+      : 0;
+    if (kind === "trimStart") {
+      timeModal.title = "Tiempo de inicio";
+      timeModal.help = "Desde dónde empieza a sonar la canción.";
+      setTimeFields(d.duration?.start || 0);
+    } else {
+      timeModal.title = "Tiempo final";
+      timeModal.help = "Dónde termina la canción.";
+      setTimeFields(d.duration?.end || total);
+    }
+  }
+  timeModal.open = true;
+}
+
+function applyTrimTime(kind, totalMs) {
+  const d = modalTempData.value;
+  if (!d) return;
+  if (!d.duration) d.duration = { start: 0, end: 0 };
+  const fileMs = modalTempBuffer
+    ? Math.round(modalTempBuffer.duration * 1000)
+    : Infinity;
+  const startMs = d.duration.start || 0;
+  const endMs = d.duration.end || (isFinite(fileMs) ? fileMs : 0);
+
+  if (kind === "trimStart") {
+    const maxStart = endMs > 0 ? endMs - 150 : fileMs;
+    d.duration.start = Math.max(0, Math.min(totalMs, maxStart));
+  } else {
+    d.duration.end = Math.min(fileMs, Math.max(totalMs, startMs + 150));
+  }
+  drawModalWaveform();
+}
+
+function applyCueTime(cueIndex, totalMs) {
+  const track = activeTaperRef.value;
+  const audio = audioRef.value;
+  if (!track) return;
+  const start = activeTrackBounds.start || 0;
+  const endLimit = activeTrackBounds.end || audio?.duration || 0;
+  let abs = start + totalMs / 1000;
+  if (endLimit > start) abs = Math.min(abs, endLimit - 0.05);
+  track.hotCues = normalizeHotCues(track.hotCues);
+  track.hotCues[cueIndex] = Number(Math.max(start, abs).toFixed(3));
+  persistState(true);
+  showToast(
+    `🎯 Cue ${cueIndex + 1} en ${formatCueShortTime(track.hotCues[cueIndex] - start)}`
+  );
+}
+
+function saveTimeEditor() {
+  const total = Math.max(
+    0,
+    Math.round(
+      (Number(timeModal.min) || 0) * 60000 +
+        (Number(timeModal.sec) || 0) * 1000 +
+        (Number(timeModal.ms) || 0)
+    )
+  );
+  if (timeModal.kind === "cue") applyCueTime(timeModal.idx, total);
+  else applyTrimTime(timeModal.kind, total);
+  timeModal.open = false;
+}
+
+function clearCueFromTimeEditor() {
+  if (timeModal.kind === "cue") clearHotCue(timeModal.idx);
+  timeModal.open = false;
 }
 
 /* ================= MODAL DE EDICIÓN DE BOTÓN ================= */
@@ -4046,6 +4477,38 @@ input[type="range"] {
 .pad-empty-icon {
   font-size: 1.5rem;
 }
+.pad-actions {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+.pad-act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.pad-act .q-icon {
+  font-size: 1.05rem;
+}
+.pad-act.danger {
+  background: var(--sb-red);
+}
+.pad-act.paste {
+  background: #16a34a;
+}
+.pad-act:active {
+  transform: scale(0.9);
+}
 .pad-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -4105,6 +4568,10 @@ input[type="range"] {
 .edit-mode-active .pad {
   outline: 2px dashed var(--sb-gold);
   outline-offset: -4px;
+}
+.edit-mode-active .hot-cue {
+  outline: 2px dashed var(--sb-gold);
+  outline-offset: -3px;
 }
 .reorder-mode-active .pad {
   touch-action: none;
@@ -4524,6 +4991,48 @@ input[type="range"] {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.time-badge-btn {
+  min-height: 34px;
+  border: 1px dashed #b9b196;
+  color: var(--sb-ink);
+  font-family: var(--sb-body);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.time-badge-btn:hover {
+  background: #ddd6c0;
+}
+
+/* Ventana para escribir un tiempo */
+.time-fields {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.time-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.time-field .field {
+  width: 78px;
+  text-align: center;
+  font-size: 1.25rem;
+}
+.time-sep {
+  padding-bottom: 20px;
+  font: 800 1.5rem var(--sb-display);
+}
+.time-help {
+  margin: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #4d5a57;
+}
 .slider-block {
   display: flex;
   flex-direction: column;
@@ -4691,6 +5200,10 @@ input[type="range"] {
   .pad-title {
     font-size: 0.76rem;
   }
+  .pad-act {
+    width: 24px;
+    height: 24px;
+  }
   .screen-head {
     padding: 4px 10px;
   }
@@ -4735,6 +5248,9 @@ input[type="range"] {
   }
   .wave-box {
     height: 50px;
+  }
+  .time-field .field {
+    height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
