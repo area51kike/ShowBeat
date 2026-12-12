@@ -3,14 +3,12 @@
     <input
       ref="zipImportInputRef"
       type="file"
-      accept=".zip,application/zip"
       hidden
       @change="onZipImportChange"
     />
     <input
       ref="singleAudioInputRef"
       type="file"
-      accept="audio/*"
       hidden
       @change="onSingleAudioChange"
     />
@@ -2344,6 +2342,13 @@ async function onSingleAudioChange(e) {
   const file = e.target.files?.[0];
   e.target.value = "";
   if (!file || !modalTempData.value) return;
+  if (
+    !file.type.startsWith("audio/") &&
+    !/\.(mp3|m4a|mp4|wav|ogg|aac|flac|opus)$/i.test(file.name)
+  ) {
+    showToast("⚠️ Ese archivo no es un audio");
+    return;
+  }
 
   const uniqueKey = `${Date.now()}_${file.name}`;
   audioFilesMap.set(uniqueKey, file);
