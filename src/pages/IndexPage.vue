@@ -337,7 +337,11 @@
 
         <div class="main-grid">
           <!-- 16 casillas de la mesa -->
-          <div class="left-pad-grid">
+          <div
+            :key="deskAnimKey"
+            class="left-pad-grid"
+            :class="deskDir === 'next' ? 'anim-next' : 'anim-prev'"
+          >
             <button
               v-for="i in 16"
               :key="`L-${i - 1}`"
@@ -552,9 +556,14 @@
               :class="{ active: idx === currentDeskIndex }"
               :title="desk.name || `Mesa ${idx + 1}`"
               :data-desk="idx"
-              @click="currentDeskIndex = idx"
+              @click="onDeskPageClick(idx)"
             >
-              {{ idx + 1 }}
+              <span class="desk-page-label">{{ deskLabel(desk, idx) }}</span>
+              <q-icon
+                v-if="editMode && idx === currentDeskIndex"
+                name="edit"
+                class="desk-page-edit"
+              />
             </button>
             <button
               class="desk-page"
@@ -965,6 +974,32 @@
       </div>
     </div>
 
+    <!-- EDITAR PÁGINA -->
+    <div class="modal-backdrop" :class="{ open: deskModalOpen }">
+      <div class="modal-card new-show-card">
+        <div class="modal-head"><h3>Editar página</h3></div>
+        <input
+          v-model="deskNameDraft"
+          type="text"
+          maxlength="24"
+          placeholder="Nombre (vacío = solo número)"
+          class="field"
+          @keyup.enter="saveDeskName"
+        />
+        <div class="modal-foot">
+          <button
+            class="btn btn-red btn-push-left"
+            :disabled="(currentProfile?.desks.length || 0) <= 1"
+            @click="deleteDeskPage"
+          >
+            <q-icon name="delete" />Borrar
+          </button>
+          <button class="btn" @click="deskModalOpen = false">Cancelar</button>
+          <button class="btn btn-gold" @click="saveDeskName">Guardar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Carta flotante mientras se arrastra -->
     <Teleport to="body">
       <div
@@ -978,6 +1013,7 @@
 
     <audio
       ref="audioRef"
+      preload="auto"
       crossorigin="anonymous"
       @timeupdate="onAudioTimeUpdate"
       @loadedmetadata="onAudioLoaded"
@@ -1104,7 +1140,6 @@ const bannerText = ref("Listo para reproducir");
 const progressPct = ref(0);
 const currentTimeDisplay = ref("00:00");
 const durationTimeDisplay = ref("00:00");
-let currentObjectUrl = null;
 
 // Volumen y Web Audio
 const masterVolumePct = ref(100);
@@ -1391,6 +1426,7 @@ function restoreFactoryDefaults() {
   localStorage.removeItem(STORAGE_KEY);
   audioFilesMap.clear();
   audioBuffersCache.clear();
+  warmFiles.clear();
   appState.profiles = getDefaultProfiles();
   currentProfileIndex.value = 0;
   currentDeskIndex.value = 0;
@@ -1665,7 +1701,7 @@ function toggleEditMode() {
   editMode.value = !editMode.value;
   showToast(
     editMode.value
-      ? "✏️ Toca un botón para editarlo; mantén presionado para ver su onda"
+      ? "✏️ Toca un botón para editarlo; mantén presionado para ver su onda. Toca la página activa para renombrarla o borrarla"
       : "▶️ Modo Show en vivo"
   );
 }
@@ -1684,6 +1720,88 @@ function addDeskPage() {
   currentDeskIndex.value = pObj.desks.length - 1;
   persistState(true);
   showToast(`➕ Mesa ${pObj.desks.length} añadida`);
+}
+
+/* ===== Páginas: nombre, borrar y animación ===== */
+const deskModalOpen = ref(false);
+const deskNameDraft = ref("");
+const deskDir = ref("next");
+const deskAnimKey = ref(0);
+const DEFAULT_DESK_RE = /^Mesa \d+$/;
+
+const isNamedDesk = d => Boolean(d?.name) && !DEFAULT_DESK_RE.test(d.name);
+const deskLabel = (d, idx) => (isNamedDesk(d) ? d.name : idx + 1);
+
+watch(currentDeskIndex, (now, before) => {
+  deskDir.value = now >= before ? "next" : "prev";
+  deskAnimKey.value++;
+});
+
+function onDeskPageClick(idx) {
+  // En modo Editar, tocar la página activa abre su editor
+  if (editMode.value && idx === currentDeskIndex.value) {
+    openDeskModal();
+    return;
+  }
+  currentDeskIndex.value = idx;
+}
+
+function openDeskModal() {
+  const d = currentProfile.value?.desks[currentDeskIndex.value];
+  if (!d) return;
+  deskNameDraft.value = isNamedDesk(d) ? d.name : "";
+  deskModalOpen.value = true;
+}
+
+function saveDeskName() {
+  const d = currentProfile.value?.desks[currentDeskIndex.value];
+  if (!d) return;
+  d.name = deskNameDraft.value.trim() || `Mesa ${currentDeskIndex.value + 1}`;
+  persistState(true);
+  deskModalOpen.value = false;
+}
+
+function deleteDeskPage() {
+  const pObj = currentProfile.value;
+  if (!pObj) return;
+  if (pObj.desks.length <= 1) {
+    showToast("⚠️ Debe quedar al menos una página");
+    return;
+  }
+  const idx = currentDeskIndex.value;
+  const count = pObj.desks[idx].tapers.length;
+  if (
+    count &&
+    !window.confirm(`Esta página tiene ${count} canción(es). ¿Borrarla?`)
+  )
+    return;
+
+  // Ajusta los ids de lo que suena o está en espera, porque las mesas se recorren
+  const prefix = `p${currentProfileIndex.value}-d`;
+  const remap = uid => {
+    if (typeof uid !== "string" || !uid.startsWith(prefix)) return uid;
+    const m = uid.slice(prefix.length).match(/^(\d+)-L(\d+)$/);
+    if (!m) return uid;
+    const d = Number(m[1]);
+    if (d === idx) return null;
+    return d > idx ? `${prefix}${d - 1}-L${m[2]}` : uid;
+  };
+  if (activeTrackId.value && remap(activeTrackId.value) === null) {
+    stopAllAudio();
+  }
+  if (scheduledTrackId.value && remap(scheduledTrackId.value) === null) {
+    cancelCountdown();
+  }
+  activeTrackId.value = remap(activeTrackId.value);
+  scheduledTrackId.value = remap(scheduledTrackId.value);
+  if (pendingTrack) pendingTrack.uid = remap(pendingTrack.uid);
+
+  pObj.desks.splice(idx, 1);
+  currentDeskIndex.value = Math.min(idx, pObj.desks.length - 1);
+  resetReorder();
+  persistState(true);
+  deskModalOpen.value = false;
+  showToast("🗑️ Página borrada");
 }
 
 function ensureAudioContext() {
@@ -2040,17 +2158,66 @@ async function onSlotClick(zone, slotIndex) {
   await handleTrackSelection(zone, slotIndex, taper);
 }
 
+/* ===== Precarga: audios de la mesa en RAM para que arranquen al instante ===== */
+const warmFiles = new Map(); // clave -> File en memoria
+const blobUrls = new WeakMap(); // File -> objectURL reutilizable
+const warming = new Set();
+
+const fileKeyOf = taper => taper?.file?.hash || taper?.file?.filename || null;
+
+async function warmFile(key, file) {
+  if (!key || warmFiles.has(key) || warming.has(key)) return;
+  warming.add(key);
+  try {
+    const copy = new File([await file.arrayBuffer()], file.name, {
+      type: file.type || mimeFromName(file.name)
+    });
+    warmFiles.set(key, copy);
+  } catch (e) {
+    console.warn("No se pudo precargar:", e);
+  } finally {
+    warming.delete(key);
+  }
+}
+
+async function getPlayableFile(taper) {
+  const key = fileKeyOf(taper);
+  if (key && warmFiles.has(key)) return warmFiles.get(key);
+  const file = await resolveAudioFile({
+    filename: taper.file?.filename,
+    hash: taper.file?.hash,
+    audioFilesMap
+  });
+  if (file) void warmFile(key, file); // la próxima vez será instantáneo
+  return file;
+}
+
+async function prewarmDesk() {
+  if (activeScreen.value !== "deskScreen") return;
+  for (const { taper } of getCurrentPlaylist()) {
+    if (!taper.file) continue;
+    try {
+      const file = await resolveAudioFile({
+        filename: taper.file.filename,
+        hash: taper.file.hash,
+        audioFilesMap
+      });
+      if (file) await warmFile(fileKeyOf(taper), file);
+    } catch {
+      // se ignora: se resolverá al tocar el botón
+    }
+  }
+}
+
+watch([activeScreen, currentProfileIndex, currentDeskIndex], prewarmDesk);
+
 async function handleTrackSelection(zone, slotIndex, taper, autoplay = true) {
   ensureAudioContext();
   const uid = getSlotUid(zone, slotIndex);
 
   let fileObj = null;
   try {
-    fileObj = await resolveAudioFile({
-      filename: taper.file?.filename,
-      hash: taper.file?.hash,
-      audioFilesMap
-    });
+    fileObj = await getPlayableFile(taper);
   } catch (err) {
     showToast(err?.message || "Error al descargar audio desde la nube");
     return;
@@ -2121,12 +2288,19 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
   activeTaperRef.value = taper;
 
   audio.pause();
-  if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-  currentObjectUrl = URL.createObjectURL(fileObj);
+  // Se reutiliza el mismo URL por archivo: si ya está cargado no se vuelve a leer
+  let url = blobUrls.get(fileObj);
+  if (!url) {
+    url = URL.createObjectURL(fileObj);
+    blobUrls.set(fileObj, url);
+  }
+  const changed = audio.src !== url;
   loadedOnly.value = false;
   waveFile.value = fileObj;
-  loadedDuration.value = 0; // fuerza redibujar las marcas de cue
-  audio.src = currentObjectUrl;
+  if (changed) {
+    loadedDuration.value = 0; // fuerza redibujar las marcas de cue
+    audio.src = url;
+  }
   audio.playbackRate = taper.speed ?? 1.0;
   audio.loop = loopEnabled.value || Boolean(taper.loop);
 
@@ -2146,7 +2320,7 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
     // al cambiar de archivo el evento "pause" se pierde: se marca a mano
     isPlaying.value = false;
     loadedOnly.value = true;
-    audio.load();
+    if (changed) audio.load();
     bannerText.value = `⏸ Cargada: ${taper.name}`;
     progressPct.value = 0;
     currentTimeDisplay.value = "00:00";
@@ -2953,6 +3127,7 @@ function saveEditingSlot() {
   persistState(true);
   editorModalOpen.value = false;
   showToast(`✅ "${name}" guardado y sincronizando`);
+  void prewarmDesk();
 }
 
 /* ================= MAGIC STUDIO ================= */
@@ -3290,6 +3465,7 @@ onMounted(async () => {
 const handleCloudShowsUpdated = async () => {
   loadState();
   await hydrateAudioMapFromDexie(audioFilesMap);
+  void prewarmDesk();
 };
 if (typeof window !== "undefined") {
   window.addEventListener(
@@ -3315,7 +3491,6 @@ onBeforeUnmount(() => {
   }
   endDrag();
   stopStudioPlayback();
-  if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
 });
 </script>
 
@@ -3436,6 +3611,9 @@ h3 {
   width: 56px;
   height: 56px;
   border-radius: 50%;
+}
+.btn-push-left {
+  margin-right: auto;
 }
 button:focus-visible,
 input:focus-visible,
@@ -3764,6 +3942,27 @@ input[type="range"] {
   gap: 8px;
   min-height: 0;
 }
+
+/* Animación al cambiar de página */
+.left-pad-grid.anim-next {
+  animation: deskInNext 0.28s ease-out;
+}
+.left-pad-grid.anim-prev {
+  animation: deskInPrev 0.28s ease-out;
+}
+@keyframes deskInNext {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+@keyframes deskInPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
+
 .right-panel {
   display: flex;
   flex-direction: column;
@@ -4045,18 +4244,38 @@ input[type="range"] {
 }
 .desk-page {
   flex: 0 0 auto;
-  width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 40px;
+  max-width: 130px;
   height: 38px;
+  padding: 0 12px;
   border: 1px solid var(--sb-line);
   border-radius: 9px;
   background: transparent;
   color: var(--sb-ivory);
   font: 800 0.95rem var(--sb-display);
   cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 .desk-page.active {
   background: var(--sb-ivory);
   color: var(--sb-ink);
+  transform: translateY(-2px);
+}
+.desk-page-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-page-edit {
+  font-size: 0.9rem;
+  opacity: 0.7;
 }
 .reorder-bar {
   flex: 1;
@@ -4429,7 +4648,7 @@ input[type="range"] {
     height: 34px;
   }
   .desk-page {
-    width: 34px;
+    min-width: 34px;
     height: 30px;
   }
   .left-pad-grid,
@@ -4511,6 +4730,10 @@ input[type="range"] {
   .show-card,
   .toast-box {
     transition: none;
+  }
+  .left-pad-grid.anim-next,
+  .left-pad-grid.anim-prev {
+    animation: none;
   }
 }
 
