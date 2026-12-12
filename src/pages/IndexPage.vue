@@ -472,7 +472,9 @@
                   <b>Cue {{ i }}</b>
                   <small>{{
                     typeof activeHotCues[i - 1] === "number"
-                      ? formatCueShortTime(activeHotCues[i - 1])
+                      ? formatCueShortTime(
+                          activeHotCues[i - 1] - activeTrackBounds.start
+                        )
                       : "Vacío"
                   }}</small>
                 </button>
@@ -2248,7 +2250,7 @@ function onHotCueClick(cueIndex) {
     track.hotCues[cueIndex] = Number(currentSec.toFixed(3));
     persistState(true);
     showToast(
-      `🎯 Hot Cue ${cueIndex + 1} guardado en ${formatCueShortTime(currentSec)}`
+      `🎯 Hot Cue ${cueIndex + 1} guardado en ${formatCueShortTime(currentSec - activeTrackBounds.start)}`
     );
   }
 }

@@ -43,7 +43,9 @@ interface ImportMetaEnv {
   readonly VSCODE_GIT_ASKPASS_NODE?: string;
   readonly npm_config_userconfig?: string;
   readonly npm_config_local_prefix?: string;
+  readonly PYDEVD_DISABLE_FILE_VALIDATION?: number;
   readonly SYSTEMD_EXEC_PID?: number;
+  readonly BUNDLED_DEBUGPY_PATH?: string;
   readonly VSCODE_PYTHON_AUTOACTIVATE_GUARD?: number;
   readonly DBUS_SESSION_BUS_ADDRESS?: string;
   readonly COLORTERM?: string;
@@ -77,8 +79,10 @@ interface ImportMetaEnv {
   readonly GNOME_SETUP_DISPLAY?: string;
   readonly XDG_RUNTIME_DIR?: string;
   readonly DISPLAY?: string;
+  readonly VSCODE_DEBUGPY_ADAPTER_ENDPOINTS?: string;
   readonly LANG?: string;
   readonly XDG_CURRENT_DESKTOP?: string;
+  readonly PYTHONSTARTUP?: string;
   readonly XMODIFIERS?: string;
   readonly XDG_SESSION_DESKTOP?: string;
   readonly XAUTHORITY?: string;
