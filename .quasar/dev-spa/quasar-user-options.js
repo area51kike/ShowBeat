@@ -11,5 +11,6 @@
  * Boot files are your "main.js"
  **/
 
+import {Notify} from 'quasar'
 
-export default { config: {} }
+export default { config: {},plugins: {Notify} }
