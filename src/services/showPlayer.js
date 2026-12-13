@@ -10,9 +10,8 @@
  * paused, loop...). El <audio> queda como respaldo para:
  *  - velocidad distinta de 1x (conserva el tono de la voz/música)
  *  - archivos que el navegador no logre decodificar
- *  - en Android y PC, la primera vez que suena una canción que aún no está en
- *    RAM: decodificarla completa tarda segundos, así que arranca con el <audio>
- *    y se decodifica de fondo para la próxima
+ *  - Android y PC: ahí se reproduce siempre con el <audio>, que arranca al
+ *    instante. El audio solo se decodifica para la onda y el editor
  */
 const CACHE_LIMIT = 200 * 1024 * 1024; // audio decodificado en RAM
 
@@ -38,8 +37,6 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
   let cacheBytes = 0;
 
   let useElement = false;
-  let streaming = false; // usa el <audio> solo mientras no esté decodificada
-  let currentKey = "";
   let currentRate = 1;
   let url = "";
   let buffer = null;
@@ -178,21 +175,14 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
       const mine = ++token;
       player.pause();
       url = newUrl;
-      currentKey = key;
       currentRate = rate;
       offset = 0;
       buffer = null;
-      streaming = rate === 1 && !isApple && !cache.has(key);
-      useElement = rate !== 1 || streaming;
+      useElement = !isApple || rate !== 1;
       if (useElement) {
         element.src = url;
         element.playbackRate = rate;
         element.loop = loop;
-        if (streaming) {
-          decode(file, key).catch(e =>
-            console.warn("No se pudo decodificar:", e)
-          );
-        }
         return;
       }
       element.removeAttribute("src");
@@ -214,7 +204,7 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
 
     /* Deja canciones listas en RAM, sin sacar de memoria las que ya están */
     async preload(file, key) {
-      if (cacheBytes < CACHE_LIMIT * 0.8 && !cache.has(key))
+      if (isApple && cacheBytes < CACHE_LIMIT * 0.8 && !cache.has(key))
         await decode(file, key);
     },
 
@@ -225,8 +215,6 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
 
     /* true si ya está cargada esa canción con esa velocidad */
     has(newUrl, rate = 1) {
-      // si ya terminó de decodificarse, se recarga para usar el buffer
-      if (streaming && cache.has(currentKey)) return false;
       return url === newUrl && currentRate === rate;
     },
 
