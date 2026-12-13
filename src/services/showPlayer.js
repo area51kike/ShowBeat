@@ -10,8 +10,16 @@
  * paused, loop...). El <audio> queda como respaldo para:
  *  - velocidad distinta de 1x (conserva el tono de la voz/música)
  *  - archivos que el navegador no logre decodificar
+ *  - en Android y PC, la primera vez que suena una canción que aún no está en
+ *    RAM: decodificarla completa tarda segundos, así que arranca con el <audio>
+ *    y se decodifica de fondo para la próxima
  */
 const CACHE_LIMIT = 200 * 1024 * 1024; // audio decodificado en RAM
+
+// iPad se presenta como "Macintosh", pero con pantalla táctil
+const isApple =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /* Quita la etiqueta ID3 (título, carátula...) del inicio de un MP3: Safari a
    veces no logra decodificar el archivo por culpa de ella */
@@ -30,6 +38,9 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
   let cacheBytes = 0;
 
   let useElement = false;
+  let streaming = false; // usa el <audio> solo mientras no esté decodificada
+  let currentKey = "";
+  let currentRate = 1;
   let url = "";
   let buffer = null;
   let source = null;
@@ -167,13 +178,21 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
       const mine = ++token;
       player.pause();
       url = newUrl;
+      currentKey = key;
+      currentRate = rate;
       offset = 0;
       buffer = null;
-      useElement = rate !== 1;
+      streaming = rate === 1 && !isApple && !cache.has(key);
+      useElement = rate !== 1 || streaming;
       if (useElement) {
         element.src = url;
         element.playbackRate = rate;
         element.loop = loop;
+        if (streaming) {
+          decode(file, key).catch(e =>
+            console.warn("No se pudo decodificar:", e)
+          );
+        }
         return;
       }
       element.removeAttribute("src");
@@ -206,7 +225,9 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
 
     /* true si ya está cargada esa canción con esa velocidad */
     has(newUrl, rate = 1) {
-      return url === newUrl && useElement === (rate !== 1);
+      // si ya terminó de decodificarse, se recarga para usar el buffer
+      if (streaming && cache.has(currentKey)) return false;
+      return url === newUrl && currentRate === rate;
     },
 
     get src() {
