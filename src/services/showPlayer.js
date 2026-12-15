@@ -77,6 +77,10 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
     }
   }
 
+  // Safari/iPad se queda sin memoria o falla si decodifica varios audios a la
+  // vez: se hacen de uno en uno
+  let decodeChain = Promise.resolve();
+
   function decode(file, key) {
     const hit = cache.get(key);
     if (hit) {
@@ -85,7 +89,9 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
       return Promise.resolve(hit);
     }
     if (!pending.has(key)) {
-      const job = decodeFile(file)
+      const run = decodeChain.then(() => decodeFile(file));
+      decodeChain = run.catch(() => {});
+      const job = run
         .then(decoded => {
           remember(key, decoded);
           return decoded;

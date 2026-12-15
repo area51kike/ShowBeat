@@ -292,6 +292,20 @@
               >
                 <q-icon :name="volumeIcon" />
               </button>
+              <button
+                class="vol-step"
+                aria-label="Bajar volumen"
+                title="Bajar volumen (mantén presionado)"
+                @pointerdown.prevent="startVolHold(-5)"
+                @pointerup="stopVolHold"
+                @pointerleave="stopVolHold"
+                @pointercancel="stopVolHold"
+                @contextmenu.prevent
+                @keydown.enter.prevent="stepMasterVolume(-5)"
+                @keydown.space.prevent="stepMasterVolume(-5)"
+              >
+                <q-icon name="remove" />
+              </button>
               <input
                 v-model.number="masterVolumePct"
                 type="range"
@@ -303,6 +317,20 @@
                 aria-label="Volumen general"
                 @input="onMasterVolumeInput"
               />
+              <button
+                class="vol-step"
+                aria-label="Subir volumen"
+                title="Subir volumen (mantén presionado)"
+                @pointerdown.prevent="startVolHold(5)"
+                @pointerup="stopVolHold"
+                @pointerleave="stopVolHold"
+                @pointercancel="stopVolHold"
+                @contextmenu.prevent
+                @keydown.enter.prevent="stepMasterVolume(5)"
+                @keydown.space.prevent="stepMasterVolume(5)"
+              >
+                <q-icon name="add" />
+              </button>
               <span class="vol-percent">{{ masterVolumePct }}%</span>
             </div>
 
@@ -365,6 +393,9 @@
                     ><i></i><i></i><i></i
                   ></span>
                   Sonando
+                </span>
+                <span v-else-if="isSlotQueued('left', i - 1)" class="pad-state">
+                  <q-icon name="skip_next" /> Siguiente
                 </span>
                 <span v-else-if="isSlotLoaded('left', i - 1)" class="pad-state">
                   Cargada
@@ -515,6 +546,12 @@
                     Sonando
                   </span>
                   <span
+                    v-else-if="isSlotQueued('right', i - 1)"
+                    class="pad-state"
+                  >
+                    <q-icon name="skip_next" /> Siguiente
+                  </span>
+                  <span
                     v-else-if="isSlotLoaded('right', i - 1)"
                     class="pad-state"
                   >
@@ -571,15 +608,86 @@
               </button>
             </div>
 
+            <!-- Sampler: sonidos que se montan encima de la canción -->
+            <div class="sampler-section">
+              <div class="sampler-head">
+                <span class="sampler-title">
+                  <q-icon name="graphic_eq" /> Sampler
+                </span>
+                <button
+                  type="button"
+                  class="sampler-stop"
+                  title="Detener los samplers"
+                  aria-label="Detener los samplers"
+                  :disabled="!samplerPlayingCount"
+                  @click="stopAllSamplers"
+                >
+                  <q-icon name="stop" />
+                </button>
+              </div>
+              <div class="sampler-grid">
+                <button
+                  v-for="i in SAMPLER_COUNT"
+                  :key="`S-${i - 1}`"
+                  type="button"
+                  class="sampler-pad"
+                  :class="{
+                    empty: !getTaperAtSlot('sampler', i - 1)?.name,
+                    playing: Boolean(samplerActive[i - 1])
+                  }"
+                  :style="getSlotCustomStyle(getTaperAtSlot('sampler', i - 1))"
+                  @pointerdown="onSamplerDown(i - 1)"
+                  @click="onSamplerClick(i - 1)"
+                  @contextmenu.prevent
+                >
+                  <template v-if="getTaperAtSlot('sampler', i - 1)?.name">
+                    <span class="sampler-name">{{
+                      getTaperAtSlot("sampler", i - 1).name
+                    }}</span>
+                    <span
+                      v-if="samplerActive[i - 1]"
+                      class="eq"
+                      aria-hidden="true"
+                      ><i></i><i></i><i></i
+                    ></span>
+                    <q-icon
+                      v-else-if="editMode"
+                      name="edit"
+                      class="sampler-tag"
+                    />
+                  </template>
+                  <q-icon v-else-if="editMode" name="add" />
+                  <span v-else class="sampler-empty">Sampler {{ i }}</span>
+                </button>
+              </div>
+            </div>
+
             <!-- 5 Hot Cues -->
-            <div class="hot-cue-row">
+            <div
+              v-if="queuedTrack"
+              class="queue-note"
+              title="Los Cues inician esta canción"
+            >
+              <q-icon name="skip_next" />
+              <span class="truncate">
+                Siguiente: {{ queuedTrack.taper.name }} · los Cues la inician
+              </span>
+              <button
+                type="button"
+                aria-label="Quitar la siguiente"
+                @click="queuedTrack = null"
+              >
+                <q-icon name="close" />
+              </button>
+            </div>
+            <div class="hot-cue-row" :class="{ 'for-queued': queuedTrack }">
               <div v-for="i in 5" :key="`cue-${i - 1}`" class="hot-cue-cell">
                 <button
                   type="button"
                   class="hot-cue"
                   :class="[
                     `cue-${i - 1}`,
-                    { assigned: typeof activeHotCues[i - 1] === 'number' }
+                    { assigned: typeof cueRowCues[i - 1] === 'number' }
                   ]"
                   :title="editMode ? 'Editar el tiempo de este cue' : ''"
                   @click="onHotCueClick(i - 1)"
@@ -587,15 +695,13 @@
                 >
                   <b>Cue {{ i }}</b>
                   <small>{{
-                    typeof activeHotCues[i - 1] === "number"
-                      ? formatCueShortTime(
-                          activeHotCues[i - 1] - activeTrackBounds.start
-                        )
+                    typeof cueRowCues[i - 1] === "number"
+                      ? formatCueShortTime(cueRowCues[i - 1] - cueRowStart)
                       : "Vacío"
                   }}</small>
                 </button>
                 <button
-                  v-if="typeof activeHotCues[i - 1] === 'number'"
+                  v-if="typeof cueRowCues[i - 1] === 'number'"
                   type="button"
                   class="hot-cue-clear"
                   :aria-label="`Borrar Hot Cue ${i}`"
@@ -751,11 +857,19 @@
             </div>
 
             <div v-if="studioActiveTool === 'levels'" class="studio-subtoolbar">
-              <button class="btn" @click="applyStudioFade(true)">
-                Fade in (1.5 s)
+              <button
+                class="btn"
+                :class="{ 'btn-gold': modalTempData?.fadeInSec > 0 }"
+                @click="applyStudioFade(true)"
+              >
+                Fade in ({{ fadeText(modalTempData?.fadeInSec) }})
               </button>
-              <button class="btn" @click="applyStudioFade(false)">
-                Fade out (1.5 s)
+              <button
+                class="btn"
+                :class="{ 'btn-gold': modalTempData?.fadeOutSec > 0 }"
+                @click="applyStudioFade(false)"
+              >
+                Fade out ({{ fadeText(modalTempData?.fadeOutSec) }})
               </button>
             </div>
             <div v-if="studioActiveTool === 'eq'" class="studio-subtoolbar">
@@ -1006,6 +1120,32 @@
                 max="2.0"
                 step="0.05"
                 @input="onModalSpeedInput"
+              />
+            </label>
+            <label class="slider-block">
+              <span>
+                Fade in
+                <b>{{ fadeText(modalTempData.fadeInSec) }}</b>
+              </span>
+              <input
+                v-model.number="modalTempData.fadeInSec"
+                type="range"
+                min="0"
+                max="10"
+                step="0.5"
+              />
+            </label>
+            <label class="slider-block">
+              <span>
+                Fade out
+                <b>{{ fadeText(modalTempData.fadeOutSec) }}</b>
+              </span>
+              <input
+                v-model.number="modalTempData.fadeOutSec"
+                type="range"
+                min="0"
+                max="10"
+                step="0.5"
               />
             </label>
           </div>
@@ -1295,6 +1435,9 @@ let delayNode = null;
 let delayFeedbackNode = null;
 let delayWetNode = null;
 let filterNode = null;
+let fadeNode = null;
+let lastFadeValue = 1;
+let fadeTimer = null;
 let mediaSourceConnected = false;
 
 const volumeIcon = computed(() =>
@@ -1436,6 +1579,8 @@ function sanitizeTaper(taper) {
     speed: taper.speed ?? 1.0,
     loop: Boolean(taper.loop),
     delaySec: taper.delaySec || 0,
+    fadeInSec: Number(taper.fadeInSec) > 0 ? Number(taper.fadeInSec) : 0,
+    fadeOutSec: Number(taper.fadeOutSec) > 0 ? Number(taper.fadeOutSec) : 0,
     effect: taper.effect || "none",
     eq: taper.eq || { low: 0, mid: 0, high: 0 },
     duration: taper.duration || { start: 0, end: 0 },
@@ -1467,6 +1612,8 @@ function normalizeImportedTaper(taper) {
   taper.volume = num(taper.volume, 1.0);
   taper.speed = Math.min(2, Math.max(0.5, num(taper.speed, 1.0)));
   taper.delaySec = num(taper.delaySec, 0);
+  taper.fadeInSec = num(taper.fadeInSec, 0);
+  taper.fadeOutSec = num(taper.fadeOutSec, 0);
   taper.hotCues = normalizeHotCues(
     (Array.isArray(taper.hotCues) ? taper.hotCues : []).map(v =>
       v === null || v === undefined || v === "" ? null : Number(v)
@@ -1491,7 +1638,8 @@ function persistState(syncCurrentShow = false) {
         name: p.profile.name,
         icon: p.profile.icon || "🎩",
         color: p.profile.color || "#fde047",
-        statics: (p.profile.statics || []).map(sanitizeTaper)
+        statics: (p.profile.statics || []).map(sanitizeTaper),
+        samplers: (p.profile.samplers || []).map(sanitizeTaper)
       },
       desks: (p.desks || []).map(d => ({
         name: d.name,
@@ -1687,6 +1835,7 @@ function collectTapers(profiles) {
   const list = [];
   profiles.forEach(p => {
     (p.profile.statics || []).forEach(taper => list.push(taper));
+    (p.profile.samplers || []).forEach(taper => list.push(taper));
     (p.desks || []).forEach(d =>
       (d.tapers || []).forEach(taper => list.push(taper))
     );
@@ -1732,7 +1881,8 @@ async function onZipImportChange(e) {
           name,
           icon: p.profile?.icon || "🎩",
           color: p.profile?.color || "#fde047",
-          statics: p.profile?.statics || []
+          statics: p.profile?.statics || [],
+          samplers: p.profile?.samplers || []
         },
         desks: p.desks && p.desks.length ? p.desks : createEmptyDesks()
       };
@@ -1844,10 +1994,16 @@ function getTaperAtSlot(zone, slotIndex) {
     const desk = pObj.desks[currentDeskIndex.value];
     return desk?.tapers.find(taper => taper.index === slotIndex) || null;
   }
+  if (zone === "sampler") {
+    return (
+      (pObj.profile.samplers || []).find(s => s.index === slotIndex) || null
+    );
+  }
   return (pObj.profile.statics || []).find(s => s.index === slotIndex) || null;
 }
 
 function getSlotUid(zone, slotIndex) {
+  if (zone === "sampler") return `p${currentProfileIndex.value}-S${slotIndex}`;
   return zone === "left"
     ? `p${currentProfileIndex.value}-d${currentDeskIndex.value}-L${slotIndex}`
     : `p${currentProfileIndex.value}-R${slotIndex}`;
@@ -2004,6 +2160,11 @@ function ensureAudioContext() {
     filterNode.connect(gainNode);
     filterNode.connect(delayNode);
     gainNode.connect(audioCtx.destination);
+
+    // Fade in / fade out: un volumen extra que se mueve mientras suena
+    fadeNode = audioCtx.createGain();
+    fadeNode.gain.value = 1;
+    fadeNode.connect(filterNode);
   }
   // en iPad también existe el estado "interrupted" (llamadas, Siri...)
   if (audioCtx.state !== "running") {
@@ -2011,12 +2172,105 @@ function ensureAudioContext() {
   }
   if (!mediaSourceConnected && element) {
     const source = audioCtx.createMediaElementSource(element);
-    source.connect(filterNode);
+    source.connect(fadeNode);
     mediaSourceConnected = true;
   }
 }
 
+/* ===== Fade in / Fade out (se guardan en el botón y suenan en vivo) ===== */
+function fadeFactor(pos, start, end, fadeIn, fadeOut) {
+  let f = 1;
+  if (fadeIn > 0) f = Math.min(f, Math.max(0, (pos - start) / fadeIn));
+  if (fadeOut > 0 && end > 0)
+    f = Math.min(f, Math.max(0, (end - pos) / fadeOut));
+  return Math.sin((f * Math.PI) / 2); // curva suave
+}
+
+function fadeText(sec) {
+  const n = Number(sec) || 0;
+  return n > 0 ? `${n.toFixed(1)} s` : "Sin fade";
+}
+
+function fadeTick() {
+  const audio = audioRef.value;
+  const taper = activeTaperRef.value;
+  if (!audio || !fadeNode || !audioCtx || !taper) return;
+  const fin = Number(taper.fadeInSec) || 0;
+  const fout = Number(taper.fadeOutSec) || 0;
+  if (fin <= 0 && fout <= 0) {
+    if (lastFadeValue !== 1) {
+      fadeNode.gain.cancelScheduledValues(audioCtx.currentTime);
+      fadeNode.gain.setValueAtTime(1, audioCtx.currentTime);
+      lastFadeValue = 1;
+    }
+    return;
+  }
+  const end = activeTrackBounds.end || audio.duration || 0;
+  const target = fadeFactor(
+    audio.currentTime || 0,
+    activeTrackBounds.start || 0,
+    end,
+    fin,
+    fout
+  );
+  lastFadeValue = target;
+  fadeNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.012);
+}
+
+/* Vista previa del editor: pasa por Web Audio para oír el fade (también en iPad) */
+let previewGain = null;
+function connectPreviewAudio() {
+  const el = previewAudioRef.value;
+  if (!el || previewGain || !audioCtx) return;
+  try {
+    const src = audioCtx.createMediaElementSource(el);
+    previewGain = audioCtx.createGain();
+    src.connect(previewGain);
+    previewGain.connect(audioCtx.destination);
+  } catch (e) {
+    previewGain = null;
+    console.warn("No se pudo conectar la vista previa:", e);
+  }
+}
+
+function applyPreviewGain(immediate = false) {
+  const el = previewAudioRef.value;
+  const t = modalTempData.value;
+  if (!el || !t) return;
+  const vol = modalVolPct.value / 100;
+  if (!previewGain || !audioCtx) {
+    el.volume = Math.min(1, vol);
+    return;
+  }
+  el.volume = 1;
+  const endSec = (t.duration?.end || 0) / 1000 || el.duration || 0;
+  const f = fadeFactor(
+    el.currentTime || 0,
+    (t.duration?.start || 0) / 1000,
+    endSec,
+    Number(t.fadeInSec) || 0,
+    Number(t.fadeOutSec) || 0
+  );
+  if (immediate) {
+    previewGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    previewGain.gain.setValueAtTime(vol * f, audioCtx.currentTime);
+  } else {
+    previewGain.gain.setTargetAtTime(vol * f, audioCtx.currentTime, 0.012);
+  }
+}
+
+function previewFadeTick() {
+  if (modalPreviewPlaying.value) applyPreviewGain();
+}
+
 function updateOutputGain() {
+  if (samplerBus && audioCtx) {
+    samplerBus.gain.setTargetAtTime(
+      masterVolumePct.value / 100,
+      audioCtx.currentTime,
+      0.02
+    );
+  }
   if (!gainNode || !audioCtx) return;
   gainNode.gain.setTargetAtTime(
     (masterVolumePct.value / 100) * currentTrackVol,
@@ -2362,6 +2616,7 @@ function padClasses(zone, index) {
     empty: !getTaperAtSlot(zone, index)?.name,
     playing: isSlotPlaying(zone, index),
     loaded: isSlotLoaded(zone, index),
+    queued: isSlotQueued(zone, index),
     scheduled: isSlotScheduled(zone, index),
     picked: samePos(picked.value, pos),
     "drag-source": drag.active && samePos(drag.from, pos),
@@ -2500,6 +2755,13 @@ async function handleTrackSelection(zone, slotIndex, taper, autoplay = true) {
   ensureAudioContext();
   const uid = getSlotUid(zone, slotIndex);
 
+  // Cargar (mantener presionado) mientras otra suena: no la interrumpe,
+  // queda como "Siguiente"
+  if (!autoplay && isAnotherTrackPlaying(uid)) {
+    await queueTrack(zone, slotIndex, taper);
+    return;
+  }
+
   let fileObj = null;
   try {
     fileObj = await getPlayableFile(taper);
@@ -2561,9 +2823,17 @@ function cancelCountdown() {
   timerPresetSeconds.value = 0;
 }
 
-function executePlayTrack(uid, taper, fileObj, autoplay = true) {
+function executePlayTrack(
+  uid,
+  taper,
+  fileObj,
+  autoplay = true,
+  startAt = null
+) {
   const audio = audioRef.value;
   if (!audio) return;
+  if (queuedTrack.value?.uid === uid) queuedTrack.value = null;
+  pendingStartAt = startAt;
 
   ensureAudioContext();
   applyRealtimeEffect(taper.effect || "none");
@@ -2602,6 +2872,12 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
     audioCtx.currentTime
   );
 
+  // el fade in arranca desde silencio, sin chasquido
+  const startFade = Number(taper.fadeInSec) > 0 && startAt === null ? 0 : 1;
+  fadeNode.gain.cancelScheduledValues(audioCtx.currentTime);
+  fadeNode.gain.setValueAtTime(startFade, audioCtx.currentTime);
+  lastFadeValue = startFade;
+
   const startSec = taper.duration?.start ? taper.duration.start / 1000 : 0;
   const endSec = taper.duration?.end > 0 ? taper.duration.end / 1000 : null;
   activeTrackBounds.start = startSec;
@@ -2610,7 +2886,7 @@ function executePlayTrack(uid, taper, fileObj, autoplay = true) {
   // Si el audio aún no tiene metadatos, onAudioLoaded vuelve a colocar el
   // inicio; además onAudioTimeUpdate corrige cualquier arranque adelantado.
   try {
-    audio.currentTime = startSec;
+    audio.currentTime = startAt ?? startSec;
   } catch {
     // se corrige en onAudioLoaded
   }
@@ -2647,15 +2923,26 @@ const deskWaveCanvasRef = ref(null);
 const waveFile = shallowRef(null);
 const peaksCache = new WeakMap(); // archivo -> picos
 let wavePeaks = null;
+let waveFailed = false;
 const showWave = computed(() => editMode.value && Boolean(waveFile.value));
 
 async function getPeaks(file) {
   if (peaksCache.has(file)) return peaksCache.get(file);
   ensureAudioContext();
-  const buffer = await audioRef.value.decode(
-    file,
-    fileKeyOf(activeTaperRef.value) || file.name
-  );
+  let buffer = null;
+  let lastError = null;
+  for (let attempt = 0; attempt < 3 && !buffer; attempt++) {
+    try {
+      buffer = await audioRef.value.decode(
+        file,
+        fileKeyOf(activeTaperRef.value) || file.name
+      );
+    } catch (e) {
+      lastError = e;
+      await waitMs(600 * (attempt + 1));
+    }
+  }
+  if (!buffer) throw lastError || new Error("No se pudo decodificar");
   const data = buffer.getChannelData(0);
   const size = Math.max(1, Math.floor(buffer.sampleRate / PEAKS_PER_SEC));
   const peaks = new Float32Array(Math.ceil(data.length / size));
@@ -2681,7 +2968,13 @@ function drawDeskWave() {
   ctx.fillStyle = "#f4b63f";
   if (!wavePeaks) {
     ctx.textAlign = "center";
-    ctx.fillText("Cargando onda...", width / 2, height / 2);
+    ctx.fillText(
+      waveFailed
+        ? "No se pudo leer la onda, reintentando..."
+        : "Cargando onda...",
+      width / 2,
+      height / 2
+    );
     return;
   }
   // mismo tramo que la barra: respeta el recorte de la canción
@@ -2703,6 +2996,28 @@ function drawDeskWave() {
   }
 }
 
+async function loadDeskWave() {
+  if (!showWave.value) return;
+  const file = waveFile.value;
+  wavePeaks = peaksCache.get(file) || null;
+  waveFailed = false;
+  await nextTick();
+  drawDeskWave();
+  if (wavePeaks) return;
+  try {
+    const peaks = await getPeaks(file);
+    if (waveFile.value !== file) return; // ya se cargó otra canción
+    wavePeaks = peaks;
+    drawDeskWave();
+  } catch (e) {
+    console.warn("No se pudo dibujar la onda:", e);
+    if (waveFile.value === file) {
+      waveFailed = true;
+      drawDeskWave();
+    }
+  }
+}
+
 watch(
   [
     showWave,
@@ -2710,23 +3025,25 @@ watch(
     () => activeTrackBounds.start,
     () => activeTrackBounds.end
   ],
-  async () => {
-    if (!showWave.value) return;
-    const file = waveFile.value;
-    wavePeaks = peaksCache.get(file) || null;
-    await nextTick();
-    drawDeskWave();
-    if (wavePeaks) return;
-    try {
-      const peaks = await getPeaks(file);
-      if (waveFile.value !== file) return; // ya se cargó otra canción
-      wavePeaks = peaks;
-      drawDeskWave();
-    } catch (e) {
-      console.warn("No se pudo dibujar la onda:", e);
-    }
-  }
+  loadDeskWave
 );
+
+// Cada audio que termina de bajar de la nube: reintenta las ondas pendientes
+async function onCloudAudioReady() {
+  await hydrateAudioMapFromDexie(audioFilesMap);
+  if (showWave.value && !wavePeaks) void loadDeskWave();
+  if (
+    editorModalOpen.value &&
+    modalTempData.value?.file &&
+    !modalTempBuffer &&
+    modalWaveStatus.value !== "loading"
+  ) {
+    void loadModalBuffer();
+  }
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("showbeat:cloud-audio-ready", onCloudAudioReady);
+}
 onMounted(() => window.addEventListener("resize", drawDeskWave));
 onBeforeUnmount(() => window.removeEventListener("resize", drawDeskWave));
 
@@ -2825,6 +3142,10 @@ function onAudioLoaded() {
     if (activeTrackBounds.end && activeTrackBounds.end > dur)
       activeTrackBounds.end = null;
   }
+  if (pendingStartAt !== null) {
+    audio.currentTime = pendingStartAt; // arranque desde un Cue
+    pendingStartAt = null;
+  }
   if (audio.currentTime < activeTrackBounds.start)
     audio.currentTime = activeTrackBounds.start;
   loadedDuration.value = audio.duration;
@@ -2836,6 +3157,32 @@ function onMasterVolumeInput() {
   if (masterVolumePct.value > 0)
     lastNonZeroVolume = masterVolumePct.value / 100;
   updateOutputGain();
+}
+
+function stepMasterVolume(delta) {
+  ensureAudioContext();
+  masterVolumePct.value = Math.min(
+    150,
+    Math.max(0, Math.round(masterVolumePct.value) + delta)
+  );
+  onMasterVolumeInput();
+}
+
+// Mantener presionado − o + sube/baja de forma continua
+let volHoldTimer = null;
+let volHoldRepeat = null;
+function startVolHold(delta) {
+  stopVolHold();
+  stepMasterVolume(delta);
+  volHoldTimer = setTimeout(() => {
+    volHoldRepeat = setInterval(() => stepMasterVolume(delta), 70);
+  }, 400);
+}
+function stopVolHold() {
+  clearTimeout(volHoldTimer);
+  clearInterval(volHoldRepeat);
+  volHoldTimer = null;
+  volHoldRepeat = null;
 }
 
 function toggleMute() {
@@ -2886,6 +3233,7 @@ function togglePlayPause() {
 function stopAllAudio() {
   const audio = audioRef.value;
   cancelCountdown();
+  stopAllSamplers();
   if (audio) {
     audio.pause();
     audio.currentTime = activeTrackBounds.start || 0;
@@ -2936,6 +3284,7 @@ async function playPrevTrack() {
 }
 
 async function playNextTrack() {
+  if (launchQueued()) return;
   const list = getCurrentPlaylist();
   if (!list.length) return;
   const curIdx = list.findIndex(
@@ -2982,6 +3331,7 @@ function onAudioTimeUpdate() {
 }
 
 async function onAudioEnded() {
+  if (launchQueued()) return; // la que se dejó cargada entra sola
   if (autoplayEnabled.value) {
     await playNextTrack();
   } else {
@@ -3005,6 +3355,249 @@ function seekProgress(e) {
     Math.min(endLimit - 0.1, startLimit + pos * (endLimit - startLimit))
   );
 }
+
+/* ================= SIGUIENTE (cargar sin interrumpir) ================= */
+const queuedTrack = shallowRef(null); // { uid, zone, index, taper, fileObj }
+let pendingStartAt = null;
+
+const queuedUid = computed(() => queuedTrack.value?.uid || null);
+
+function isSlotQueued(zone, slotIndex) {
+  return queuedUid.value === getSlotUid(zone, slotIndex);
+}
+
+function isAnotherTrackPlaying(uid) {
+  const audio = audioRef.value;
+  return Boolean(
+    audio && !audio.paused && activeTrackId.value && activeTrackId.value !== uid
+  );
+}
+
+async function queueTrack(zone, slotIndex, taper) {
+  const uid = getSlotUid(zone, slotIndex);
+  if (queuedUid.value === uid) {
+    queuedTrack.value = null; // mantener presionado otra vez la quita
+    showToast("Siguiente quitada");
+    return;
+  }
+  let fileObj = null;
+  try {
+    fileObj = await getPlayableFile(taper);
+  } catch (err) {
+    showToast(err?.message || "Error al descargar audio desde la nube");
+    return;
+  }
+  if (!fileObj) {
+    showToast(`⚠️ "${taper.name}" necesita un archivo de audio`);
+    return;
+  }
+  queuedTrack.value = { uid, zone, index: slotIndex, taper, fileObj };
+  navigator.vibrate?.(30);
+  showToast(`⏭ Siguiente: ${taper.name}`);
+  // la deja lista en memoria sin tocar la que suena
+  try {
+    if ((taper.speed ?? 1) === 1)
+      await audioRef.value?.preload(fileObj, fileKeyOf(taper));
+  } catch {
+    // se decodifica al arrancar
+  }
+}
+
+// Inicia la canción "Siguiente" (desde un Cue si se indica). false si no hay
+function launchQueued(startAt = null) {
+  const queued = queuedTrack.value;
+  if (!queued) return false;
+  queuedTrack.value = null;
+  cancelCountdown();
+  executePlayTrack(queued.uid, queued.taper, queued.fileObj, true, startAt);
+  return true;
+}
+
+// Los Cues apuntan a la "Siguiente" si hay una; si no, a la que suena
+const cueTarget = computed(
+  () => queuedTrack.value?.taper || activeTaperRef.value
+);
+const cueRowCues = computed(() =>
+  cueTarget.value
+    ? normalizeHotCues(cueTarget.value.hotCues)
+    : [null, null, null, null, null]
+);
+const cueRowStart = computed(() =>
+  queuedTrack.value
+    ? (queuedTrack.value.taper.duration?.start || 0) / 1000
+    : activeTrackBounds.start || 0
+);
+
+/* ================= SAMPLER ================= */
+// Sonidos cortos que se montan encima de la canción sin interrumpirla.
+// Se editan con el mismo editor de botones (modo Editar).
+const SAMPLER_COUNT = 6;
+const samplerActive = ref({}); // índice -> true mientras suena
+const samplerPlayingCount = computed(
+  () => Object.keys(samplerActive.value).length
+);
+const samplerVoices = new Map(); // índice -> { source, gain }
+const samplerBuffers = new Map(); // clave de archivo -> AudioBuffer
+let samplerBus = null;
+
+function ensureSamplerBus() {
+  ensureAudioContext();
+  if (!samplerBus) {
+    samplerBus = audioCtx.createGain();
+    samplerBus.gain.value = masterVolumePct.value / 100;
+    samplerBus.connect(audioCtx.destination);
+  }
+  return samplerBus;
+}
+
+function markSampler(idx, on) {
+  const next = { ...samplerActive.value };
+  if (on) next[idx] = true;
+  else delete next[idx];
+  samplerActive.value = next;
+}
+
+function startSampler(idx, taper, buffer) {
+  const bus = ensureSamplerBus();
+  stopSampler(idx, 0.02); // si ya sonaba, vuelve a empezar
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  const rate = Math.min(2, Math.max(0.5, Number(taper.speed) || 1));
+  source.playbackRate.value = rate;
+
+  const startSec = Math.max(0, (taper.duration?.start || 0) / 1000);
+  const endRaw = (taper.duration?.end || 0) / 1000;
+  const endSec =
+    endRaw > startSec ? Math.min(endRaw, buffer.duration) : buffer.duration;
+  const span = Math.max(0.02, endSec - startSec);
+  const playSecs = span / rate;
+
+  const gain = audioCtx.createGain();
+  const vol = taper.volume ?? 1;
+  const now = audioCtx.currentTime;
+  let fin = Math.max(0, Number(taper.fadeInSec) || 0);
+  let fout = taper.loop ? 0 : Math.max(0, Number(taper.fadeOutSec) || 0);
+  if (fin + fout > playSecs) {
+    const k = playSecs / (fin + fout);
+    fin *= k;
+    fout *= k;
+  }
+  if (fin > 0) {
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(vol, now + fin);
+  } else {
+    gain.gain.setValueAtTime(vol, now);
+  }
+  if (fout > 0) {
+    gain.gain.setValueAtTime(vol, now + playSecs - fout);
+    gain.gain.linearRampToValueAtTime(0, now + playSecs);
+  }
+
+  source.connect(gain);
+  gain.connect(bus);
+  if (taper.loop) {
+    source.loop = true;
+    source.loopStart = startSec;
+    source.loopEnd = endSec;
+    source.start(0, startSec);
+  } else {
+    source.start(0, startSec, span);
+  }
+
+  const voice = { source, gain };
+  samplerVoices.set(idx, voice);
+  markSampler(idx, true);
+  source.onended = () => {
+    if (samplerVoices.get(idx) === voice) {
+      samplerVoices.delete(idx);
+      markSampler(idx, false);
+    }
+    try {
+      gain.disconnect();
+    } catch {
+      // ya estaba desconectado
+    }
+  };
+}
+
+function stopSampler(idx, fade = 0.04) {
+  const voice = samplerVoices.get(idx);
+  if (!voice || !audioCtx) return;
+  samplerVoices.delete(idx);
+  markSampler(idx, false);
+  const t = audioCtx.currentTime;
+  try {
+    voice.gain.gain.cancelScheduledValues(t);
+    voice.gain.gain.setValueAtTime(voice.gain.gain.value, t);
+    voice.gain.gain.linearRampToValueAtTime(0, t + fade);
+    voice.source.stop(t + fade + 0.01);
+  } catch {
+    // ya había terminado
+  }
+}
+
+function stopAllSamplers() {
+  for (const idx of Array.from(samplerVoices.keys())) stopSampler(idx);
+}
+
+// Al tocar se activa el audio del iPad dentro del gesto del usuario
+function onSamplerDown() {
+  if (!editMode.value) ensureSamplerBus();
+}
+
+async function onSamplerClick(idx) {
+  if (reorderMode.value) return;
+  if (editMode.value) {
+    await openButtonEditorModal("sampler", idx);
+    return;
+  }
+  const taper = getTaperAtSlot("sampler", idx);
+  if (!taper?.name) return;
+  ensureSamplerBus();
+
+  const key = fileKeyOf(taper);
+  // en loop, tocar otra vez lo detiene
+  if (taper.loop && samplerVoices.has(idx)) {
+    stopSampler(idx);
+    return;
+  }
+  let buffer = key ? samplerBuffers.get(key) : null;
+  if (!buffer) {
+    try {
+      const file = await getPlayableFile(taper);
+      if (!file) {
+        showToast(`⚠️ "${taper.name}" necesita un archivo de audio`);
+        return;
+      }
+      buffer = await audioRef.value.decode(file, key || file.name);
+      if (key) samplerBuffers.set(key, buffer);
+    } catch (e) {
+      console.warn("No se pudo leer el sample:", e);
+      showToast("⚠️ No se pudo leer el sample");
+      return;
+    }
+  }
+  startSampler(idx, taper, buffer);
+}
+
+// Deja los samplers decodificados para que suenen al instante
+async function prewarmSamplers() {
+  if (activeScreen.value !== "deskScreen") return;
+  for (const taper of currentProfile.value?.profile?.samplers || []) {
+    const key = fileKeyOf(taper);
+    if (!taper?.file || !key || samplerBuffers.has(key)) continue;
+    try {
+      const file = await getPlayableFile(taper);
+      if (!file) continue;
+      ensureAudioContext();
+      samplerBuffers.set(key, await audioRef.value.decode(file, key));
+    } catch {
+      // se resolverá al tocar el pad
+    }
+  }
+}
+watch([activeScreen, currentProfileIndex], prewarmSamplers);
 
 /* ================= 5 HOT CUES ================= */
 const activeHotCues = computed(() =>
@@ -3035,6 +3628,19 @@ const cueMarkers = computed(() => {
 });
 
 function onHotCueClick(cueIndex) {
+  // Con una canción "Siguiente" cargada, los Cues son su punto de inicio:
+  // si el Cue existe la inicia ya; si está vacío no hace nada
+  const queued = queuedTrack.value;
+  if (queued) {
+    if (editMode.value) {
+      showToast('Quita la canción "Siguiente" para editar los cues');
+      return;
+    }
+    const sec = normalizeHotCues(queued.taper.hotCues)[cueIndex];
+    if (typeof sec === "number") launchQueued(sec);
+    return;
+  }
+
   const track = activeTaperRef.value;
   const audio = audioRef.value;
   if (!track || !audio?.src) {
@@ -3062,6 +3668,8 @@ function onHotCueClick(cueIndex) {
     void audio.play();
     bannerText.value = `🔊 Sonando: ${track.name} [CUE ${cueIndex + 1}]`;
   } else {
+    // canción solo cargada o en pausa: un Cue vacío no hace nada
+    if (audio.paused) return;
     const currentSec = Math.max(
       activeTrackBounds.start || 0,
       audio.currentTime || 0
@@ -3075,7 +3683,7 @@ function onHotCueClick(cueIndex) {
 }
 
 function clearHotCue(cueIndex) {
-  const track = activeTaperRef.value;
+  const track = cueTarget.value;
   if (!track) return;
   track.hotCues = normalizeHotCues(track.hotCues);
   if (track.hotCues[cueIndex] === null) return;
@@ -3216,43 +3824,29 @@ async function openButtonEditorModal(zone, slotIndex) {
         speed: 1.0,
         loop: false,
         delaySec: 0,
+        fadeInSec: 0,
+        fadeOutSec: 0,
         effect: "none",
         duration: { start: 0, end: 0 },
         hotCues: [null, null, null, null, null],
         file: null
       };
+  modalTempData.value.fadeInSec = Number(modalTempData.value.fadeInSec) || 0;
+  modalTempData.value.fadeOutSec = Number(modalTempData.value.fadeOutSec) || 0;
 
   modalTempData.value.hotCues = normalizeHotCues(modalTempData.value.hotCues);
   modalDelayEnabled.value = (modalTempData.value.delaySec || 0) > 0;
   modalVolPct.value = Math.round((modalTempData.value.volume ?? 1.0) * 100);
   modalPreviewPlaying.value = false;
 
-  modalTempFile = modalTempData.value.file
-    ? await resolveAudioFile({
-        filename: modalTempData.value.file.filename,
-        hash: modalTempData.value.file.hash,
-        audioFilesMap
-      })
-    : null;
+  modalTempFile = null;
   modalTempBuffer = null;
-  modalWaveStatus.value = modalTempFile ? "loading" : "empty";
+  modalWaveStatus.value = modalTempData.value.file ? "loading" : "empty";
 
   editorModalOpen.value = true;
   await nextTick();
-
-  if (modalTempFile) {
-    drawModalWaveform(); // "Cargando onda..."
-    const file = modalTempFile;
-    const buffer = await decodeAudioFile(file, fileKeyOf(modalTempData.value));
-    if (file !== modalTempFile) return; // ya se abrió otro botón
-    modalTempBuffer = buffer;
-    if (!modalTempData.value.duration.end && modalTempBuffer) {
-      modalTempData.value.duration.end = Math.round(
-        modalTempBuffer.duration * 1000
-      );
-    }
-  }
-  drawModalWaveform();
+  drawModalWaveform(); // "Cargando onda..."
+  await loadModalBuffer();
 }
 
 function closeEditorModal() {
@@ -3264,16 +3858,66 @@ function closeEditorModal() {
 // "empty" | "loading" | "error": mensaje del editor cuando no hay onda
 const modalWaveStatus = ref("empty");
 
-async function decodeAudioFile(fileObj, cacheKey) {
+async function decodeAudioFile(fileObj, cacheKey, silent = false) {
   try {
     ensureAudioContext();
     return await audioRef.value.decode(fileObj, cacheKey || fileObj.name);
   } catch (e) {
     console.warn("Error decodificando audio:", e);
     modalWaveStatus.value = "error";
-    showToast(`⚠️ No se pudo leer la onda (${e?.name || "error"})`);
+    if (!silent)
+      showToast(`⚠️ No se pudo leer la onda (${e?.name || "error"})`);
     return null;
   }
+}
+
+const waitMs = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/* Busca el archivo y decodifica la onda del editor, con reintentos.
+   En el iPad, justo después de iniciar sesión el audio puede estar todavía
+   descargándose o la memoria ocupada: se reintenta en vez de quedarse vacío. */
+async function loadModalBuffer() {
+  const data = modalTempData.value;
+  if (!data?.file) return;
+  modalWaveStatus.value = "loading";
+  drawModalWaveform();
+
+  let buffer = null;
+  for (let attempt = 0; attempt < 3 && !buffer; attempt++) {
+    if (modalTempData.value !== data) return; // se abrió otro botón
+    try {
+      if (!modalTempFile) {
+        modalTempFile = await resolveAudioFile({
+          filename: data.file.filename,
+          hash: data.file.hash,
+          audioFilesMap
+        });
+      }
+      if (modalTempFile) {
+        buffer = await decodeAudioFile(
+          modalTempFile,
+          fileKeyOf(data),
+          attempt < 2
+        );
+      }
+    } catch (e) {
+      console.warn("No se pudo cargar el audio del editor:", e);
+      modalTempFile = null;
+    }
+    if (!buffer) await waitMs(700 * (attempt + 1));
+  }
+  if (modalTempData.value !== data) return;
+  if (!buffer) {
+    modalWaveStatus.value = "error";
+    drawModalWaveform();
+    return;
+  }
+  modalTempBuffer = buffer;
+  if (!data.duration) data.duration = { start: 0, end: 0 };
+  if (!data.duration.end) {
+    data.duration.end = Math.round(buffer.duration * 1000);
+  }
+  drawModalWaveform();
 }
 
 /* Magic Studio modifica las muestras: trabaja sobre una copia */
@@ -3494,10 +4138,12 @@ function toggleModalPreview() {
     return;
   }
   audioRef.value?.pause();
+  ensureAudioContext();
+  connectPreviewAudio();
   preview.src = URL.createObjectURL(modalTempFile);
   preview.currentTime = (modalTempData.value.duration?.start || 0) / 1000;
   preview.playbackRate = Number(modalTempData.value.speed ?? 1.0);
-  preview.volume = Math.min(1, modalVolPct.value / 100);
+  applyPreviewGain(true);
   void preview.play();
   modalPreviewPlaying.value = true;
 }
@@ -3519,9 +4165,7 @@ function onPreviewTimeUpdate() {
 function onModalVolInput() {
   if (!modalTempData.value) return;
   modalTempData.value.volume = modalVolPct.value / 100;
-  if (previewAudioRef.value) {
-    previewAudioRef.value.volume = Math.min(1, modalVolPct.value / 100);
-  }
+  applyPreviewGain();
 }
 
 function onModalSpeedInput() {
@@ -3541,6 +4185,11 @@ function clearEditingSlot() {
   if (info.zone === "left") {
     const desk = pObj.desks[currentDeskIndex.value];
     desk.tapers = desk.tapers.filter(taper => taper.index !== info.slotIndex);
+  } else if (info.zone === "sampler") {
+    stopSampler(info.slotIndex);
+    pObj.profile.samplers = (pObj.profile.samplers || []).filter(
+      s => s.index !== info.slotIndex
+    );
   } else {
     pObj.profile.statics = (pObj.profile.statics || []).filter(
       s => s.index !== info.slotIndex
@@ -3570,6 +4219,8 @@ function saveEditingSlot() {
       : 0,
     volume: modalVolPct.value / 100,
     speed: Number(temp.speed ?? 1.0),
+    fadeInSec: Math.max(0, Number(temp.fadeInSec) || 0),
+    fadeOutSec: Math.max(0, Number(temp.fadeOutSec) || 0),
     hotCues: normalizeHotCues(temp.hotCues)
   };
 
@@ -3577,6 +4228,12 @@ function saveEditingSlot() {
     const desk = pObj.desks[currentDeskIndex.value];
     desk.tapers = desk.tapers.filter(taper => taper.index !== info.slotIndex);
     desk.tapers.push(savedObj);
+  } else if (info.zone === "sampler") {
+    stopSampler(info.slotIndex);
+    pObj.profile.samplers = (pObj.profile.samplers || []).filter(
+      s => s.index !== info.slotIndex
+    );
+    pObj.profile.samplers.push(savedObj);
   } else {
     pObj.profile.statics = (pObj.profile.statics || []).filter(
       s => s.index !== info.slotIndex
@@ -3592,6 +4249,7 @@ function saveEditingSlot() {
   editorModalOpen.value = false;
   showToast(`✅ "${name}" guardado y sincronizando`);
   void prewarmDesk();
+  void prewarmSamplers();
 }
 
 /* ================= MAGIC STUDIO ================= */
@@ -3706,19 +4364,20 @@ async function studioUndo() {
 }
 
 function applyStudioFade(isFadeIn) {
-  if (!studioBuffer) return;
-  const sr = studioBuffer.sampleRate;
-  const samples = Math.min(studioBuffer.length, Math.floor(sr * 1.5));
-  for (let ch = 0; ch < studioBuffer.numberOfChannels; ch++) {
-    const data = studioBuffer.getChannelData(ch);
-    for (let i = 0; i < samples; i++) {
-      const gain = i / samples;
-      if (isFadeIn) data[i] *= gain;
-      else data[studioBuffer.length - 1 - i] *= gain;
-    }
-  }
-  drawStudioWaveforms();
-  showToast(isFadeIn ? "📈 Fade In aplicado" : "📉 Fade Out aplicado");
+  const t = modalTempData.value;
+  if (!t) return;
+  const key = isFadeIn ? "fadeInSec" : "fadeOutSec";
+  t[key] = Number(t[key]) > 0 ? 0 : 1.5; // toca para activar / quitar
+  const on = t[key] > 0;
+  showToast(
+    isFadeIn
+      ? on
+        ? "📈 Fade In activado (1.5 s)"
+        : "Fade In quitado"
+      : on
+        ? "📉 Fade Out activado (1.5 s)"
+        : "Fade Out quitado"
+  );
 }
 
 function drawStudioWaveforms(playheadSec = null) {
@@ -3936,7 +4595,7 @@ onMounted(async () => {
   audioRef.value = createShowPlayer({
     element: mediaElRef.value,
     getContext: () => audioCtx,
-    getInput: () => filterNode,
+    getInput: () => fadeNode,
     on: {
       play: onAudioPlay,
       pause: () => (isPlaying.value = false),
@@ -3946,6 +4605,10 @@ onMounted(async () => {
     }
   });
   loadState();
+  fadeTimer = setInterval(() => {
+    fadeTick();
+    previewFadeTick();
+  }, 40);
   await hydrateAudioMapFromDexie(audioFilesMap);
   document.addEventListener("visibilitychange", onVisible);
   void refreshFromCloud();
@@ -3955,6 +4618,7 @@ const handleCloudShowsUpdated = async () => {
   loadState();
   await hydrateAudioMapFromDexie(audioFilesMap);
   void prewarmDesk();
+  void prewarmSamplers();
 };
 if (typeof window !== "undefined") {
   window.addEventListener(
@@ -3979,6 +4643,10 @@ onBeforeUnmount(() => {
     );
   }
   document.removeEventListener("visibilitychange", onVisible);
+  window.removeEventListener("showbeat:cloud-audio-ready", onCloudAudioReady);
+  clearInterval(fadeTimer);
+  stopVolHold();
+  stopAllSamplers();
   endDrag();
   stopStudioPlayback();
   audioRef.value?.dispose();
@@ -4395,19 +5063,52 @@ input[type="range"] {
   font-size: 1.35rem;
   cursor: pointer;
 }
+.vol-step {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--sb-ivory);
+  font-size: 1.2rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.vol-step:active {
+  background: var(--sb-gold);
+  color: var(--sb-ink);
+}
 .vol-slider {
   appearance: none;
+  -webkit-appearance: none;
   width: 130px;
-  height: 8px;
+  height: 10px;
   border-radius: 99px;
+  touch-action: none;
   background: linear-gradient(var(--sb-gold), var(--sb-gold)) 0 0 / var(--pct)
     100% no-repeat rgba(255, 255, 255, 0.2);
   cursor: pointer;
 }
 .vol-slider::-webkit-slider-thumb {
   appearance: none;
-  width: 18px;
-  height: 18px;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sb-ivory);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.vol-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
   border-radius: 50%;
   background: var(--sb-ivory);
 }
@@ -4693,6 +5394,137 @@ input[type="range"] {
   font-variant-numeric: tabular-nums;
 }
 
+.sampler-section {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sampler-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  color: var(--sb-muted);
+  font: 800 0.72rem var(--sb-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sampler-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sampler-stop {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--sb-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sb-ivory);
+  cursor: pointer;
+}
+.sampler-stop:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Botones bajitos (como los de abajo) pero largos */
+.sampler-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.sampler-pad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--sb-line);
+  border-radius: 10px;
+  background: var(--sb-surface);
+  color: var(--sb-ivory);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  font: 700 0.85rem var(--sb-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sampler-pad:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.sampler-pad.empty {
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--sb-muted);
+  border: 1.5px dashed rgba(247, 244, 234, 0.25);
+  box-shadow: none;
+}
+.sampler-pad.playing {
+  background: var(--sb-gold) !important;
+  color: var(--sb-ink) !important;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 16px rgba(244, 182, 63, 0.7);
+}
+.sampler-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sampler-empty {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+.sampler-tag {
+  opacity: 0.7;
+  font-size: 1rem;
+}
+.edit-mode-active .sampler-pad {
+  outline: 2px dashed var(--sb-gold);
+  outline-offset: -4px;
+}
+.pad.queued {
+  outline: 3px solid #38bdf8;
+  outline-offset: -5px;
+}
+.queue-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font: 700 0.78rem var(--sb-body);
+}
+.queue-note .truncate {
+  flex: 1;
+  min-width: 0;
+}
+.queue-note button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.hot-cue-row.for-queued .hot-cue {
+  outline: 2px solid #38bdf8;
+  outline-offset: -3px;
+}
 .hot-cue-row {
   flex: 1;
   display: grid;

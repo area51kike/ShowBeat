@@ -1,4 +1,19 @@
 // app global css
+// Sin zoom por doble toque ni pellizco (la app es una consola táctil)
+html,
+body,
+button,
+.q-page {
+  touch-action: manipulation;
+}
+
+// Los campos de texto en 16 px evitan que iOS haga zoom al enfocarlos
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
+
 // Colores de ShowBeat: tapete de magia, cartas marfil, rojo de naipe y dorado
 :root {
   --sb-felt: #0e3b36;

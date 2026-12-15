@@ -79,7 +79,13 @@ export async function getAudioBlob(hash) {
     throw new Error(`No se pudo descargar el audio desde R2 (${res.status})`);
   }
 
-  const blob = await res.blob();
+  // Se guarda como datos en memoria y con tipo audio/*: Safari/iPad a veces no
+  // lee ni reproduce un Blob sin tipo o con application/octet-stream
+  const data = await res.arrayBuffer();
+  const headerType = res.headers.get("content-type") || "";
+  const blob = new Blob([data], {
+    type: headerType.startsWith("audio/") ? headerType : "audio/mpeg"
+  });
   await db.audios.put({
     hash,
     mimeType: blob.type || "audio/mpeg",

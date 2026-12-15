@@ -13,6 +13,9 @@ function extractHashesFromShow(show) {
   for (const t of statics) {
     if (t?.file?.hash) hashes.add(t.file.hash);
   }
+  for (const t of show?.profile?.samplers || []) {
+    if (t?.file?.hash) hashes.add(t.file.hash);
+  }
   for (const d of desks) {
     for (const t of d?.tapers || []) {
       if (t?.file?.hash) hashes.add(t.file.hash);
@@ -158,6 +161,12 @@ export async function pullAllUserShowsFromCloud() {
       try {
         await downloadAudioWithRetry(hash);
         downloaded++;
+        if (typeof window !== "undefined") {
+          // las ondas pendientes se pueden dibujar sin esperar al último audio
+          window.dispatchEvent(
+            new CustomEvent("showbeat:cloud-audio-ready", { detail: { hash } })
+          );
+        }
       } catch (err) {
         console.warn(`[ShowBeat] No se pudo descargar el audio ${hash}:`, err);
         failed.push({ hash, message: err?.message || String(err) });

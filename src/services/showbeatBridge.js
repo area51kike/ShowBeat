@@ -102,7 +102,7 @@ export async function resolveAudioFile({ filename, hash, audioFilesMap }) {
   if (!hash) return null;
   const blob = await getAudioBlob(hash);
   const file = new File([blob], filename || `${hash}.mp3`, {
-    type: blob.type || "audio/mpeg"
+    type: blob.type?.startsWith("audio/") ? blob.type : "audio/mpeg"
   });
   if (filename) audioFilesMap.set(filename, file);
   return file;
@@ -113,6 +113,7 @@ export async function hydrateAudioMapFromDexie(audioFilesMap) {
   for (const show of shows) {
     const allTapers = [
       ...(show.profile?.statics || []),
+      ...(show.profile?.samplers || []),
       ...(show.desks || []).flatMap(d => d.tapers || [])
     ];
     for (const t of allTapers) {
@@ -126,7 +127,9 @@ export async function hydrateAudioMapFromDexie(audioFilesMap) {
           audioFilesMap.set(
             t.file.filename,
             new File([local.blob], t.file.originalName || t.file.filename, {
-              type: local.mimeType || "audio/mpeg"
+              type: local.mimeType?.startsWith("audio/")
+                ? local.mimeType
+                : "audio/mpeg"
             })
           );
         }
@@ -140,6 +143,9 @@ function hashesOfShow(show) {
   const statics = show?.profile?.statics || [];
   const desks = show?.desks || [];
   statics.forEach(t => t?.file?.hash && out.add(t.file.hash));
+  (show?.profile?.samplers || []).forEach(
+    t => t?.file?.hash && out.add(t.file.hash)
+  );
   desks.forEach(d =>
     (d?.tapers || []).forEach(t => t?.file?.hash && out.add(t.file.hash))
   );

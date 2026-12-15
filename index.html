@@ -8,7 +8,7 @@
     <meta name="format-detection" content="telephone=no" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0b192c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -51,11 +51,23 @@
       sizes="180x180"
       href="icons/apple-icon-180x180.png"
     />
-    <link
-      rel="mask-icon"
-      href="icons/safari-pinned-tab.svg"
-      color="#0b192c"
-    />
+    <link rel="mask-icon" href="icons/safari-pinned-tab.svg" color="#0b192c" />
+    <script>
+      // iOS/iPadOS ignora user-scalable=no: se bloquea el zoom por gestos a mano
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function (name) {
+        document.addEventListener(name, function (e) {
+          e.preventDefault();
+        });
+      });
+      // pellizco con dos dedos
+      document.addEventListener(
+        "touchmove",
+        function (e) {
+          if (e.touches.length > 1) e.preventDefault();
+        },
+        { passive: false }
+      );
+    </script>
   </head>
   <body>
     <!-- quasar:entry-point -->
