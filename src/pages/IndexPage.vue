@@ -130,6 +130,13 @@
             >
               <q-icon name="play_circle" />{{ t.optPlayback }}
             </button>
+            <button
+              class="nav-item"
+              :class="{ active: settingsView === 'appearance' }"
+              @click="settingsSubView = 'appearance'"
+            >
+              <q-icon name="palette" />{{ t.optAppearance }}
+            </button>
             <button class="nav-item" @click="toggleLanguage">
               <q-icon name="language" />{{
                 appState.language === "es"
@@ -213,6 +220,90 @@
                 {{ t.cue1Label }}:
                 {{ appState.startAtCue1 ? t.on : t.off }}
               </button>
+
+              <p class="settings-sub">{{ t.silentHelp }}</p>
+              <button
+                type="button"
+                class="btn"
+                :class="{ 'btn-gold': appState.playInSilent }"
+                :aria-pressed="appState.playInSilent"
+                @click="togglePlayInSilent"
+              >
+                <q-icon
+                  :name="appState.playInSilent ? 'toggle_on' : 'toggle_off'"
+                />
+                {{ t.silentLabel }}:
+                {{ appState.playInSilent ? t.on : t.off }}
+              </button>
+
+              <p class="settings-sub">{{ t.wakeHelp }}</p>
+              <button
+                type="button"
+                class="btn"
+                :class="{ 'btn-gold': appState.keepScreenOn }"
+                :aria-pressed="appState.keepScreenOn"
+                @click="toggleKeepScreenOn"
+              >
+                <q-icon
+                  :name="appState.keepScreenOn ? 'toggle_on' : 'toggle_off'"
+                />
+                {{ t.wakeLabel }}:
+                {{ appState.keepScreenOn ? t.on : t.off }}
+              </button>
+            </template>
+
+            <template v-else-if="settingsView === 'appearance'">
+              <h3>Colores de la app</h3>
+              <p
+                >Elige cómo se ve ShowBeat. Se guarda solo en este
+                dispositivo.</p
+              >
+              <div class="theme-grid">
+                <button
+                  v-for="th in THEMES"
+                  :key="th.id"
+                  type="button"
+                  class="theme-card"
+                  :class="{ selected: appState.theme === th.id }"
+                  :aria-pressed="appState.theme === th.id"
+                  @click="setTheme(th.id)"
+                >
+                  <span
+                    class="theme-preview"
+                    :style="{ backgroundColor: th.vars.felt }"
+                  >
+                    <i :style="{ backgroundColor: th.vars.surface }"></i>
+                    <i :style="{ backgroundColor: th.vars.ivory }"></i>
+                    <i :style="{ backgroundColor: th.vars.red }"></i>
+                    <i :style="{ backgroundColor: th.vars.gold }"></i>
+                  </span>
+                  <span>{{ th.name }}</span>
+                </button>
+              </div>
+
+              <h3 class="settings-sub">Forma de los botones</h3>
+              <div class="theme-grid">
+                <button
+                  v-for="st in PAD_STYLES"
+                  :key="st.id"
+                  type="button"
+                  class="theme-card"
+                  :class="{ selected: appState.padStyle === st.id }"
+                  :aria-pressed="appState.padStyle === st.id"
+                  @click="setPadStyle(st.id)"
+                >
+                  <span class="theme-preview shape-preview">
+                    <b
+                      class="shape-demo"
+                      :style="{
+                        borderRadius: st.radius,
+                        boxShadow: st.flat ? 'none' : '0 3px 0 rgba(0,0,0,.35)'
+                      }"
+                    ></b>
+                  </span>
+                  <span>{{ st.name }}</span>
+                </button>
+              </div>
             </template>
 
             <template v-else-if="settingsView === 'manual'">
@@ -285,7 +376,8 @@
         :class="{
           active: activeScreen === 'deskScreen',
           'edit-mode-active': editMode,
-          'reorder-mode-active': reorderMode
+          'reorder-mode-active': reorderMode,
+          'paint-mode-active': paintMode
         }"
       >
         <div class="top-bar">
@@ -334,6 +426,15 @@
               @click="toggleReorderMode"
             >
               <q-icon name="open_with" /><span>{{ t.reorderMode }}</span>
+            </button>
+            <button
+              class="btn btn-mode"
+              :class="{ on: paintMode }"
+              :aria-pressed="paintMode"
+              title="Pintar varios botones del mismo color"
+              @click="togglePaintMode"
+            >
+              <q-icon name="palette" /><span>{{ t.paintMode }}</span>
             </button>
           </div>
 
@@ -417,6 +518,38 @@
           </div>
         </div>
 
+        <!-- BARRA DE PINTAR -->
+        <div v-if="paintMode" class="paint-bar">
+          <span
+            class="paint-current"
+            :style="{ backgroundColor: paintColor }"
+            aria-hidden="true"
+          ></span>
+          <ColorPalette
+            v-model="paintColor"
+            :recent="recentColors"
+            class="paint-palette"
+          />
+          <div class="paint-actions">
+            <button
+              class="btn"
+              :disabled="!paintHistory.length"
+              @click="undoPaint"
+            >
+              <q-icon name="undo" />Deshacer
+            </button>
+            <button class="btn" @click="paintAll('desk')">
+              <q-icon name="format_color_fill" />Toda la mesa
+            </button>
+            <button class="btn" @click="paintAll('show')">
+              <q-icon name="select_all" />Todo el show
+            </button>
+            <button class="btn btn-gold" @click="togglePaintMode">
+              <q-icon name="check" />Listo
+            </button>
+          </div>
+        </div>
+
         <div class="main-grid">
           <!-- 16 casillas de la mesa -->
           <div
@@ -432,6 +565,7 @@
               :class="padClasses('left', i - 1)"
               :style="getSlotCustomStyle(getTaperAtSlot('left', i - 1))"
               data-zone="left"
+              :data-paint="`left:${i - 1}`"
               :data-index="i - 1"
               @click="onSlotClick('left', i - 1)"
               @pointerdown="onSlotPointerDown($event, 'left', i - 1)"
@@ -584,6 +718,7 @@
                 :class="padClasses('right', i - 1)"
                 :style="getSlotCustomStyle(getTaperAtSlot('right', i - 1))"
                 data-zone="right"
+                :data-paint="`right:${i - 1}`"
                 :data-index="i - 1"
                 @click="onSlotClick('right', i - 1)"
                 @pointerdown="onSlotPointerDown($event, 'right', i - 1)"
@@ -685,12 +820,13 @@
                   :key="`S-${i - 1}`"
                   type="button"
                   class="sampler-pad"
+                  :data-paint="`sampler:${i - 1}`"
                   :class="{
                     empty: !getTaperAtSlot('sampler', i - 1)?.name,
                     playing: Boolean(samplerActive[i - 1])
                   }"
                   :style="getSlotCustomStyle(getTaperAtSlot('sampler', i - 1))"
-                  @pointerdown="onSamplerDown(i - 1)"
+                  @pointerdown="onSamplerDown($event)"
                   @click="onSamplerClick(i - 1)"
                   @contextmenu.prevent
                 >
@@ -1047,29 +1183,11 @@
               placeholder="Nombre del botón (ej. Inicio)"
               class="field"
             />
-            <div class="color-row">
+            <div class="color-field">
               <span>Color</span>
-              <button
-                v-for="c in [
-                  '#ffffff',
-                  '#38bdf8',
-                  '#4ade80',
-                  '#facc15',
-                  '#f472b6'
-                ]"
-                :key="c"
-                type="button"
-                class="swatch"
-                :class="{ selected: modalTempData.color === c }"
-                :style="{ backgroundColor: c }"
-                :aria-label="`Color ${c}`"
-                @click="modalTempData.color = c"
-              ></button>
-              <input
+              <ColorPalette
                 v-model="modalTempData.color"
-                type="color"
-                class="color-native"
-                aria-label="Otro color"
+                :recent="recentColors"
               />
             </div>
             <div class="two-col">
@@ -1415,8 +1533,33 @@ import UserManual from "../components/UserManual.vue";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
 import { createShowPlayer } from "../services/showPlayer";
+import ColorPalette from "../components/ColorPalette.vue";
+import { setKeepScreenOn } from "../services/wakeLock";
+import {
+  enableSilentModePlayback,
+  disableSilentModePlayback
+} from "../services/silentMode";
+import {
+  THEMES,
+  PAD_STYLES,
+  DEFAULT_THEME,
+  DEFAULT_PAD_STYLE,
+  isValidTheme,
+  isValidPadStyle,
+  applyAppearance,
+  loadRecentColors,
+  pushRecentColor
+} from "../services/themes";
 
 const STORAGE_KEY = "showbeat_state_v1";
+
+// Aplica el tema guardado antes de dibujar, para que no parpadee
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  applyAppearance(saved.theme, saved.padStyle);
+} catch {
+  applyAppearance(DEFAULT_THEME, DEFAULT_PAD_STYLE);
+}
 const HOT_CUE_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4"];
 const AUDIO_RE = /\.(m4a|mp3|wav|ogg|aac|flac|opus)$/i;
 
@@ -1432,11 +1575,19 @@ const I18N = {
     optFromFile: "Importar Show desde ZIP",
     editMode: "Editar",
     reorderMode: "Ordenar",
+    paintMode: "Pintar",
+    optAppearance: "Apariencia",
     optManual: "Manual de usuario",
     optCredits: "Créditos",
     creator: "Creador",
     tester: "Tester",
     optPlayback: "Reproducción",
+    wakeLabel: "Pantalla siempre encendida",
+    wakeHelp:
+      "Mientras estás en la mesa, la pantalla no se apaga ni se bloquea sola. Gasta más batería: conviene tener el equipo conectado.",
+    silentLabel: "Sonar con el modo silencio",
+    silentHelp:
+      "En iPhone y iPad, la app suena aunque el interruptor de silencio esté activado. El volumen del equipo sí tiene que estar subido.",
     cue1Label: "Sonar siempre en Cue 1",
     cue1Help:
       "Al reproducir una canción, empieza en su Cue 1. Si no tiene Cue 1, empieza desde el inicio.",
@@ -1454,11 +1605,19 @@ const I18N = {
     optFromFile: "Import Show from ZIP",
     editMode: "Edit",
     reorderMode: "Reorder",
+    paintMode: "Paint",
+    optAppearance: "Appearance",
     optManual: "User manual",
     optCredits: "Credits",
     creator: "Creator",
     tester: "Tester",
     optPlayback: "Playback",
+    wakeLabel: "Keep screen on",
+    wakeHelp:
+      "While you are on the desk, the screen will not turn off or lock by itself. It uses more battery, so keep the device plugged in.",
+    silentLabel: "Play in silent mode",
+    silentHelp:
+      "On iPhone and iPad, the app plays even when the silent switch is on. The device volume still has to be up.",
     cue1Label: "Always start at Cue 1",
     cue1Help:
       "When a song plays, it starts at its Cue 1. Songs without a Cue 1 start from the beginning.",
@@ -1471,6 +1630,10 @@ const appState = reactive({
   magicianName: "",
   language: "es",
   startAtCue1: false,
+  playInSilent: true,
+  keepScreenOn: true,
+  theme: DEFAULT_THEME,
+  padStyle: DEFAULT_PAD_STYLE,
   profiles: []
 });
 
@@ -1753,6 +1916,10 @@ function persistState(syncCurrentShow = false) {
       magicianName: appState.magicianName,
       language: appState.language,
       startAtCue1: appState.startAtCue1,
+      playInSilent: appState.playInSilent,
+      keepScreenOn: appState.keepScreenOn,
+      theme: appState.theme,
+      padStyle: appState.padStyle,
       profiles: cleanProfiles
     });
     localStorage.setItem(STORAGE_KEY, serialized);
@@ -1784,6 +1951,12 @@ function loadState() {
         appState.magicianName = parsed.magicianName || "";
         appState.language = parsed.language || "es";
         appState.startAtCue1 = Boolean(parsed.startAtCue1);
+        appState.playInSilent = parsed.playInSilent !== false;
+        appState.keepScreenOn = parsed.keepScreenOn !== false;
+        if (isValidTheme(parsed.theme)) appState.theme = parsed.theme;
+        if (isValidPadStyle(parsed.padStyle))
+          appState.padStyle = parsed.padStyle;
+        applyAppearance(appState.theme, appState.padStyle);
         appState.profiles = parsed.profiles;
         accountNameDraft.value = appState.magicianName;
         return;
@@ -1848,6 +2021,30 @@ function toggleLanguage() {
   persistState(false);
 }
 
+function togglePlayInSilent() {
+  appState.playInSilent = !appState.playInSilent;
+  if (appState.playInSilent) enableSilentModePlayback();
+  else disableSilentModePlayback();
+  persistState(false);
+}
+
+function toggleKeepScreenOn() {
+  appState.keepScreenOn = !appState.keepScreenOn;
+  persistState(false);
+}
+
+// La pantalla se queda encendida solo mientras se usa la mesa o el estudio
+watch(
+  [activeScreen, () => appState.keepScreenOn],
+  ([screen, enabled]) => {
+    setKeepScreenOn(
+      enabled && (screen === "deskScreen" || screen === "studioScreen")
+    );
+  },
+  { immediate: true }
+);
+onBeforeUnmount(() => setKeepScreenOn(false));
+
 function toggleStartAtCue1() {
   appState.startAtCue1 = !appState.startAtCue1;
   persistState(false);
@@ -1865,6 +2062,143 @@ function restoreFactoryDefaults() {
   persistState(false);
   settingsSubView.value = null;
   showToast("🔄 Proyecto restaurado");
+}
+
+/* ================= APARIENCIA, COLORES Y PINTAR BOTONES ================= */
+function setTheme(id) {
+  if (!isValidTheme(id)) return;
+  appState.theme = id;
+  applyAppearance(appState.theme, appState.padStyle);
+  persistState(false);
+}
+
+function setPadStyle(id) {
+  if (!isValidPadStyle(id)) return;
+  appState.padStyle = id;
+  applyAppearance(appState.theme, appState.padStyle);
+  persistState(false);
+}
+
+// Colores usados hace poco (solo en este dispositivo)
+const recentColors = ref(loadRecentColors());
+function rememberColor(color) {
+  recentColors.value = pushRecentColor(color);
+}
+
+// Modo Pintar: se elige un color y se pintan varios botones de una vez
+const paintMode = ref(false);
+const paintColor = ref("#38bdf8");
+const paintHistory = shallowRef([]); // cada tanda: [{ taper, prev }]
+let paintStroke = null;
+
+const sameColor = (a, b) =>
+  String(a || "#ffffff").toLowerCase() === String(b || "#ffffff").toLowerCase();
+
+function togglePaintMode() {
+  if (paintMode.value) {
+    stopPaintMode();
+    return;
+  }
+  if (reorderMode.value) toggleReorderMode();
+  editMode.value = false;
+  paintMode.value = true;
+  showToast("🎨 Elige un color y toca o arrastra sobre los botones");
+}
+
+function stopPaintMode() {
+  endPaintStroke();
+  paintMode.value = false;
+  paintHistory.value = [];
+}
+
+function pushPaintBatch(batch) {
+  if (batch.length)
+    paintHistory.value = [...paintHistory.value.slice(-29), batch];
+}
+
+function undoPaint() {
+  const stack = paintHistory.value;
+  const batch = stack[stack.length - 1];
+  if (!batch) return;
+  batch.forEach(({ taper, prev }) => {
+    taper.color = prev;
+  });
+  paintHistory.value = stack.slice(0, -1);
+  persistState(true);
+  showToast("↩️ Pintura deshecha");
+}
+
+function paintSlot(zone, index) {
+  const taper = getTaperAtSlot(zone, index);
+  if (!taper?.name || sameColor(taper.color, paintColor.value)) return;
+  paintStroke.batch.push({ taper, prev: taper.color || "#ffffff" });
+  taper.color = paintColor.value;
+}
+
+function paintAt(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const pad = el?.closest("[data-paint]");
+  if (!pad) return;
+  const [zone, index] = pad.dataset.paint.split(":");
+  paintSlot(zone, Number(index));
+}
+
+function startPaintStroke(e) {
+  if (e.button !== 0) return;
+  endPaintStroke();
+  paintStroke = { pointerId: e.pointerId, batch: [] };
+  paintAt(e);
+  window.addEventListener("pointermove", onPaintMove);
+  window.addEventListener("pointerup", endPaintStroke);
+  window.addEventListener("pointercancel", endPaintStroke);
+}
+
+function onPaintMove(e) {
+  if (!paintStroke || e.pointerId !== paintStroke.pointerId) return;
+  paintAt(e);
+}
+
+function endPaintStroke() {
+  window.removeEventListener("pointermove", onPaintMove);
+  window.removeEventListener("pointerup", endPaintStroke);
+  window.removeEventListener("pointercancel", endPaintStroke);
+  const stroke = paintStroke;
+  paintStroke = null;
+  if (!stroke?.batch.length) return;
+  pushPaintBatch(stroke.batch);
+  rememberColor(paintColor.value);
+  persistState(true);
+}
+
+// scope: "desk" = los botones de esta mesa; "show" = todo el show
+function paintAll(scope) {
+  const pObj = currentProfile.value;
+  if (!pObj) return;
+  const batch = [];
+  const apply = list =>
+    (list || []).forEach(taper => {
+      if (!taper?.name || sameColor(taper.color, paintColor.value)) return;
+      batch.push({ taper, prev: taper.color || "#ffffff" });
+      taper.color = paintColor.value;
+    });
+
+  apply(pObj.desks[currentDeskIndex.value]?.tapers);
+  if (scope === "show") {
+    pObj.desks.forEach((d, i) => {
+      if (i !== currentDeskIndex.value) apply(d.tapers);
+    });
+    apply(pObj.profile.statics);
+    apply(pObj.profile.samplers);
+  }
+
+  if (!batch.length) {
+    showToast("Esos botones ya tienen ese color");
+    return;
+  }
+  pushPaintBatch(batch);
+  rememberColor(paintColor.value);
+  persistState(true);
+  showToast(`🎨 ${batch.length} botones pintados`);
 }
 
 /* ================= ADMINISTRAR SHOWS Y NUBE ================= */
@@ -2143,6 +2477,7 @@ function getSlotCustomStyle(taper) {
 
 function toggleEditMode() {
   if (reorderMode.value) toggleReorderMode();
+  stopPaintMode();
   editMode.value = !editMode.value;
   showToast(
     editMode.value
@@ -2251,6 +2586,7 @@ function deleteDeskPage() {
 
 function ensureAudioContext() {
   const element = mediaElRef.value;
+  if (appState.playInSilent) enableSilentModePlayback(); // suena con el modo silencio del iPad
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioContextClass();
@@ -2616,12 +2952,16 @@ function resetReorder() {
 // Al salir de Ordenar se conserva el historial: al volver se puede deshacer
 function toggleReorderMode() {
   reorderMode.value = !reorderMode.value;
-  if (reorderMode.value) editMode.value = false;
+  if (reorderMode.value) {
+    editMode.value = false;
+    stopPaintMode();
+  }
   endDrag();
   picked.value = null;
 }
 
 function leaveDesk() {
+  stopPaintMode();
   reorderMode.value = false;
   endDrag();
   picked.value = null;
@@ -2651,6 +2991,10 @@ function handleReorderTap(zone, index) {
 
 function onSlotPointerDown(e, zone, index) {
   suppressClick = false;
+  if (paintMode.value) {
+    startPaintStroke(e);
+    return;
+  }
   if (!reorderMode.value) {
     startLongPress(e, zone, index);
     return;
@@ -2784,7 +3128,7 @@ function cancelLongPress() {
 
 function onSlotContextMenu(zone, index) {
   // Mantener presionado (o clic derecho en PC) carga la canción
-  if (reorderMode.value || longPress) return;
+  if (reorderMode.value || paintMode.value || longPress) return;
   const taper = getTaperAtSlot(zone, index); // clic derecho en PC
   if (taper?.name && !suppressClick)
     void handleTrackSelection(zone, index, taper, false);
@@ -2795,6 +3139,7 @@ async function onSlotClick(zone, slotIndex) {
     suppressClick = false;
     return;
   }
+  if (paintMode.value) return; // ya se pintó al tocar
   if (reorderMode.value) {
     handleReorderTap(zone, slotIndex);
     return;
@@ -3673,12 +4018,16 @@ function stopAllSamplers() {
 }
 
 // Al tocar se activa el audio del iPad dentro del gesto del usuario
-function onSamplerDown() {
+function onSamplerDown(e) {
+  if (paintMode.value) {
+    startPaintStroke(e);
+    return;
+  }
   if (!editMode.value) ensureSamplerBus();
 }
 
 async function onSamplerClick(idx) {
-  if (reorderMode.value) return;
+  if (reorderMode.value || paintMode.value) return;
   if (editMode.value) {
     await openButtonEditorModal("sampler", idx);
     return;
@@ -4354,6 +4703,7 @@ function saveEditingSlot() {
     fadeOutSec: Math.max(0, Number(temp.fadeOutSec) || 0),
     hotCues: normalizeHotCues(temp.hotCues)
   };
+  rememberColor(savedObj.color);
 
   if (info.zone === "left") {
     const desk = pObj.desks[currentDeskIndex.value];
@@ -6422,5 +6772,96 @@ input[type="range"] {
     width: 32px;
     height: 24px;
   }
+}
+/* ===== Apariencia (Ajustes) ===== */
+.settings-sub {
+  margin-top: 22px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--sb-ink);
+  font: 700 0.9rem var(--sb-body);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.theme-card.selected {
+  border-color: var(--sb-ink);
+}
+.theme-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.theme-preview i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.shape-preview {
+  justify-content: center;
+  background: var(--sb-felt);
+}
+.shape-demo {
+  display: block;
+  width: 56px;
+  height: 28px;
+  background: var(--sb-ivory);
+}
+
+/* ===== Modo Pintar ===== */
+.color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 700;
+}
+.paint-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--sb-line);
+  border-radius: 12px;
+  background: var(--sb-surface);
+  color: var(--sb-ivory);
+}
+.paint-current {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--sb-ivory);
+  border-radius: 50%;
+}
+.paint-palette {
+  flex: 1 1 320px;
+}
+.paint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paint-mode-active .pad,
+.paint-mode-active .sampler-pad {
+  touch-action: none;
+  cursor: crosshair;
 }
 </style>

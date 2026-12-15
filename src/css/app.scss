@@ -66,3 +66,20 @@ body {
 .sb-root > .q-layout .q-page-container {
   box-sizing: border-box;
 }
+
+// Formas de los botones (Ajustes > Apariencia). El clásico no necesita reglas.
+html[data-pad-style="round"] .pad {
+  border-radius: 22px;
+}
+html[data-pad-style="round"] .sampler-pad {
+  border-radius: 999px;
+}
+html[data-pad-style="square"] .pad,
+html[data-pad-style="square"] .sampler-pad {
+  border-radius: 3px;
+}
+html[data-pad-style="flat"] .pad,
+html[data-pad-style="flat"] .sampler-pad {
+  border-radius: 8px;
+  box-shadow: none;
+}
