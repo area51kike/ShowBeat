@@ -841,6 +841,18 @@ onMounted(async () => {
 
 <!-- Sin scoped: con scoped esta regla nunca alcanzaba a #q-app -->
 <style>
+/* En celulares, la mesa de sonido usa toda la pantalla. La barra de la cuenta
+   sigue visible en el inicio (botón de regresar). */
+@media (max-height: 540px),
+  screen and (orientation: portrait) and (max-width: 700px) {
+  body:has(.desk-screen.active) .showbeat-topbar {
+    display: none;
+  }
+  body:has(.desk-screen.active) .desk-screen {
+    padding-top: max(5px, env(safe-area-inset-top));
+  }
+}
+
 @media screen and (orientation: portrait) and (max-width: 700px) {
   body:has(.portrait-lock-overlay.force-rotated) #q-app {
     position: fixed;

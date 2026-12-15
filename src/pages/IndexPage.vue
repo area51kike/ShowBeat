@@ -6216,4 +6216,79 @@ input[type="range"] {
   min-width: 0;
   accent-color: var(--sb-gold);
 }
+
+/* ===== Celulares acostados (Android / iPhone) =====
+   La altura se reparte en partes iguales para que ningún botón se aplaste:
+   6 fijos (2 filas) + sampler (2 filas) + cues (1 fila). */
+@container shell (max-height: 480px) {
+  .fixed-grid {
+    flex: 2 1 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  /* El título "Sampler" se oculta; queda el botón de detener al costado */
+  .sampler-section {
+    flex: 2 1 0;
+    flex-direction: row-reverse;
+    min-height: 0;
+    gap: 5px;
+  }
+  .sampler-head {
+    flex: 0 0 24px;
+    align-items: stretch;
+    padding: 0;
+  }
+  .sampler-title {
+    display: none;
+  }
+  .sampler-stop {
+    width: 24px;
+    height: 100%;
+  }
+  .sampler-grid {
+    flex: 1;
+    min-width: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .sampler-pad {
+    height: auto;
+    min-height: 0;
+    padding: 0 6px;
+    font-size: 0.78rem;
+  }
+
+  .hot-cue-row {
+    flex: 1 1 0;
+    min-height: 30px;
+    gap: 5px;
+  }
+
+  /* Texto de los botones proporcional a la altura de la pantalla */
+  .pad {
+    padding: 3px 5px;
+    gap: 1px;
+  }
+  .pad-title {
+    font-size: clamp(0.72rem, 4.2cqh, 0.95rem);
+  }
+  .pad-num {
+    top: 2px;
+    left: 5px;
+    font-size: 0.62rem;
+  }
+
+  /* Modo Editar: onda y zoom compactos */
+  .progress-track.wave {
+    height: 36px;
+  }
+  .zoom-row {
+    margin-top: 2px;
+  }
+  .zoom-btn {
+    width: 32px;
+    height: 24px;
+  }
+}
 </style>
