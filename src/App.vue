@@ -33,8 +33,10 @@
           <div v-if="syncState.isSyncing" class="sync-chip is-busy">
             <q-spinner-rings color="amber-5" size="18px" />
             <span style="font-size: 11px">
-              {{ syncState.currentLabel || "Subiendo..." }}
-              <strong>{{ syncProgressPercent }}%</strong>
+              {{ syncState.currentLabel || "Sincronizando..." }}
+              <strong v-if="syncState.totalTasks"
+                >{{ syncProgressPercent }}%</strong
+              >
             </span>
           </div>
 
@@ -70,16 +72,11 @@
             unelevated
             size="sm"
             icon="cloud_upload"
-            :label="syncState.isSyncing ? 'Subiendo...' : 'Subir todo el show'"
-            :loading="syncState.isSyncing"
+            label="Subir todo el show"
+            :disable="syncState.isSyncing"
             class="sb-gold-btn q-px-sm text-weight-bold"
             @click="uploadEntireShow"
-          >
-            <template #loading>
-              <q-spinner-dots size="16px" class="q-mr-xs" />
-              Subiendo {{ syncProgressPercent }}%
-            </template>
-          </q-btn>
+          />
 
           <q-btn
             flat
@@ -125,6 +122,7 @@
     <q-linear-progress
       v-if="syncState.isSyncing"
       :value="syncProgressRatio"
+      :indeterminate="!syncState.totalTasks"
       color="amber-5"
       track-color="transparent"
       size="3px"
@@ -243,7 +241,7 @@
             <q-input
               v-if="authMode === 'register' || authMode === 'profile'"
               v-model="magicianName"
-              label="Nombre de Mago (ej. Mago Kike)"
+              label="Nombre de Mago"
               dark
               outlined
               dense
@@ -412,9 +410,7 @@ const showPassword = ref(false);
 
 const showAuthDialog = ref(false);
 const authMode = ref<"login" | "register" | "reset" | "profile">("login");
-const magicianName = ref(
-  localStorage.getItem("showbeat_magician_name") || "Mago Kike"
-);
+const magicianName = ref(localStorage.getItem("showbeat_magician_name") || "");
 const email = ref("");
 const password = ref("");
 const feedbackError = ref("");
@@ -458,11 +454,13 @@ const magicianInitial = computed(() => {
 
 const syncProgressRatio = computed(() => {
   if (!syncState.totalTasks) return 0;
-  return Math.min(1, syncState.completedTasks / syncState.totalTasks);
+  const done = syncState.completedTasks + syncState.currentFraction;
+  return Math.min(1, done / syncState.totalTasks);
 });
 
 const syncProgressPercent = computed(() => {
-  return Math.round(syncProgressRatio.value * 100);
+  // floor: solo marca 100% cuando de verdad terminó
+  return Math.floor(syncProgressRatio.value * 100);
 });
 
 function switchMode(mode: "login" | "register" | "reset" | "profile") {

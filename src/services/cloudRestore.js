@@ -2,7 +2,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "../db/showbeatDb";
 import { getSafeAuth, getSafeFirestore } from "./firebaseApp";
 import { getAudioBlob } from "./r2Storage";
-import { syncState } from "./syncEngine";
+import { syncState, runExclusive, setFileProgress } from "./syncEngine";
 
 const STORAGE_KEY = "showbeat_state_v1";
 
@@ -31,7 +31,7 @@ async function downloadAudioWithRetry(hash) {
   let lastErr;
   for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
     try {
-      return await getAudioBlob(hash);
+      return await getAudioBlob(hash, setFileProgress);
     } catch (err) {
       lastErr = err;
       if (attempt < DOWNLOAD_ATTEMPTS) {
@@ -42,7 +42,16 @@ async function downloadAudioWithRetry(hash) {
   throw lastErr;
 }
 
-export async function pullAllUserShowsFromCloud() {
+// Al abrir la app se pide desde varios sitios: todos comparten la misma descarga
+let pendingPull = null;
+export function pullAllUserShowsFromCloud() {
+  pendingPull ||= runExclusive(pullNow).finally(() => {
+    pendingPull = null;
+  });
+  return pendingPull;
+}
+
+async function pullNow() {
   const auth = getSafeAuth();
   const firestore = getSafeFirestore();
   const user = auth?.currentUser;
@@ -54,6 +63,10 @@ export async function pullAllUserShowsFromCloud() {
     syncState.status = "syncing";
     syncState.lastError = "";
     syncState.currentLabel = "Buscando shows en la nube...";
+    // sin total todavía: la barra se muestra sin porcentaje
+    syncState.totalTasks = 0;
+    syncState.completedTasks = 0;
+    syncState.currentFraction = 0;
 
     const showsCol = collection(firestore, "users", user.uid, "shows");
     const snap = await getDocs(showsCol);
@@ -171,6 +184,7 @@ export async function pullAllUserShowsFromCloud() {
         console.warn(`[ShowBeat] No se pudo descargar el audio ${hash}:`, err);
         failed.push({ hash, message: err?.message || String(err) });
       }
+      syncState.currentFraction = 0;
       syncState.completedTasks = downloaded + failed.length;
       syncState.failedTasks = failed.length;
     }

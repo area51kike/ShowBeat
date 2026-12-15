@@ -29,7 +29,46 @@ export async function checkAudioExistsInR2(hash) {
   }
 }
 
-export async function uploadAudioToR2(hash) {
+// fetch no informa el avance de una subida; XMLHttpRequest sí
+function putWithProgress(url, headers, body, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    for (const [name, value] of Object.entries(headers))
+      xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+    };
+    xhr.onload = () =>
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        text: xhr.responseText
+      });
+    xhr.onerror = () => reject(new Error("Error de red al subir el audio."));
+    xhr.onabort = () => reject(new Error("Subida cancelada."));
+    xhr.send(body);
+  });
+}
+
+// Lee la descarga por partes para informar cuánto va
+async function readWithProgress(res, onProgress) {
+  const total = Number(res.headers.get("content-length")) || 0;
+  if (!onProgress || !total || !res.body?.getReader) return res.arrayBuffer();
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.length;
+    onProgress(Math.min(1, loaded / total));
+  }
+  return new Blob(chunks).arrayBuffer();
+}
+
+export async function uploadAudioToR2(hash, onProgress) {
   const localRecord = await db.audios.get(hash);
   if (!localRecord?.blob) {
     throw new Error(`Audio local con hash ${hash} no encontrado en IndexedDB.`);
@@ -51,21 +90,21 @@ export async function uploadAudioToR2(hash) {
     "X-Audio-Hash": hash
   });
 
-  const res = await fetch(WORKER_URL, {
-    method: "PUT",
+  const res = await putWithProgress(
+    WORKER_URL,
     headers,
-    body: localRecord.blob
-  });
+    localRecord.blob,
+    onProgress
+  );
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Error subiendo audio a R2 (${res.status}): ${errText}`);
+    throw new Error(`Error subiendo audio a R2 (${res.status}): ${res.text}`);
   }
 
   await db.audios.update(hash, { uploaded: true, uploadedAt: Date.now() });
 }
 
-export async function getAudioBlob(hash) {
+export async function getAudioBlob(hash, onProgress) {
   const localRecord = await db.audios.get(hash);
   if (localRecord?.blob) return localRecord.blob;
 
@@ -81,7 +120,7 @@ export async function getAudioBlob(hash) {
 
   // Se guarda como datos en memoria y con tipo audio/*: Safari/iPad a veces no
   // lee ni reproduce un Blob sin tipo o con application/octet-stream
-  const data = await res.arrayBuffer();
+  const data = await readWithProgress(res, onProgress);
   const headerType = res.headers.get("content-type") || "";
   const blob = new Blob([data], {
     type: headerType.startsWith("audio/") ? headerType : "audio/mpeg"

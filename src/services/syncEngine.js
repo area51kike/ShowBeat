@@ -11,12 +11,26 @@ export const syncState = reactive({
   isSyncing: false,
   totalTasks: 0,
   completedTasks: 0,
+  currentFraction: 0, // avance (0 a 1) del audio que se está transfiriendo
   failedTasks: 0,
   currentLabel: "",
   lastError: "",
   lastCompletedAt: null,
   status: "idle"
 });
+
+// Subidas y descargas comparten el mismo contador de progreso: se ejecutan una
+// después de otra para que no se pisen.
+let syncChain = Promise.resolve();
+export function runExclusive(job) {
+  const run = syncChain.then(job, job);
+  syncChain = run.catch(() => {});
+  return run;
+}
+
+export function setFileProgress(fraction) {
+  syncState.currentFraction = Math.min(1, Math.max(0, fraction || 0));
+}
 
 export async function refreshPendingCount() {
   const pending = await db.syncQueue
@@ -66,16 +80,23 @@ export async function deleteShowFromFirestore(showId) {
   await deleteDoc(doc(firestore, "users", user.uid, "shows", showId));
 }
 
-export async function processSyncQueue() {
-  if (syncState.isSyncing) return;
+// Varias llamadas seguidas comparten una sola pasada pendiente
+let pendingUpload = null;
+export function processSyncQueue() {
+  if (!pendingUpload) {
+    pendingUpload = runExclusive(() => {
+      pendingUpload = null;
+      return runSyncQueue();
+    });
+  }
+  return pendingUpload;
+}
+
+async function runSyncQueue() {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
   const auth = getSafeAuth();
   if (!auth?.currentUser) return;
-
-  syncState.isSyncing = true;
-  syncState.status = "syncing";
-  syncState.failedTasks = 0;
 
   try {
     await db.syncQueue.where("status").equals("done").delete();
@@ -85,21 +106,30 @@ export async function processSyncQueue() {
       .and(item => (item.retries || 0) < MAX_RETRIES)
       .sortBy("createdAt");
 
+    // sin nada pendiente no se toca el aviso de la última sincronización
+    if (queueItems.length === 0) return;
+
+    syncState.isSyncing = true;
+    syncState.status = "syncing";
+    syncState.lastError = "";
+    syncState.currentLabel = "Sincronizando...";
     syncState.totalTasks = queueItems.length;
     syncState.completedTasks = 0;
+    syncState.currentFraction = 0;
+    syncState.failedTasks = 0;
 
-    if (queueItems.length === 0) {
-      syncState.status = "completed";
-      syncState.lastCompletedAt = Date.now();
-      return;
-    }
-
+    const totalAudios = queueItems.filter(
+      i => i.type === "upload_audio"
+    ).length;
+    let audioNumber = 0;
+    let firstError = "";
     const touchedShowIds = new Set();
     for (const item of queueItems) {
       try {
         if (item.type === "upload_audio") {
-          syncState.currentLabel = `Subiendo audio (${syncState.completedTasks + 1}/${syncState.totalTasks})...`;
-          await uploadAudioToR2(item.hash);
+          audioNumber += 1;
+          syncState.currentLabel = `Subiendo audio ${audioNumber} de ${totalAudios}`;
+          await uploadAudioToR2(item.hash, setFileProgress);
           if (item.targetId) touchedShowIds.add(item.targetId);
         } else if (item.type === "save_show_meta") {
           syncState.currentLabel = "Guardando show en la nube...";
@@ -117,8 +147,8 @@ export async function processSyncQueue() {
           }
         }
         await db.syncQueue.delete(item.id);
-        syncState.completedTasks += 1;
       } catch (err) {
+        firstError ||= err?.message || String(err);
         const nextRetries = (item.retries || 0) + 1;
         syncState.failedTasks += 1;
         await db.syncQueue.update(item.id, {
@@ -128,6 +158,9 @@ export async function processSyncQueue() {
           lastAttemptAt: Date.now()
         });
       }
+      // un elemento fallido también cuenta: la barra siempre llega al final
+      syncState.currentFraction = 0;
+      syncState.completedTasks += 1;
     }
 
     for (const showId of touchedShowIds) {
@@ -143,6 +176,8 @@ export async function processSyncQueue() {
 
     syncState.currentLabel = "";
     syncState.status = syncState.failedTasks > 0 ? "error" : "completed";
+    if (syncState.failedTasks > 0)
+      syncState.lastError = `${syncState.failedTasks} elemento(s) sin subir: ${firstError}`;
     if (syncState.status === "completed")
       syncState.lastCompletedAt = Date.now();
   } finally {

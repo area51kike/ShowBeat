@@ -31,7 +31,9 @@
             <span class="brand-name">ShowBeat</span>
           </div>
           <div class="home-title">
-            <h1>{{ t.greeting.replace("{name}", appState.magicianName) }}</h1>
+            <h1>{{
+              t.greeting.replace("{name}", appState.magicianName || "Mago")
+            }}</h1>
             <p>{{ t.question }}</p>
           </div>
         </header>
@@ -84,9 +86,8 @@
           <button
             class="btn"
             @click="
-              showToast(
-                'Elige un show. Usa Editar para asignar audios y Ordenar para mover canciones.'
-              )
+              settingsSubView = 'manual';
+              activeScreen = 'settingsScreen';
             "
           >
             <q-icon name="help_outline" />Ayuda
@@ -122,6 +123,13 @@
             >
               <q-icon name="person" />{{ t.optAccount }}
             </button>
+            <button
+              class="nav-item"
+              :class="{ active: settingsView === 'playback' }"
+              @click="settingsSubView = 'playback'"
+            >
+              <q-icon name="play_circle" />{{ t.optPlayback }}
+            </button>
             <button class="nav-item" @click="toggleLanguage">
               <q-icon name="language" />{{
                 appState.language === "es"
@@ -153,12 +161,29 @@
             >
               <q-icon name="restart_alt" />{{ t.optRestore }}
             </button>
+            <button
+              class="nav-item"
+              :class="{ active: settingsView === 'manual' }"
+              @click="settingsSubView = 'manual'"
+            >
+              <q-icon name="menu_book" />{{ t.optManual }}
+            </button>
+            <button
+              class="nav-item"
+              :class="{ active: settingsView === 'credits' }"
+              @click="settingsSubView = 'credits'"
+            >
+              <q-icon name="info" />{{ t.optCredits }}
+            </button>
           </nav>
 
           <div class="settings-panel">
             <template v-if="settingsView === 'account'">
               <h3>Perfil del mago</h3>
-              <p>Este nombre aparece en el saludo de inicio.</p>
+              <p>
+                Este nombre aparece en el saludo de inicio. Se guarda solo en
+                este dispositivo; no se sincroniza.
+              </p>
               <div class="row-gap">
                 <input
                   v-model="accountNameDraft"
@@ -170,6 +195,35 @@
                   Guardar nombre
                 </button>
               </div>
+            </template>
+
+            <template v-else-if="settingsView === 'playback'">
+              <h3>{{ t.optPlayback }}</h3>
+              <p>{{ t.cue1Help }}</p>
+              <button
+                type="button"
+                class="btn"
+                :class="{ 'btn-gold': appState.startAtCue1 }"
+                :aria-pressed="appState.startAtCue1"
+                @click="toggleStartAtCue1"
+              >
+                <q-icon
+                  :name="appState.startAtCue1 ? 'toggle_on' : 'toggle_off'"
+                />
+                {{ t.cue1Label }}:
+                {{ appState.startAtCue1 ? t.on : t.off }}
+              </button>
+            </template>
+
+            <template v-else-if="settingsView === 'manual'">
+              <UserManual />
+            </template>
+
+            <template v-else-if="settingsView === 'credits'">
+              <h3>{{ t.optCredits }}</h3>
+              <p><b>ShowBeat</b></p>
+              <p>{{ t.creator }}: <b>Mago Kike</b></p>
+              <p>{{ t.tester }}: <b>Mago Daniel Vega</b></p>
             </template>
 
             <template v-else-if="settingsView === 'restore'">
@@ -1158,6 +1212,31 @@
       </div>
     </div>
 
+    <!-- BIENVENIDA: nombre del perfil, solo en este dispositivo -->
+    <div
+      class="modal-backdrop"
+      :class="{ open: welcomeOpen && !appState.magicianName }"
+    >
+      <div class="modal-card new-show-card">
+        <div class="modal-head"><h3>Bienvenido a ShowBeat</h3></div>
+        <p>
+          ¿Cómo te llamas en el escenario? Se guarda solo en este dispositivo,
+          sin cuenta ni sincronización.
+        </p>
+        <input
+          v-model="accountNameDraft"
+          class="field"
+          maxlength="40"
+          placeholder="Tu nombre artístico"
+          @keyup.enter="saveAccountName"
+        />
+        <div class="modal-foot">
+          <button class="btn" @click="skipWelcome">Omitir</button>
+          <button class="btn btn-gold" @click="saveAccountName">Empezar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- NUEVO SHOW -->
     <div class="modal-backdrop" :class="{ open: newShowModalOpen }">
       <div class="modal-card new-show-card">
@@ -1332,6 +1411,7 @@ import {
   syncShowNow,
   getShowsSyncInfo
 } from "../services/showbeatBridge";
+import UserManual from "../components/UserManual.vue";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
 import { createShowPlayer } from "../services/showPlayer";
@@ -1351,7 +1431,17 @@ const I18N = {
     optImportExport: "Importar / Exportar",
     optFromFile: "Importar Show desde ZIP",
     editMode: "Editar",
-    reorderMode: "Ordenar"
+    reorderMode: "Ordenar",
+    optManual: "Manual de usuario",
+    optCredits: "Créditos",
+    creator: "Creador",
+    tester: "Tester",
+    optPlayback: "Reproducción",
+    cue1Label: "Sonar siempre en Cue 1",
+    cue1Help:
+      "Al reproducir una canción, empieza en su Cue 1. Si no tiene Cue 1, empieza desde el inicio.",
+    on: "Activado",
+    off: "Desactivado"
   },
   en: {
     greeting: "Hello, {name} 👋",
@@ -1363,13 +1453,24 @@ const I18N = {
     optImportExport: "Import / Export",
     optFromFile: "Import Show from ZIP",
     editMode: "Edit",
-    reorderMode: "Reorder"
+    reorderMode: "Reorder",
+    optManual: "User manual",
+    optCredits: "Credits",
+    creator: "Creator",
+    tester: "Tester",
+    optPlayback: "Playback",
+    cue1Label: "Always start at Cue 1",
+    cue1Help:
+      "When a song plays, it starts at its Cue 1. Songs without a Cue 1 start from the beginning.",
+    on: "On",
+    off: "Off"
   }
 };
 
 const appState = reactive({
-  magicianName: "Mago Kike",
+  magicianName: "",
   language: "es",
+  startAtCue1: false,
   profiles: []
 });
 
@@ -1377,7 +1478,8 @@ const audioFilesMap = new Map();
 
 const activeScreen = ref("homeScreen");
 const settingsSubView = ref(null);
-const accountNameDraft = ref("Mago Kike");
+const accountNameDraft = ref("");
+const welcomeOpen = ref(false);
 
 const currentProfileIndex = ref(0);
 const currentDeskIndex = ref(0);
@@ -1650,6 +1752,7 @@ function persistState(syncCurrentShow = false) {
     const serialized = JSON.stringify({
       magicianName: appState.magicianName,
       language: appState.language,
+      startAtCue1: appState.startAtCue1,
       profiles: cleanProfiles
     });
     localStorage.setItem(STORAGE_KEY, serialized);
@@ -1678,8 +1781,9 @@ function loadState() {
         Array.isArray(parsed.profiles) &&
         parsed.profiles.length >= 0
       ) {
-        appState.magicianName = parsed.magicianName || "Mago Kike";
+        appState.magicianName = parsed.magicianName || "";
         appState.language = parsed.language || "es";
+        appState.startAtCue1 = Boolean(parsed.startAtCue1);
         appState.profiles = parsed.profiles;
         accountNameDraft.value = appState.magicianName;
         return;
@@ -1733,8 +1837,19 @@ function saveAccountName() {
   showToast("✅ Nombre actualizado");
 }
 
+function skipWelcome() {
+  appState.magicianName = "Mago";
+  accountNameDraft.value = appState.magicianName;
+  persistState(false);
+}
+
 function toggleLanguage() {
   appState.language = appState.language === "es" ? "en" : "es";
+  persistState(false);
+}
+
+function toggleStartAtCue1() {
+  appState.startAtCue1 = !appState.startAtCue1;
   persistState(false);
 }
 
@@ -1744,6 +1859,7 @@ function restoreFactoryDefaults() {
   audioRef.value?.clearCache();
   warmFiles.clear();
   appState.profiles = getDefaultProfiles();
+  appState.startAtCue1 = false;
   currentProfileIndex.value = 0;
   currentDeskIndex.value = 0;
   persistState(false);
@@ -2823,6 +2939,17 @@ function cancelCountdown() {
   timerPresetSeconds.value = 0;
 }
 
+// Segundo del Cue 1 si "Sonar siempre en Cue 1" está activado y la canción lo
+// tiene dentro de su recorte; si no, null
+function cue1StartSec(taper) {
+  if (!appState.startAtCue1) return null;
+  const cue = normalizeHotCues(taper?.hotCues)[0];
+  if (cue === null) return null;
+  const start = (taper.duration?.start || 0) / 1000;
+  const end = taper.duration?.end > 0 ? taper.duration.end / 1000 : Infinity;
+  return cue < end ? Math.max(cue, start) : null;
+}
+
 function executePlayTrack(
   uid,
   taper,
@@ -2833,6 +2960,8 @@ function executePlayTrack(
   const audio = audioRef.value;
   if (!audio) return;
   if (queuedTrack.value?.uid === uid) queuedTrack.value = null;
+  // un Cue tocado a mano (startAt) manda sobre el Cue 1 automático
+  startAt = startAt ?? cue1StartSec(taper);
   pendingStartAt = startAt;
 
   ensureAudioContext();
@@ -3215,7 +3344,8 @@ function resetCurrentAudio() {
   const audio = audioRef.value;
   if (!audio?.src) return;
   ensureAudioContext();
-  audio.currentTime = activeTrackBounds.start || 0;
+  audio.currentTime =
+    cue1StartSec(activeTaperRef.value) ?? (activeTrackBounds.start || 0);
   void audio.play();
 }
 
@@ -3236,7 +3366,8 @@ function stopAllAudio() {
   stopAllSamplers();
   if (audio) {
     audio.pause();
-    audio.currentTime = activeTrackBounds.start || 0;
+    audio.currentTime =
+      cue1StartSec(activeTaperRef.value) ?? (activeTrackBounds.start || 0);
   }
   bannerText.value = activeTaperRef.value
     ? `⏹ Detenido: ${activeTaperRef.value.name}`
@@ -4605,6 +4736,7 @@ onMounted(async () => {
     }
   });
   loadState();
+  welcomeOpen.value = !appState.magicianName;
   fadeTimer = setInterval(() => {
     fadeTick();
     previewFadeTick();
