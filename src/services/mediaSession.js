@@ -28,7 +28,8 @@ function artwork() {
 // Al cargar una canción sin reproducirla el <audio> se reinicia y no suena
 // nada: Android da por terminada la sesión y el reloj la pierde. Un audio
 // silencioso (de 10 s, que es lo bastante largo para que Android lo cuente como
-// reproductor) la mantiene viva hasta que la canción empiece a sonar.
+// reproductor) queda pausado y mantiene viva la sesión hasta que la canción
+// empiece a sonar.
 // En iPhone/iPad no hace falta (ya lo cubre silentMode.js).
 const isApple =
   typeof navigator !== "undefined" &&
@@ -76,7 +77,15 @@ export function holdMediaSession(hold) {
     holder.loop = true;
     holder.setAttribute("playsinline", "");
   }
-  if (holder.paused) holder.play().catch(() => {});
+  // Suena un instante y se pausa de inmediato: Android registra la sesión y la
+  // deja en "pausa", así el reloj muestra ▶ (si quedara sonando mostraría ⏸
+  // aunque tu canción no esté sonando y habría que tocar varias veces)
+  if (holder.paused) {
+    holder
+      .play()
+      .then(() => holder?.pause())
+      .catch(() => {});
+  }
 }
 
 /* handlers: { play, previoustrack, nexttrack } (funciones sin argumentos) */
