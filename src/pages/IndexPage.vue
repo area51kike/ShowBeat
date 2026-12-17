@@ -3777,6 +3777,20 @@ async function playNextTrack() {
   await handleTrackSelection(next.zone, next.index, next.taper);
 }
 
+// ⏮ ⏭ del reloj: solo dejan la canción (o sampler) lista, cargada; el ▶ la
+// reproduce. Si otra está sonando, queda como "Siguiente" sin interrumpirla y
+// otro toque avanza a la que sigue.
+async function stepFromRemote(dir) {
+  const list = getCurrentPlaylist();
+  if (!list.length) return;
+  const refUid = queuedTrack.value?.uid || activeTrackId.value;
+  const curIdx = list.findIndex(x => getSlotUid(x.zone, x.index) === refUid);
+  const base = curIdx < 0 ? (dir > 0 ? -1 : 0) : curIdx;
+  const target = list[(base + dir + list.length) % list.length];
+  if (getSlotUid(target.zone, target.index) === refUid) return;
+  await handleTrackSelection(target.zone, target.index, target.taper, false);
+}
+
 function onAudioTimeUpdate() {
   const audio = audioRef.value;
   if (!audio) return;
@@ -5112,15 +5126,14 @@ onMounted(async () => {
       loadedmetadata: onAudioLoaded
     }
   });
-  // ⏮ ⏭ del reloj = los mismos botones de pista anterior / siguiente de la app
-  // (siguiente lanza primero la canción "Siguiente" si hay una cargada).
+  // ⏮ ⏭ del reloj solo cargan la anterior / siguiente (sin reproducirla);
   // ▶ arranca la canción cargada aunque todavía no haya sonado.
   setupMediaSession({
     play: () => {
       if (audioRef.value?.paused) togglePlayPause();
     },
-    previoustrack: playPrevTrack,
-    nexttrack: playNextTrack
+    previoustrack: () => stepFromRemote(-1),
+    nexttrack: () => stepFromRemote(1)
   });
   loadState();
   welcomeOpen.value = !appState.magicianName;
