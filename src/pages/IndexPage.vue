@@ -1536,6 +1536,12 @@ import { createShowPlayer } from "../services/showPlayer";
 import ColorPalette from "../components/ColorPalette.vue";
 import { setKeepScreenOn } from "../services/wakeLock";
 import {
+  setupMediaSession,
+  updateMediaSessionMetadata,
+  setMediaSessionPlaying,
+  teardownMediaSession
+} from "../services/mediaSession";
+import {
   enableSilentModePlayback,
   disableSilentModePlayback
 } from "../services/silentMode";
@@ -5072,6 +5078,22 @@ async function refreshFromCloud() {
 }
 const onVisible = () => void refreshFromCloud();
 
+/* ===== Control remoto: reloj, audífonos Bluetooth, pantalla de bloqueo ===== */
+// Nombre de la canción y del show en el reloj
+watch([activeTaperRef, () => currentProfile.value?.profile.name], () => {
+  const taper = activeTaperRef.value;
+  updateMediaSessionMetadata(
+    taper
+      ? {
+          title: taper.name,
+          artist: appState.magicianName || "ShowBeat",
+          album: currentProfile.value?.profile.name || "ShowBeat"
+        }
+      : null
+  );
+});
+watch(isPlaying, playing => setMediaSessionPlaying(playing));
+
 onMounted(async () => {
   audioRef.value = createShowPlayer({
     element: mediaElRef.value,
@@ -5084,6 +5106,16 @@ onMounted(async () => {
       timeupdate: onAudioTimeUpdate,
       loadedmetadata: onAudioLoaded
     }
+  });
+  // ⏮ ⏭ del reloj = los mismos botones de pista anterior / siguiente de la app
+  // (siguiente lanza primero la canción "Siguiente" si hay una cargada).
+  // ▶ arranca la canción cargada aunque todavía no haya sonado.
+  setupMediaSession({
+    play: () => {
+      if (audioRef.value?.paused) togglePlayPause();
+    },
+    previoustrack: playPrevTrack,
+    nexttrack: playNextTrack
   });
   loadState();
   welcomeOpen.value = !appState.magicianName;
@@ -5131,6 +5163,7 @@ onBeforeUnmount(() => {
   stopAllSamplers();
   endDrag();
   stopStudioPlayback();
+  teardownMediaSession();
   audioRef.value?.dispose();
 });
 </script>
