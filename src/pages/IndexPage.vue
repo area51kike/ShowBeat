@@ -1539,6 +1539,7 @@ import {
   setupMediaSession,
   updateMediaSessionMetadata,
   setMediaSessionPlaying,
+  holdMediaSession,
   teardownMediaSession
 } from "../services/mediaSession";
 import {
@@ -5093,6 +5094,10 @@ watch([activeTaperRef, () => currentProfile.value?.profile.name], () => {
   );
 });
 watch(isPlaying, playing => setMediaSessionPlaying(playing));
+// Canción cargada pero sin sonar: se mantiene la conexión con el reloj
+watch([isPlaying, activeTaperRef], () =>
+  holdMediaSession(Boolean(activeTaperRef.value) && !isPlaying.value)
+);
 
 onMounted(async () => {
   audioRef.value = createShowPlayer({

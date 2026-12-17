@@ -25,6 +25,60 @@ function artwork() {
   }));
 }
 
+// Al cargar una canción sin reproducirla el <audio> se reinicia y no suena
+// nada: Android da por terminada la sesión y el reloj la pierde. Un audio
+// silencioso (de 10 s, que es lo bastante largo para que Android lo cuente como
+// reproductor) la mantiene viva hasta que la canción empiece a sonar.
+// En iPhone/iPad no hace falta (ya lo cubre silentMode.js).
+const isApple =
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
+let holder = null;
+let holderUrl = "";
+
+function silentWavUrl(seconds = 10) {
+  const rate = 8000;
+  const n = rate * seconds;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const text = (offset, str) => {
+    for (let i = 0; i < str.length; i++)
+      v.setUint8(offset + i, str.charCodeAt(i));
+  };
+  text(0, "RIFF");
+  v.setUint32(4, 36 + n, true);
+  text(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true); // 8 bits
+  text(36, "data");
+  v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128); // silencio
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+/* true: mantiene la sesión viva con audio silencioso; false: lo suelta */
+export function holdMediaSession(hold) {
+  if (isApple || typeof Audio === "undefined") return;
+  if (!hold) {
+    holder?.pause();
+    return;
+  }
+  if (!holder) {
+    holderUrl = silentWavUrl();
+    holder = new Audio(holderUrl);
+    holder.loop = true;
+    holder.setAttribute("playsinline", "");
+  }
+  if (holder.paused) holder.play().catch(() => {});
+}
+
 /* handlers: { play, previoustrack, nexttrack } (funciones sin argumentos) */
 export function setupMediaSession(handlers) {
   const s = session();
@@ -75,6 +129,10 @@ export function setMediaSessionPlaying(playing) {
 }
 
 export function teardownMediaSession() {
+  holder?.pause();
+  holder = null;
+  if (holderUrl) URL.revokeObjectURL(holderUrl);
+  holderUrl = "";
   const s = session();
   if (!s) return;
   for (const action of ACTIONS) {
