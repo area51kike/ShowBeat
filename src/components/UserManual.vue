@@ -1,7 +1,14 @@
 <template>
   <div class="user-manual">
     <h3>Manual de usuario</h3>
-    <details v-for="(section, i) in sections" :key="section.title" :open="i === 0">
+    <button type="button" class="manual-tour-btn" @click="emit('start-tour')">
+      <q-icon name="school" />Iniciar tutorial interactivo
+    </button>
+    <details
+      v-for="(section, i) in sections"
+      :key="section.title"
+      :open="i === 0"
+    >
       <summary>{{ section.title }}</summary>
       <ul>
         <li v-for="item in section.items" :key="item">{{ item }}</li>
@@ -11,6 +18,8 @@
 </template>
 
 <script setup>
+const emit = defineEmits(["start-tour"]);
+
 const sections = [
   {
     title: "1. Primeros pasos",
@@ -18,7 +27,8 @@ const sections = [
       "En Inicio toca un show para abrir su mesa de sonido, o «Nuevo show» para crear uno.",
       "Activa «Editar», toca una casilla vacía, elige el archivo de audio, ponle nombre y guarda.",
       "Sal de «Editar» y toca la casilla para que suene.",
-      "Tu nombre se cambia en Ajustes → Cuenta."
+      "Tu nombre se cambia en Ajustes → Cuenta.",
+      "¿Prefieres que te lo enseñemos? En Inicio toca «Tutorial» o usa el botón de arriba: es un recorrido guiado paso a paso."
     ]
   },
   {
@@ -34,9 +44,10 @@ const sections = [
   {
     title: "3. Cues",
     items: [
-      "Con una canción sonando, toca un Cue vacío para guardar ese momento.",
+      "Con una canción sonando o en pausa, toca un Cue vacío para guardar ese momento.",
+      "En pausa, mueve la barra de progreso al punto que quieras y toca un Cue vacío para guardarlo ahí.",
       "Toca un Cue guardado para saltar a él.",
-      "Bórralo con la X del Cue o con clic derecho.",
+      "Para borrar un Cue activa «Editar»: solo en ese modo aparece la X del Cue (también funciona el clic derecho). En modo Show en vivo no se puede borrar, así no pierdes un Cue por error.",
       "En modo «Editar», toca un Cue para escribir su tiempo exacto.",
       "Con una canción «Siguiente», tocar uno de sus Cues la inicia desde ahí.",
       "En Ajustes → Reproducción puedes activar «Sonar siempre en Cue 1»."
@@ -94,6 +105,23 @@ const sections = [
   line-height: 1.2;
   margin-bottom: 10px;
   font-size: 1.4rem;
+}
+.manual-tour-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  margin-bottom: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--sb-gold, #f4b63f);
+  border-radius: 10px;
+  background: var(--sb-gold, #f4b63f);
+  color: var(--sb-ink, #14201f);
+  font: 700 0.9rem var(--sb-body, system-ui, sans-serif);
+  cursor: pointer;
+}
+.manual-tour-btn .q-icon {
+  font-size: 1.3rem;
 }
 .user-manual details {
   border-top: 1px solid #ddd6c0;

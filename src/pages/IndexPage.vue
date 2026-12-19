@@ -92,6 +92,9 @@
           >
             <q-icon name="help_outline" />Ayuda
           </button>
+          <button class="btn" @click="startTour">
+            <q-icon name="school" />Tutorial
+          </button>
         </footer>
       </section>
 
@@ -167,6 +170,9 @@
               @click="settingsSubView = 'restore'"
             >
               <q-icon name="restart_alt" />{{ t.optRestore }}
+            </button>
+            <button class="nav-item" @click="startTour">
+              <q-icon name="school" />Tutorial interactivo
             </button>
             <button
               class="nav-item"
@@ -307,7 +313,7 @@
             </template>
 
             <template v-else-if="settingsView === 'manual'">
-              <UserManual />
+              <UserManual @start-tour="startTour" />
             </template>
 
             <template v-else-if="settingsView === 'credits'">
@@ -881,7 +887,7 @@
                   ]"
                   :title="editMode ? 'Editar el tiempo de este cue' : ''"
                   @click="onHotCueClick(i - 1)"
-                  @contextmenu.prevent="clearHotCue(i - 1)"
+                  @contextmenu.prevent="onHotCueContext(i - 1)"
                 >
                   <b>Cue {{ i }}</b>
                   <small>{{
@@ -891,7 +897,7 @@
                   }}</small>
                 </button>
                 <button
-                  v-if="typeof cueRowCues[i - 1] === 'number'"
+                  v-if="editMode && typeof cueRowCues[i - 1] === 'number'"
                   type="button"
                   class="hot-cue-clear"
                   :aria-label="`Borrar Hot Cue ${i}`"
@@ -1501,10 +1507,14 @@
     <audio ref="mediaElRef" preload="auto" crossorigin="anonymous"></audio>
     <audio
       ref="previewAudioRef"
+      :key="previewGen"
       crossorigin="anonymous"
       @timeupdate="onPreviewTimeUpdate"
       @ended="modalPreviewPlaying = false"
     ></audio>
+
+    <!-- TUTORIAL INTERACTIVO (tour guiado) -->
+    <AppTour v-model="tourOpen" :steps="tourSteps" @close="onTourClose" />
   </q-page>
 </template>
 
@@ -1530,6 +1540,7 @@ import {
   getShowsSyncInfo
 } from "../services/showbeatBridge";
 import UserManual from "../components/UserManual.vue";
+import AppTour from "../components/AppTour.vue";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
 import { createShowPlayer } from "../services/showPlayer";
@@ -1711,6 +1722,9 @@ let fadeNode = null;
 let lastFadeValue = 1;
 let fadeTimer = null;
 let mediaSourceConnected = false;
+let mediaEl = null; // <audio> de respaldo vigente (cambia al reconstruir el audio)
+const getMediaEl = () => mediaEl || mediaElRef.value;
+const previewGen = ref(0); // cambia el <audio> de la vista previa al reconstruir
 
 const volumeIcon = computed(() =>
   masterVolumePct.value === 0
@@ -2591,8 +2605,110 @@ function deleteDeskPage() {
   showToast("🗑️ Página borrada");
 }
 
+/* ===== Recuperar el audio al volver del segundo plano (iPad / iPhone) =====
+   Safari duerme el contexto de audio al salir de la app y a veces no lo
+   despierta al volver: queda mudo hasta reiniciar. Si pasa, se construye uno
+   nuevo dentro del siguiente toque (ahí iOS sí permite arrancar el audio). */
+const isAppleDevice =
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+let audioSuspect = false; // la app salió de primer plano: el audio pudo dormirse
+let audioDead = false; // el contexto quedó sin sonido: se reconstruye al tocar
+const audioWait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function checkAudioAfterReturn() {
+  if (!isAppleDevice || !audioCtx) return;
+  audioSuspect = true;
+  const ctx = audioCtx;
+  try {
+    await Promise.race([ctx.resume(), audioWait(500)]);
+  } catch {
+    // sin permiso fuera de un toque: se reintenta al tocar
+  }
+  if (ctx !== audioCtx) return;
+  if (ctx.state === "closed") {
+    audioDead = true;
+    return;
+  }
+  if (ctx.state !== "running") return; // al tocar se reconstruye
+  // "running" pero sin avanzar el reloj = contexto zombi (queda mudo)
+  const t0 = ctx.currentTime;
+  await audioWait(200);
+  if (ctx !== audioCtx) return;
+  if (ctx.state === "running" && ctx.currentTime > t0) audioSuspect = false;
+  else audioDead = true;
+}
+
+function onAudioVisibility() {
+  if (document.visibilityState === "hidden") {
+    if (isAppleDevice) audioSuspect = true;
+  } else {
+    void checkAudioAfterReturn();
+  }
+}
+
+function onAudioPageShow() {
+  void checkAudioAfterReturn();
+}
+
+function makeMediaElement() {
+  const el = new Audio();
+  el.preload = "auto";
+  el.crossOrigin = "anonymous";
+  el.setAttribute("playsinline", "");
+  return el;
+}
+
+function rebuildAudioContext() {
+  const oldCtx = audioCtx;
+  // Lo que dependa del contexto viejo se detiene (la posición queda guardada)
+  try {
+    stopAllSamplers();
+  } catch {
+    // ignore
+  }
+  try {
+    stopStudioPlayback();
+  } catch {
+    // ignore
+  }
+  // Un <audio> ya conectado a un contexto no se puede conectar a otro
+  const fresh = makeMediaElement();
+  audioRef.value?.rebind(fresh);
+  mediaEl = fresh;
+  if (previewGain) previewGen.value++; // Vue crea un <audio> nuevo para la vista previa
+
+  audioCtx = null;
+  gainNode = null;
+  delayNode = null;
+  delayFeedbackNode = null;
+  delayWetNode = null;
+  filterNode = null;
+  fadeNode = null;
+  samplerBus = null;
+  previewGain = null;
+  mediaSourceConnected = false;
+  lastFadeValue = 1;
+  audioSuspect = false;
+  audioDead = false;
+  try {
+    void oldCtx?.close()?.catch(() => {});
+  } catch {
+    // ya estaba cerrado
+  }
+}
+
 function ensureAudioContext() {
-  const element = mediaElRef.value;
+  if (
+    audioCtx &&
+    (audioCtx.state === "closed" ||
+      (isAppleDevice &&
+        (audioDead || (audioSuspect && audioCtx.state !== "running"))))
+  ) {
+    rebuildAudioContext();
+  }
+  const element = getMediaEl();
   if (appState.playInSilent) enableSilentModePlayback(); // suena con el modo silencio del iPad
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -2973,6 +3089,169 @@ function leaveDesk() {
   endDrag();
   picked.value = null;
   activeScreen.value = "homeScreen";
+}
+
+/* ================= TUTORIAL INTERACTIVO (TOUR) ================= */
+const tourOpen = ref(false);
+const tourSteps = ref([]);
+let tourOrigin = "homeScreen";
+let tourProfile = 0;
+let tourDesk = 0;
+let tourWasEdit = false;
+
+function tourGoHome() {
+  settingsSubView.value = null;
+  if (activeScreen.value === "deskScreen") leaveDesk();
+  else activeScreen.value = "homeScreen";
+}
+
+function tourGoDesk() {
+  if (activeScreen.value === "deskScreen") return;
+  const idx =
+    currentProfileIndex.value < appState.profiles.length
+      ? currentProfileIndex.value
+      : 0;
+  selectShow(idx);
+}
+
+function tourSetEdit(on) {
+  if (editMode.value === on) return;
+  toggleEditMode();
+  clearTimeout(toastTimer);
+  toastVisible.value = false; // el aviso taparía la tarjeta del tour
+}
+
+function buildTourSteps() {
+  const onHome = () => {
+    tourSetEdit(false);
+    tourGoHome();
+  };
+  const onDesk = () => {
+    tourGoDesk();
+    tourSetEdit(false);
+  };
+
+  const steps = [
+    {
+      title: "Bienvenido a ShowBeat 🎩",
+      text: "Este recorrido te enseña lo básico en un minuto. Usa «Siguiente» para avanzar, «Anterior» para volver o «Saltar» para salir. Puedes repetirlo cuando quieras desde Inicio → Tutorial.",
+      before: onHome
+    },
+    {
+      target: ".show-fan",
+      placement: "bottom",
+      title: "Tus shows",
+      text: "Cada tarjeta es un show. Tócala para abrir su mesa de sonido. Con «Nuevo show» creas otro.",
+      before: onHome
+    },
+    {
+      target: ".home-foot",
+      placement: "top",
+      title: "Accesos rápidos",
+      text: "Ajustes (reproducción, apariencia, respaldo), cargar un ZIP de shows, tu cuenta, la ayuda y este tutorial.",
+      before: onHome
+    }
+  ];
+
+  if (appState.profiles.length) {
+    steps.push(
+      {
+        target: ".left-pad-grid",
+        placement: "right",
+        title: "Tu mesa de sonido",
+        text: "Cada casilla es una canción. Tócala para que suene.\nMantenla presionada (o clic derecho en PC) para cargarla sin que suene. Si ya suena otra, queda como «Siguiente».",
+        before: onDesk
+      },
+      {
+        target: ".now-card",
+        placement: "left",
+        title: "Ahora suena",
+        text: "Aquí ves el nombre, el tiempo y la barra de progreso. Toca o arrastra la barra para moverte por la canción, también en pausa.",
+        before: onDesk
+      },
+      {
+        target: ".top-bar .bar-end",
+        placement: "bottom",
+        title: "Volumen y control",
+        text: "Volumen general, reproducir/pausar, detener todo y cambiar de show.",
+        before: onDesk
+      },
+      {
+        target: ".hot-cue-row",
+        placement: "top",
+        title: "Los 5 Cues",
+        text: "Con la canción sonando o en pausa, toca un Cue vacío para guardar ese punto. Toca un Cue guardado para saltar a él.\nBorrarlos solo se puede en modo «Editar», para no perderlos en pleno show.",
+        before: onDesk
+      },
+      {
+        target: ".sampler-section",
+        placement: "top",
+        title: "Sampler",
+        text: "Sonidos cortos que se montan encima de la canción sin detenerla: aplausos, golpes, efectos.",
+        before: onDesk
+      },
+      {
+        target: ".top-bar .bar-group",
+        placement: "bottom",
+        title: "Herramientas",
+        text: "Volver a Inicio, reiniciar la pista, temporizador (5, 10 o 15 s) y los modos Editar, Ordenar y Pintar.",
+        before: onDesk
+      },
+      {
+        target: ".desk-selector",
+        placement: "top",
+        title: "Mesas",
+        text: "Cada número es una mesa (página) con sus propias casillas. Con «+» añades otra.",
+        before: onDesk
+      },
+      {
+        target: '[title="Editar botones"]',
+        placement: "bottom",
+        title: "Modo Editar",
+        text: "Con «Editar» activo tocas una casilla para elegir su canción y ajustes, y tocas un Cue para escribir su tiempo exacto. Solo aquí aparece la X para borrar Cues. Vuelve a tocarlo para volver al modo Show en vivo.",
+        before: () => {
+          tourGoDesk();
+          tourSetEdit(true);
+        }
+      }
+    );
+  }
+
+  steps.push({
+    title: "¡Listo para el show! ✨",
+    text: "Antes de salir a escena: abre cada mesa con internet para que se descarguen los audios y ten un ZIP de respaldo en Ajustes → Importar / Exportar.",
+    before: onHome
+  });
+  return steps;
+}
+
+function startTour() {
+  if (activeScreen.value === "studioScreen") {
+    showToast("Sal de Magic Studio para iniciar el tutorial");
+    return;
+  }
+  tourOrigin =
+    activeScreen.value === "deskScreen" ? "deskScreen" : "homeScreen";
+  tourProfile = currentProfileIndex.value;
+  tourDesk = currentDeskIndex.value;
+  tourWasEdit = editMode.value;
+  tourSteps.value = buildTourSteps();
+  tourOpen.value = true;
+}
+
+// Al terminar o saltar: todo vuelve a como estaba al empezar
+function onTourClose() {
+  tourOpen.value = false;
+  tourSetEdit(tourWasEdit);
+  if (tourOrigin === "deskScreen" && tourProfile < appState.profiles.length) {
+    if (activeScreen.value !== "deskScreen") {
+      currentProfileIndex.value = tourProfile;
+      activeScreen.value = "deskScreen";
+    }
+    currentDeskIndex.value = tourDesk;
+  } else {
+    tourGoHome();
+  }
 }
 
 watch(currentProfileIndex, resetReorder);
@@ -4169,18 +4448,26 @@ function onHotCueClick(cueIndex) {
     void audio.play();
     bannerText.value = `🔊 Sonando: ${track.name} [CUE ${cueIndex + 1}]`;
   } else {
-    // canción solo cargada o en pausa: un Cue vacío no hace nada
-    if (audio.paused) return;
-    const currentSec = Math.max(
-      activeTrackBounds.start || 0,
-      audio.currentTime || 0
+    // Cue vacío: se guarda en la posición actual, sonando o en pausa
+    // (en pausa, mueve la barra de progreso al punto que quieras y toca el Cue)
+    const startLimit = activeTrackBounds.start || 0;
+    const endLimit = activeTrackBounds.end || audio.duration || Infinity;
+    const currentSec = Math.min(
+      Math.max(startLimit, audio.currentTime || 0),
+      Math.max(startLimit, endLimit - 0.05)
     );
     track.hotCues[cueIndex] = Number(currentSec.toFixed(3));
     persistState(true);
     showToast(
-      `🎯 Hot Cue ${cueIndex + 1} guardado en ${formatCueShortTime(currentSec - activeTrackBounds.start)}`
+      `🎯 Hot Cue ${cueIndex + 1} guardado en ${formatCueShortTime(currentSec - startLimit)}${audio.paused ? " (en pausa)" : ""}`
     );
   }
+}
+
+// Clic derecho sobre un Cue: borrar solo funciona en modo Editar
+function onHotCueContext(cueIndex) {
+  if (!editMode.value) return;
+  clearHotCue(cueIndex);
 }
 
 function clearHotCue(cueIndex) {
@@ -4639,7 +4926,13 @@ function toggleModalPreview() {
     return;
   }
   audioRef.value?.pause();
+  const previewGenBefore = previewGen.value;
   ensureAudioContext();
+  if (previewGen.value !== previewGenBefore) {
+    // el audio se reconstruyó: Vue pone un <audio> nuevo y se reintenta
+    void nextTick(() => toggleModalPreview());
+    return;
+  }
   connectPreviewAudio();
   preview.src = URL.createObjectURL(modalTempFile);
   preview.currentTime = (modalTempData.value.duration?.start || 0) / 1000;
@@ -5143,6 +5436,8 @@ onMounted(async () => {
   }, 40);
   await hydrateAudioMapFromDexie(audioFilesMap);
   document.addEventListener("visibilitychange", onVisible);
+  document.addEventListener("visibilitychange", onAudioVisibility);
+  window.addEventListener("pageshow", onAudioPageShow);
   void refreshFromCloud();
 });
 
@@ -5175,6 +5470,8 @@ onBeforeUnmount(() => {
     );
   }
   document.removeEventListener("visibilitychange", onVisible);
+  document.removeEventListener("visibilitychange", onAudioVisibility);
+  window.removeEventListener("pageshow", onAudioPageShow);
   window.removeEventListener("showbeat:cloud-audio-ready", onCloudAudioReady);
   clearInterval(fadeTimer);
   stopVolHold();
