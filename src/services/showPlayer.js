@@ -48,6 +48,19 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
   let token = 0; // cambia con cada canción: descarta decodificaciones viejas
   let playToken = 0;
   let timer = null;
+  let priming = false; // pausa "real" sin sonido para que el reloj muestre ▶
+  let primeTimer = null;
+  let primeFrom = 0;
+
+  // Corta la preparación y deja el <audio> como estaba
+  function stopPrime() {
+    if (!priming) return false;
+    priming = false;
+    clearTimeout(primeTimer);
+    element.volume = 1;
+    element.currentTime = primeFrom;
+    return true;
+  }
 
   const sizeOf = b => b.length * b.numberOfChannels * 4;
 
@@ -180,6 +193,7 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
     setSource({ file, url: newUrl, key, rate = 1 }) {
       const mine = ++token;
       player.pause();
+      stopPrime();
       url = newUrl;
       currentRate = rate;
       offset = 0;
@@ -228,7 +242,8 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
       return url;
     },
     get paused() {
-      return useElement ? element.paused : paused;
+      if (useElement) return priming || element.paused;
+      return paused;
     },
     get seeking() {
       return useElement ? element.seeking : false;
@@ -264,8 +279,37 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
       if (buffer) on.timeupdate();
     },
 
+    /* Canción recién cargada: suena muda un momento y se pausa. Así Android
+       registra la sesión en pausa (solo con <audio>, no en iPhone/iPad) */
+    prime() {
+      if (!useElement) return;
+      if (priming) stopPrime();
+      else if (!element.paused) return;
+      priming = true;
+      primeFrom = element.currentTime;
+      element.volume = 0;
+      element.play().then(
+        () => {
+          if (!priming) return;
+          clearTimeout(primeTimer);
+          primeTimer = setTimeout(() => {
+            element.pause();
+            element.currentTime = primeFrom;
+            element.volume = 1;
+            // el aviso de "pause" llega un instante después
+            primeTimer = setTimeout(() => (priming = false), 100);
+          }, 800);
+        },
+        () => stopPrime()
+      );
+    },
+
     play() {
-      if (useElement) return playElement();
+      if (useElement) {
+        // le dieron ▶ durante la preparación: arranca desde el inicio
+        if (stopPrime()) on.play();
+        return playElement();
+      }
       if (!url) return Promise.resolve();
       if (paused) {
         paused = false;
@@ -276,6 +320,7 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
 
     pause() {
       if (useElement) {
+        stopPrime();
         element.pause();
         return;
       }
@@ -304,7 +349,7 @@ export function createShowPlayer({ element, getContext, getInput, on }) {
     "loadedmetadata"
   ]) {
     element.addEventListener(name, () => {
-      if (useElement) on[name]();
+      if (useElement && (!priming || name === "loadedmetadata")) on[name]();
     });
   }
 

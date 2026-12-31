@@ -65,14 +65,9 @@ function silentWavUrl(seconds = 10) {
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
 
-let holdWanted = false;
-let holdTimer = null;
-
 /* true: mantiene la sesión viva con audio silencioso; false: lo suelta */
 export function holdMediaSession(hold) {
   if (isApple || typeof Audio === "undefined") return;
-  holdWanted = hold;
-  clearTimeout(holdTimer);
   if (!hold) {
     holder?.pause();
     return;
@@ -83,20 +78,13 @@ export function holdMediaSession(hold) {
     holder.loop = true;
     holder.setAttribute("playsinline", "");
   }
-  holder
-    .play()
-    .then(() => {
-      if (!holdWanted) return;
-      clearTimeout(holdTimer);
-      // Se deja sonar un momento para que Android registre la sesión
-      holdTimer = setTimeout(() => {
-        holder?.pause();
-        // Se cambia el estado y se regresa: obliga al reloj a redibujar ▶
-        setMediaSessionPlaying(true);
-        holdTimer = setTimeout(() => setMediaSessionPlaying(false), 150);
-      }, 600);
-    })
-    .catch(() => {});
+  // Suena un instante y se pausa de inmediato
+  if (holder.paused) {
+    holder
+      .play()
+      .then(() => holder?.pause())
+      .catch(() => {});
+  }
 }
 
 /* handlers: { play, pause, previoustrack, nexttrack } (funciones sin argumentos) */
@@ -149,8 +137,6 @@ export function setMediaSessionPlaying(playing) {
 }
 
 export function teardownMediaSession() {
-  holdWanted = false;
-  clearTimeout(holdTimer);
   holder?.pause();
   holder = null;
   if (holderUrl) URL.revokeObjectURL(holderUrl);
