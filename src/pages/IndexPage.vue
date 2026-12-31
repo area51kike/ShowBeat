@@ -5425,6 +5425,13 @@ onMounted(async () => {
     play: () => {
       if (audioRef.value?.paused) togglePlayPause();
     },
+    pause: () => {
+      const audio = audioRef.value;
+      if (!audio) return;
+      if (!audio.paused) audio.pause();
+      // recién cargada: el reloj puede mostrar ⏸ por error, así que reproduce
+      else if (loadedOnly.value) togglePlayPause();
+    },
     previoustrack: () => stepFromRemote(-1),
     nexttrack: () => stepFromRemote(1)
   });
