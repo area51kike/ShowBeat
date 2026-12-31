@@ -5402,8 +5402,9 @@ watch([activeTaperRef, () => currentProfile.value?.profile.name], () => {
 });
 watch(isPlaying, playing => setMediaSessionPlaying(playing));
 // Canción cargada pero sin sonar: se mantiene la conexión con el reloj
-// (solo recién cargada: una canción pausada ya mantiene su sesión)
-watch([loadedOnly, activeTaperRef], () => holdMediaSession(loadedOnly.value));
+watch([isPlaying, activeTaperRef], () =>
+  holdMediaSession(Boolean(activeTaperRef.value) && !isPlaying.value)
+);
 
 onMounted(async () => {
   audioRef.value = createShowPlayer({
@@ -5421,9 +5422,9 @@ onMounted(async () => {
   // ⏮ ⏭ del reloj solo cargan la anterior / siguiente (sin reproducirla);
   // ▶ arranca la canción cargada aunque todavía no haya sonado.
   setupMediaSession({
-    // el ícono del reloj puede quedar al revés: los dos alternan
-    play: togglePlayPause,
-    pause: togglePlayPause,
+    play: () => {
+      if (audioRef.value?.paused) togglePlayPause();
+    },
     previoustrack: () => stepFromRemote(-1),
     nexttrack: () => stepFromRemote(1)
   });
