@@ -4,10 +4,9 @@
 // Android muestra la notificación multimedia con solo tener un <audio> sonando
 // y por eso el reloj ya podía pausar. Pero "Siguiente" y "Anterior" (y "Play"
 // con una canción cargada sin haber sonado) solo le llegan a la página si aquí
-// se registran sus manejadores. La pausa también se registra: recién cargada una canción, el reloj puede
-// mostrar ⏸ por error y ese toque debe reproducirla.
+// se registran sus manejadores. La pausa se deja al sistema, que ya funciona.
 
-const ACTIONS = ["play", "pause", "previoustrack", "nexttrack"];
+const ACTIONS = ["play", "previoustrack", "nexttrack"];
 
 function session() {
   return typeof navigator !== "undefined" && "mediaSession" in navigator
@@ -78,7 +77,9 @@ export function holdMediaSession(hold) {
     holder.loop = true;
     holder.setAttribute("playsinline", "");
   }
-  // Suena un instante y se pausa de inmediato
+  // Suena un instante y se pausa de inmediato: Android registra la sesión y la
+  // deja en "pausa", así el reloj muestra ▶ (si quedara sonando mostraría ⏸
+  // aunque tu canción no esté sonando y habría que tocar varias veces)
   if (holder.paused) {
     holder
       .play()
@@ -87,7 +88,7 @@ export function holdMediaSession(hold) {
   }
 }
 
-/* handlers: { play, pause, previoustrack, nexttrack } (funciones sin argumentos) */
+/* handlers: { play, previoustrack, nexttrack } (funciones sin argumentos) */
 export function setupMediaSession(handlers) {
   const s = session();
   if (!s) return;
