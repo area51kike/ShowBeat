@@ -13,7 +13,13 @@
       @change="onSingleAudioChange"
     />
 
-    <div class="toast-box" role="status" :class="{ show: toastVisible }">
+    <!-- Avisos flotantes: solo fuera de la mesa o con una ventana abierta.
+         En la mesa salen dentro del panel "Sonando" y no tapan botones. -->
+    <div
+      class="toast-box"
+      role="status"
+      :class="{ show: toastVisible && !toastInCard }"
+    >
       {{ toastText }}
     </div>
 
@@ -643,7 +649,14 @@
 
           <div class="right-panel">
             <div class="now-card">
-              <div class="now-title truncate">{{ bannerText }}</div>
+              <div
+                class="now-title truncate"
+                :class="{ 'is-notice': toastVisible && toastInCard }"
+                :title="toastVisible && toastInCard ? toastText : bannerText"
+                role="status"
+              >
+                {{ toastVisible && toastInCard ? toastText : bannerText }}
+              </div>
               <div
                 ref="progressTrackRef"
                 class="progress-track"
@@ -1668,11 +1681,18 @@ const editMode = ref(false);
 
 const toastText = ref("");
 const toastVisible = ref(false);
+const toastInCard = ref(false);
 let toastTimer = null;
 
 function showToast(msg) {
   toastText.value = msg;
   toastVisible.value = true;
+  // se espera a que Vue actualice la pantalla (p. ej. si se cerró una ventana)
+  void nextTick(() => {
+    toastInCard.value =
+      activeScreen.value === "deskScreen" &&
+      !document.querySelector(".modal-backdrop.open");
+  });
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastVisible.value = false;
@@ -2123,7 +2143,7 @@ function togglePaintMode() {
   if (reorderMode.value) toggleReorderMode();
   editMode.value = false;
   paintMode.value = true;
-  showToast("🎨 Elige un color y toca o arrastra sobre los botones");
+  showToast("🎨 Pintar: elige color y toca");
 }
 
 function stopPaintMode() {
@@ -2502,7 +2522,7 @@ function toggleEditMode() {
   editMode.value = !editMode.value;
   showToast(
     editMode.value
-      ? "✏️ Toca un botón para editarlo, o un Cue para escribir su tiempo. Mantén presionado para ver la onda"
+      ? "✏️ Editar: toca un botón o un Cue"
       : "▶️ Modo Show en vivo"
   );
 }
@@ -6189,6 +6209,9 @@ input[type="range"] {
 .now-title {
   font: 800 0.95rem var(--sb-display);
 }
+.now-title.is-notice {
+  color: var(--sb-gold);
+}
 .progress-track {
   position: relative;
   height: 20px;
@@ -6778,7 +6801,7 @@ input[type="range"] {
 .toast-box {
   position: fixed;
   left: 50%;
-  top: 52px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 4000;
   max-width: 90vw;
   padding: 9px 18px;
@@ -6791,7 +6814,7 @@ input[type="range"] {
   text-align: center;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, -10px);
+  transform: translate(-50%, 10px);
   transition: 0.2s ease;
 }
 .toast-box.show {
