@@ -4,6 +4,7 @@ import {
   getDocFromServer,
   getDocs,
   limit,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -45,11 +46,12 @@ export async function listMyShares() {
 }
 
 // Ficha pública del mago: nombre y títulos compartidos (nunca las claves)
-async function publishMage(name) {
+export async function publishMage(name) {
   const { user, fs } = session();
   const shows = (await listMyShares())
     .filter(isActive)
     .map(s => ({ title: s.title, icon: s.icon, expiresAt: s.expiresAt }));
+  name = user.displayName || name || "Mago";
   await setDoc(doc(fs, "mages", user.uid), {
     name,
     nameLower: name.trim().toLowerCase(),
@@ -119,17 +121,10 @@ export async function revokeSharesOfShow(showId) {
   }
 }
 
-export async function searchMages(text) {
+export async function listMages() {
   const { user, fs } = session();
-  const q = text.trim().toLowerCase();
-  if (!q) return [];
   const snap = await getDocs(
-    query(
-      collection(fs, "mages"),
-      where("nameLower", ">=", q),
-      where("nameLower", "<=", `${q}\uf8ff`),
-      limit(10)
-    )
+    query(collection(fs, "mages"), orderBy("nameLower"), limit(200))
   );
   return snap.docs
     .filter(d => d.id !== user.uid)
@@ -155,9 +150,24 @@ export async function openShare(mageUid, rawCode) {
   };
 }
 
+// Cada mago con sesión aparece en la lista (se anuncia una vez por sesión)
+let announced = "";
+async function announceMage() {
+  const user = getSafeAuth()?.currentUser;
+  if (!user || announced === user.uid || !navigator.onLine) return;
+  announced = user.uid;
+  try {
+    await publishMage();
+  } catch (err) {
+    announced = "";
+    console.warn("[ShowBeat] No se pudo publicar la ficha del mago:", err);
+  }
+}
+
 // Quita los shows prestados cuyo permiso terminó. Sin conexión solo puede
 // comprobar la fecha de vencimiento guardada.
 export async function enforceSharedAccess() {
+  void announceMage();
   const state = JSON.parse(
     localStorage.getItem("showbeat_state_v1") || "null"
   );
