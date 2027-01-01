@@ -5401,9 +5401,15 @@ watch([activeTaperRef, () => currentProfile.value?.profile.name], () => {
   );
 });
 watch(isPlaying, playing => setMediaSessionPlaying(playing));
-// Canción cargada pero sin sonar: se mantiene la conexión con el reloj
-watch([isPlaying, activeTaperRef], () =>
-  holdMediaSession(Boolean(activeTaperRef.value) && !isPlaying.value)
+// Canción cargada sin sonar, o ya terminada: se mantiene la conexión con el
+// reloj. En una pausa normal NO se usa el audio silencioso: el <audio> ya
+// sostiene la sesión y arrancar otro haría parpadear el ícono ▶/⏸
+watch([isPlaying, activeTaperRef, loadedOnly], () =>
+  holdMediaSession(
+    Boolean(activeTaperRef.value) &&
+      !isPlaying.value &&
+      (loadedOnly.value || Boolean(getMediaEl()?.ended))
+  )
 );
 
 onMounted(async () => {
@@ -5424,6 +5430,9 @@ onMounted(async () => {
   setupMediaSession({
     play: () => {
       if (audioRef.value?.paused) togglePlayPause();
+    },
+    pause: () => {
+      if (audioRef.value && !audioRef.value.paused) togglePlayPause();
     },
     previoustrack: () => stepFromRemote(-1),
     nexttrack: () => stepFromRemote(1)
