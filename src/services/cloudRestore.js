@@ -2,6 +2,8 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "../db/showbeatDb";
 import { getSafeAuth, getSafeFirestore } from "./firebaseApp";
 import { getAudioBlob } from "./r2Storage";
+import { removeShowLocally } from "./localShows";
+import { enforceSharedAccess } from "./sharing";
 import { syncState, runExclusive, setFileProgress } from "./syncEngine";
 
 const STORAGE_KEY = "showbeat_state_v1";
@@ -59,6 +61,7 @@ async function pullNow() {
     return { showsCount: 0, audiosDownloaded: 0 };
 
   try {
+    await enforceSharedAccess();
     syncState.isSyncing = true;
     syncState.status = "syncing";
     syncState.lastError = "";
@@ -83,11 +86,14 @@ async function pullNow() {
       )
     );
 
+    const deletedIds = snap.docs.filter(d => d.data().deleted).map(d => d.id);
+    for (const id of deletedIds) await removeShowLocally(id);
+
     const cloudShows = [];
     const allNeededHashes = new Set();
 
     snap.forEach(docSnap => {
-      if (pendingDeletes.has(docSnap.id)) return;
+      if (pendingDeletes.has(docSnap.id) || docSnap.data().deleted) return;
       const data = docSnap.data();
       const showObj = {
         id: docSnap.id,

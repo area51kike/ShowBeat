@@ -162,6 +162,13 @@
             </button>
             <button
               class="nav-item"
+              :class="{ active: settingsView === 'share' }"
+              @click="settingsSubView = 'share'"
+            >
+              <q-icon name="group" />Compartir shows
+            </button>
+            <button
+              class="nav-item"
               :class="{ active: settingsView === 'manage' }"
               @click="openManage"
             >
@@ -346,15 +353,50 @@
                 El ZIP contiene <b>project.json</b> y la carpeta <b>files/</b>
                 con los audios.
               </p>
+              <p><b>Elige los shows que quieres exportar:</b></p>
+              <label
+                v-for="(pObj, idx) in appState.profiles"
+                :key="pObj.profile.id || idx"
+                class="manage-row"
+              >
+                <input
+                  type="checkbox"
+                  :checked="isExportSelected(pObj)"
+                  :disabled="Boolean(pObj.profile.sharedFrom)"
+                  @change="toggleExport(pObj)"
+                />
+                <span class="manage-icon">{{ pObj.profile.icon || "🎩" }}</span>
+                <div class="manage-info">
+                  <b>{{ pObj.profile.name }}</b>
+                  <small v-if="pObj.profile.sharedFrom">
+                    Prestado por {{ pObj.profile.sharedFrom.ownerName }}: no se
+                    puede exportar
+                  </small>
+                </div>
+              </label>
               <div class="row-gap">
-                <button class="btn btn-gold" @click="exportShowZip">
-                  <q-icon name="download" />Exportar ZIP
+                <button
+                  class="btn btn-gold"
+                  :disabled="!showsToExport.length"
+                  @click="exportShowZip"
+                >
+                  <q-icon name="download" />Exportar ZIP ({{
+                    showsToExport.length
+                  }})
                 </button>
                 <button class="btn" @click="zipImportInputRef?.click()">
                   <q-icon name="upload" />Importar ZIP
                 </button>
               </div>
             </template>
+
+            <ShareShows
+              v-else-if="settingsView === 'share'"
+              :profiles="appState.profiles"
+              :owner-name="appState.magicianName || 'Mago'"
+              @shared="markShared"
+              @import="importSharedShow"
+            />
 
             <template v-else>
               <h3>Shows y nube</h3>
@@ -1554,6 +1596,10 @@ import {
 } from "../services/showbeatBridge";
 import UserManual from "../components/UserManual.vue";
 import AppTour from "../components/AppTour.vue";
+import ShareShows from "../components/ShareShows.vue";
+import { enforceSharedAccess } from "../services/sharing";
+import { db } from "../db/showbeatDb";
+import { getAudioBlob } from "../services/r2Storage";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
 import { createShowPlayer } from "../services/showPlayer";
@@ -1945,7 +1991,9 @@ function persistState(syncCurrentShow = false) {
         icon: p.profile.icon || "🎩",
         color: p.profile.color || "#fde047",
         statics: (p.profile.statics || []).map(sanitizeTaper),
-        samplers: (p.profile.samplers || []).map(sanitizeTaper)
+        samplers: (p.profile.samplers || []).map(sanitizeTaper),
+        sharedFrom: p.profile.sharedFrom,
+        wasShared: p.profile.wasShared
       },
       desks: (p.desks || []).map(d => ({
         name: d.name,
@@ -2449,15 +2497,84 @@ async function onZipImportChange(e) {
   }
 }
 
+// Se guardan los desmarcados: así por defecto van todos
+const exportSkipped = ref(new Set());
+const isExportSelected = p =>
+  !p.profile.sharedFrom && !exportSkipped.value.has(p.profile.id || p);
+const showsToExport = computed(() =>
+  appState.profiles.filter(isExportSelected)
+);
+function toggleExport(p) {
+  const next = new Set(exportSkipped.value);
+  const key = p.profile.id || p;
+  if (!next.delete(key)) next.add(key);
+  exportSkipped.value = next;
+}
+
+function markShared(showId) {
+  const p = appState.profiles.find(x => x.profile.id === showId);
+  if (p) p.profile.wasShared = true;
+  persistState(false);
+}
+
+async function importSharedShow({ share, data }) {
+  if (
+    appState.profiles.some(p => p.profile.sharedFrom?.code === share.code)
+  ) {
+    showToast("Ya tienes este show cargado");
+    return;
+  }
+  const id = `show-${Date.now()}`;
+  const pObj = {
+    profile: {
+      ...data.profile,
+      id,
+      name: `${data.profile.name} (de ${share.ownerName})`,
+      wasShared: false,
+      sharedFrom: {
+        code: share.code,
+        ownerName: share.ownerName,
+        expiresAt: share.expiresAt
+      }
+    },
+    desks: data.desks
+  };
+  try {
+    let n = 0;
+    for (const taper of collectTapers([pObj])) {
+      const hash = taper.file?.hash;
+      if (!hash) continue;
+      showToast(`⏳ Descargando audio ${++n}...`);
+      const blob = await getAudioBlob(hash);
+      // se sube una copia propia (si ya existe en la nube, se omite)
+      await db.audios.update(hash, { uploaded: false });
+      await registerAudioForSync(blob, id);
+    }
+    appState.profiles.push(pObj);
+    persistState(false);
+    const clean = JSON.parse(JSON.stringify(pObj));
+    await saveShowSnapshotForSync(id, {
+      title: clean.profile.name,
+      profile: clean.profile,
+      desks: clean.desks
+    });
+    await hydrateAudioMapFromDexie(audioFilesMap);
+    showToast(`✅ Show de ${share.ownerName} importado`);
+  } catch (err) {
+    console.error(err);
+    showToast("❌ No se pudieron descargar los audios del show");
+  }
+}
+
 async function exportShowZip() {
   showToast("⏳ Generando ZIP...");
   const zip = new JSZip();
   zip.file(
     "project.json",
-    JSON.stringify({ profiles: appState.profiles }, null, 2)
+    JSON.stringify({ profiles: showsToExport.value }, null, 2)
   );
   const folder = zip.folder("files");
-  for (const taper of collectTapers(appState.profiles)) {
+  for (const taper of collectTapers(showsToExport.value)) {
     const name = taper.file?.filename;
     if (!name && !taper.file?.hash) continue;
     const fileObj = await resolveAudioFile({
@@ -5470,8 +5587,15 @@ onMounted(async () => {
   void refreshFromCloud();
 });
 
+onMounted(() => void enforceSharedAccess());
+
 const handleCloudShowsUpdated = async () => {
   loadState();
+  if (currentProfileIndex.value >= appState.profiles.length) {
+    currentProfileIndex.value = 0;
+    currentDeskIndex.value = 0;
+    if (activeScreen.value === "deskScreen") leaveDesk();
+  }
   await hydrateAudioMapFromDexie(audioFilesMap);
   void prewarmDesk();
   void prewarmSamplers();

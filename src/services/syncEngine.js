@@ -1,5 +1,7 @@
 import { reactive } from "vue";
-import { doc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { removeShowLocally } from "./localShows";
+import { revokeSharesOfShow } from "./sharing";
 import { db } from "../db/showbeatDb";
 import { uploadAudioToR2, deleteAudioFromR2 } from "./r2Storage";
 import { getSafeAuth, getSafeFirestore } from "./firebaseApp";
@@ -56,6 +58,11 @@ export async function syncShowMetaToFirestore(showId) {
   if (!show) return;
 
   const showRef = doc(firestore, "users", user.uid, "shows", show.id);
+  // Si se borró desde otro dispositivo, no se vuelve a subir: se quita aquí
+  if ((await getDoc(showRef)).data()?.deleted) {
+    await removeShowLocally(show.id);
+    return;
+  }
   await setDoc(
     showRef,
     {
@@ -77,7 +84,13 @@ export async function deleteShowFromFirestore(showId) {
   const firestore = getSafeFirestore();
   const user = auth?.currentUser;
   if (!user || !firestore) throw new Error("Usuario no autenticado.");
-  await deleteDoc(doc(firestore, "users", user.uid, "shows", showId));
+  await revokeSharesOfShow(showId);
+  // Queda una marca de "borrado" para que los demás dispositivos lo quiten
+  await setDoc(doc(firestore, "users", user.uid, "shows", showId), {
+    id: showId,
+    deleted: true,
+    deletedAt: Date.now()
+  });
 }
 
 // Varias llamadas seguidas comparten una sola pasada pendiente

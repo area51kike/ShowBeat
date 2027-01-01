@@ -166,6 +166,9 @@ export async function deleteShowEverywhere(show, remainingProfiles = []) {
     .filter(s => s.id !== showId)
     .forEach(s => hashesOfShow(s).forEach(h => stillUsed.add(h)));
   const orphanHashes = hashesOfShow(show).filter(h => !stillUsed.has(h));
+  // Audios de shows compartidos o importados no se borran de la nube:
+  // otro mago podría estar usándolos
+  const keepInCloud = show.profile.sharedFrom || show.profile.wasShared;
 
   await db.shows.delete(showId);
   await db.syncQueue
@@ -182,7 +185,7 @@ export async function deleteShowEverywhere(show, remainingProfiles = []) {
   await enqueueUniqueTask({
     type: "delete_show",
     targetId: showId,
-    hashes: orphanHashes
+    hashes: keepInCloud ? [] : orphanHashes
   });
   await refreshPendingCount();
   if (typeof navigator !== "undefined" && navigator.onLine) {

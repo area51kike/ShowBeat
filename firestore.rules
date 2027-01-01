@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Datos privados de cada mago
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Ficha pública para buscar magos
+    match /mages/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // El id del documento es la clave secreta: se puede abrir, no listar
+    match /shares/{code} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid;
+
+      match /content/{item} {
+        allow read: if request.auth != null && (
+          get(/databases/$(database)/documents/shares/$(code)).data.ownerUid == request.auth.uid
+          || (get(/databases/$(database)/documents/shares/$(code)).data.revoked == false
+              && (get(/databases/$(database)/documents/shares/$(code)).data.expiresAt == null
+                  || request.time < get(/databases/$(database)/documents/shares/$(code)).data.expiresAt))
+        );
+        allow write: if request.auth != null
+          && getAfter(/databases/$(database)/documents/shares/$(code)).data.ownerUid == request.auth.uid;
+      }
+    }
+  }
+}
