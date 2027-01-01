@@ -3258,12 +3258,30 @@ function tourSetEdit(on) {
   toastVisible.value = false; // el aviso taparía la tarjeta del tour
 }
 
+function tourResetModes() {
+  stopPaintMode();
+  if (reorderMode.value) toggleReorderMode();
+  clearTimeout(toastTimer);
+  toastVisible.value = false;
+}
+
+function tourGoSettings(view) {
+  tourResetModes();
+  tourSetEdit(false);
+  if (activeScreen.value === "deskScreen") leaveDesk();
+  activeScreen.value = "settingsScreen";
+  if (view === "manage") openManage();
+  else settingsSubView.value = view;
+}
+
 function buildTourSteps() {
   const onHome = () => {
+    tourResetModes();
     tourSetEdit(false);
     tourGoHome();
   };
   const onDesk = () => {
+    tourResetModes();
     tourGoDesk();
     tourSetEdit(false);
   };
@@ -3271,7 +3289,7 @@ function buildTourSteps() {
   const steps = [
     {
       title: "Bienvenido a ShowBeat 🎩",
-      text: "Este recorrido te enseña lo básico en un minuto. Usa «Siguiente» para avanzar, «Anterior» para volver o «Saltar» para salir. Puedes repetirlo cuando quieras desde Inicio → Tutorial.",
+      text: "Este recorrido te enseña lo básico en un par de minutos. Usa «Siguiente» para avanzar, «Anterior» para volver o «Saltar» para salir. Puedes repetirlo cuando quieras desde Inicio → Tutorial.",
       before: onHome
     },
     {
@@ -3350,9 +3368,55 @@ function buildTourSteps() {
           tourGoDesk();
           tourSetEdit(true);
         }
+      },
+      {
+        target: '[title="Cambiar canciones de posición"]',
+        placement: "bottom",
+        title: "Modo Ordenar",
+        text: "Arrastra una canción a otra casilla, o sobre el número de otra mesa para cambiarla de mesa. También puedes copiar, pegar y borrar. Si te equivocas, usa «Deshacer».",
+        before: () => {
+          onDesk();
+          toggleReorderMode();
+        }
+      },
+      {
+        target: ".paint-bar",
+        placement: "bottom",
+        title: "Modo Pintar",
+        text: "Elige un color y toca o arrastra sobre los botones. Usa colores para distinguir de un vistazo entradas, fondos y efectos. Al terminar toca «Listo».",
+        before: () => {
+          onDesk();
+          togglePaintMode();
+          clearTimeout(toastTimer);
+          toastVisible.value = false;
+        }
       }
     );
   }
+
+  steps.push(
+    {
+      target: ".settings-panel",
+      placement: "left",
+      title: "Compartir shows",
+      text: "Presta un show a otro mago: elige el show y cuánto tiempo podrá usarlo, y envíale la clave.\nPara usar uno ajeno, toca al mago en la lista y pega la clave que te dio.",
+      before: () => tourGoSettings("share")
+    },
+    {
+      target: ".settings-panel",
+      placement: "left",
+      title: "Respaldo en ZIP",
+      text: "Marca los shows que quieres guardar y toca «Exportar ZIP». Con «Importar ZIP» los recuperas. Los shows que te prestaron no se pueden exportar.",
+      before: () => tourGoSettings("importExport")
+    },
+    {
+      target: ".settings-panel",
+      placement: "left",
+      title: "Shows y nube",
+      text: "Aquí ves qué shows ya están en la nube. «Subir» los guarda y «Borrar» los elimina de tu cuenta y de tus dispositivos.",
+      before: () => tourGoSettings("manage")
+    }
+  );
 
   steps.push({
     title: "¡Listo para el show! ✨",
@@ -3379,6 +3443,8 @@ function startTour() {
 // Al terminar o saltar: todo vuelve a como estaba al empezar
 function onTourClose() {
   tourOpen.value = false;
+  tourResetModes();
+  settingsSubView.value = null;
   tourSetEdit(tourWasEdit);
   if (tourOrigin === "deskScreen" && tourProfile < appState.profiles.length) {
     if (activeScreen.value !== "deskScreen") {

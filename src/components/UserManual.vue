@@ -89,7 +89,17 @@ const sections = [
     ]
   },
   {
-    title: "8. Antes de un show",
+    title: "8. Compartir shows",
+    items: [
+      "Primero sube el show a la nube en Ajustes → Shows y nube.",
+      "En Ajustes → Compartir shows elige el show y el tiempo, crea la clave y cópiala.",
+      "Para usar el show de otro mago, tócalo en la lista y pega su clave.",
+      "Puedes cambiar el tiempo o quitar el acceso cuando quieras. El show prestado se quita del otro dispositivo cuando su app vuelve a conectarse.",
+      "Un show prestado no se puede exportar ni volver a compartir."
+    ]
+  },
+  {
+    title: "9. Antes de un show",
     items: [
       "Abre cada mesa con internet para que se descarguen los audios.",
       "Prueba los botones y el volumen en el equipo de sonido.",
