@@ -1645,11 +1645,7 @@ import { getAudioBlob } from "../services/r2Storage";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
 import { createShowPlayer } from "../services/showPlayer";
-import {
-  MIX_SEC,
-  fadeInNode,
-  playTail
-} from "../services/automix";
+import { MIX_SEC, fadeInNode, playTail } from "../services/automix";
 import MergeStudio from "../components/MergeStudio.vue";
 import MergePicker from "../components/MergePicker.vue";
 import ColorPalette from "../components/ColorPalette.vue";
@@ -2572,9 +2568,7 @@ function markShared(showId) {
 }
 
 async function importSharedShow({ share, data }) {
-  if (
-    appState.profiles.some(p => p.profile.sharedFrom?.code === share.code)
-  ) {
+  if (appState.profiles.some(p => p.profile.sharedFrom?.code === share.code)) {
     showToast("Ya tienes este show cargado");
     return;
   }
@@ -3716,15 +3710,37 @@ const warmFiles = new Map(); // clave -> File en memoria
 const blobUrls = new WeakMap(); // File -> objectURL reutilizable
 const warming = new Set();
 
+// Tope de las copias en RAM: sin él se acumulan todas las canciones de todas
+// las hojas y el iPhone termina cerrando la página
+const WARM_LIMIT =
+  (/iPhone|iPod/.test(navigator.userAgent) ? 40 : 150) * 1024 * 1024;
+
+// Suelta las copias más viejas hasta que quepan `incoming` bytes más
+function trimWarmFiles(incoming) {
+  let total = incoming;
+  for (const f of warmFiles.values()) total += f.size;
+  for (const [key, f] of warmFiles) {
+    if (total <= WARM_LIMIT) break;
+    const url = blobUrls.get(f);
+    if (url && url === audioRef.value?.src) continue; // está sonando o cargada
+    if (url) URL.revokeObjectURL(url);
+    blobUrls.delete(f);
+    warmFiles.delete(key);
+    total -= f.size;
+  }
+}
+
 const fileKeyOf = taper => taper?.file?.hash || taper?.file?.filename || null;
 
 async function warmFile(key, file) {
   if (!key || warmFiles.has(key) || warming.has(key)) return;
+  if (file.size > WARM_LIMIT) return;
   warming.add(key);
   try {
     const copy = new File([await file.arrayBuffer()], file.name, {
       type: file.type || mimeFromName(file.name)
     });
+    trimWarmFiles(copy.size);
     warmFiles.set(key, copy);
   } catch (e) {
     console.warn("No se pudo precargar:", e);

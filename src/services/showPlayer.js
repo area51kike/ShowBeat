@@ -13,12 +13,14 @@
  *  - Android y PC: ahí se reproduce siempre con el <audio>, que arranca al
  *    instante. El audio solo se decodifica para la onda y el editor
  */
-const CACHE_LIMIT = 200 * 1024 * 1024; // audio decodificado en RAM
-
 // iPad se presenta como "Macintosh", pero con pantalla táctil
 const isApple =
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// Audio decodificado en RAM. El iPhone cierra la página si se pasa de memoria
+const CACHE_LIMIT =
+  (/iPhone|iPod/.test(navigator.userAgent) ? 80 : 200) * 1024 * 1024;
 
 /* Quita la etiqueta ID3 (título, carátula...) del inicio de un MP3: Safari a
    veces no logra decodificar el archivo por culpa de ella */
