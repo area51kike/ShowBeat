@@ -925,6 +925,15 @@
               </span>
               <button
                 type="button"
+                style="width: auto; padding: 0 8px"
+                title="Unir la canción actual con la siguiente"
+                :disabled="joining"
+                @click="joinLoaded"
+              >
+                {{ joining ? "Uniendo…" : "Unir" }}
+              </button>
+              <button
+                type="button"
                 aria-label="Quitar la siguiente"
                 @click="queuedTrack = null"
               >
@@ -1049,6 +1058,24 @@
               @click="toggleLoop"
             >
               <q-icon name="repeat" />
+            </button>
+            <button
+              class="btn btn-icon btn-mode"
+              :class="{ on: automixEnabled }"
+              :aria-pressed="automixEnabled"
+              title="Automix"
+              aria-label="Automix"
+              @click="automixEnabled = !automixEnabled"
+            >
+              <q-icon name="compare_arrows" />
+            </button>
+            <button
+              class="btn"
+              :class="{ on: mergePick }"
+              title="Unir dos canciones"
+              @click="openMergePicker"
+            >
+              <q-icon name="join_full" /> Unir
             </button>
             <button
               class="btn btn-icon"
@@ -1570,6 +1597,21 @@
 
     <!-- TUTORIAL INTERACTIVO (tour guiado) -->
     <AppTour v-model="tourOpen" :steps="tourSteps" @close="onTourClose" />
+    <MergePicker
+      v-if="mergePick"
+      :items="mergePick"
+      :error="mergeError"
+      :busy="joining"
+      @close="mergePick = null"
+      @undo="mergePick = []"
+      @choose="chooseForMerge"
+    />
+    <MergeStudio
+      v-if="mergeData"
+      v-bind="mergeData"
+      @close="mergeData = null"
+      @save="saveMerge"
+    />
   </q-page>
 </template>
 
@@ -1603,6 +1645,13 @@ import { getAudioBlob } from "../services/r2Storage";
 import { pullAllUserShowsFromCloud } from "../services/cloudRestore";
 import { processSyncQueue } from "../services/syncEngine";
 import { createShowPlayer } from "../services/showPlayer";
+import {
+  MIX_SEC,
+  fadeInNode,
+  playTail
+} from "../services/automix";
+import MergeStudio from "../components/MergeStudio.vue";
+import MergePicker from "../components/MergePicker.vue";
 import ColorPalette from "../components/ColorPalette.vue";
 import { setKeepScreenOn } from "../services/wakeLock";
 import {
@@ -1768,6 +1817,11 @@ const activeTaperRef = ref(null);
 const scheduledTrackId = ref(null);
 const loopEnabled = ref(false);
 const autoplayEnabled = ref(false);
+const automixEnabled = ref(false);
+let mixNode = null;
+let tailSource = null;
+let mixToken = 0;
+let mixing = false;
 const activeTrackBounds = reactive({ start: 0, end: null });
 const bannerText = ref("Listo para reproducir");
 const progressPct = ref(0);
@@ -2823,6 +2877,8 @@ function rebuildAudioContext() {
   delayWetNode = null;
   filterNode = null;
   fadeNode = null;
+  mixNode = null;
+  tailSource = null;
   samplerBus = null;
   previewGain = null;
   mediaSourceConnected = false;
@@ -2876,7 +2932,9 @@ function ensureAudioContext() {
     // Fade in / fade out: un volumen extra que se mueve mientras suena
     fadeNode = audioCtx.createGain();
     fadeNode.gain.value = 1;
-    fadeNode.connect(filterNode);
+    mixNode = audioCtx.createGain(); // fundido de entrada del automix
+    fadeNode.connect(mixNode);
+    mixNode.connect(filterNode);
   }
   // en iPad también existe el estado "interrupted" (llamadas, Siri...)
   if (audioCtx.state !== "running") {
@@ -3567,7 +3625,11 @@ function padClasses(zone, index) {
     loaded: isSlotLoaded(zone, index),
     queued: isSlotQueued(zone, index),
     scheduled: isSlotScheduled(zone, index),
-    picked: samePos(picked.value, pos),
+    picked:
+      samePos(picked.value, pos) ||
+      Boolean(
+        mergePick.value?.some(x => x.taper === getTaperAtSlot(zone, index))
+      ),
     "drag-source": drag.active && samePos(drag.from, pos),
     "drop-target": samePos(dropTarget.value, pos)
   };
@@ -3581,7 +3643,7 @@ function startLongPress(e, zone, index) {
   cancelLongPress();
   if (e.button !== 0) return;
   const taper = getTaperAtSlot(zone, index);
-  if (!taper?.name) return;
+  if (!taper?.name || mergePick.value) return;
 
   longPress = { x: e.clientX, y: e.clientY, fired: false };
   longPress.timer = setTimeout(() => {
@@ -3617,7 +3679,8 @@ function cancelLongPress() {
 
 function onSlotContextMenu(zone, index) {
   // Mantener presionado (o clic derecho en PC) carga la canción
-  if (reorderMode.value || paintMode.value || longPress) return;
+  if (reorderMode.value || paintMode.value || mergePick.value || longPress)
+    return;
   const taper = getTaperAtSlot(zone, index); // clic derecho en PC
   if (taper?.name && !suppressClick)
     void handleTrackSelection(zone, index, taper, false);
@@ -3629,6 +3692,12 @@ async function onSlotClick(zone, slotIndex) {
     return;
   }
   if (paintMode.value) return; // ya se pintó al tocar
+  if (mergePick.value) {
+    const chosen = getTaperAtSlot(zone, slotIndex);
+    if (chosen?.name && chosen.file) chooseForMerge({ taper: chosen });
+    else mergeError.value = "Ese botón no tiene audio";
+    return;
+  }
   if (reorderMode.value) {
     handleReorderTap(zone, slotIndex);
     return;
@@ -3793,6 +3862,7 @@ function executePlayTrack(
 ) {
   const audio = audioRef.value;
   if (!audio) return;
+  cancelMix();
   if (queuedTrack.value?.uid === uid) queuedTrack.value = null;
   // un Cue tocado a mano (startAt) manda sobre el Cue 1 automático
   startAt = startAt ?? cue1StartSec(taper);
@@ -4190,6 +4260,7 @@ function togglePlayPause() {
   if (audio.paused) {
     void audio.play();
   } else {
+    cancelMix();
     audio.pause();
   }
 }
@@ -4197,6 +4268,7 @@ function togglePlayPause() {
 function stopAllAudio() {
   const audio = audioRef.value;
   cancelCountdown();
+  cancelMix();
   stopAllSamplers();
   if (audio) {
     audio.pause();
@@ -4248,7 +4320,200 @@ async function playPrevTrack() {
   await handleTrackSelection(next.zone, next.index, next.taper);
 }
 
+function cancelMix() {
+  mixToken++;
+  mixing = false;
+  try {
+    tailSource?.stop();
+  } catch {
+    // ya había terminado
+  }
+  tailSource = null;
+  if (mixNode) {
+    mixNode.gain.cancelScheduledValues(0);
+    mixNode.gain.value = 1;
+  }
+}
+
+// Pasa a la siguiente mezclando. false si no hay nada que mezclar
+async function mixToNext() {
+  const audio = audioRef.value;
+  const from = activeTaperRef.value;
+  const fromFile = waveFile.value;
+  if (!audio || audio.paused || !from || !fromFile) return false;
+  if (mixing) return true;
+
+  let next = queuedTrack.value;
+  if (!next) {
+    const list = getCurrentPlaylist();
+    const cur = list.findIndex(
+      x => getSlotUid(x.zone, x.index) === activeTrackId.value
+    );
+    const item = list[(cur + 1) % list.length];
+    if (!item) return false;
+    next = { ...item, uid: getSlotUid(item.zone, item.index) };
+  }
+  if (next.uid === activeTrackId.value) return false;
+
+  mixing = true;
+  const mine = ++mixToken;
+  try {
+    ensureAudioContext();
+    const fileObj = next.fileObj || (await getPlayableFile(next.taper));
+    if (!fileObj) throw new Error("La siguiente no tiene audio");
+    const buffer = await audio.decode(fromFile, fileKeyOf(from) || audio.src);
+    if ((next.taper.speed ?? 1) === 1)
+      await audio.preload(fileObj, fileKeyOf(next.taper));
+    // mientras se preparaba, el usuario paró o cambió de canción
+    if (mine !== mixToken || audio.paused) return true;
+
+    const pos = audio.currentTime;
+    const left = (activeTrackBounds.end || buffer.duration) - pos;
+    const sec = Math.max(0.5, Math.min(MIX_SEC, left));
+    const level = (from.volume ?? 1) * lastFadeValue;
+    executePlayTrack(next.uid, next.taper, fileObj);
+    ensureSamplerBus(); // sigue el volumen maestro
+    tailSource = playTail(audioCtx, samplerBus, {
+      buffer,
+      from: pos,
+      rate: from.speed ?? 1,
+      level,
+      sec
+    });
+    fadeInNode(audioCtx, mixNode, sec);
+  } catch (e) {
+    console.warn("No se pudo mezclar:", e);
+    showToast(e?.message || "No se pudo mezclar");
+    return false;
+  } finally {
+    if (mine === mixToken) mixing = false;
+  }
+  return true;
+}
+
+const joining = ref(false);
+const mergeData = shallowRef(null); // { tracks, desks, context }
+
+const mergePick = shallowRef(null); // canciones elegidas (null = no se elige)
+const mergeError = ref(""); // en la mesa no se ven los avisos flotantes
+
+// El botón Unir activa (o cancela) la elección tocando los botones
+function openMergePicker() {
+  if (mergePick.value) {
+    mergePick.value = null;
+    return;
+  }
+  editMode.value = false;
+  reorderMode.value = false;
+  stopPaintMode();
+  mergeError.value = "";
+  mergePick.value = [];
+}
+
+function chooseForMerge(item) {
+  if (!mergePick.value || joining.value) return;
+  mergeError.value = "";
+  const items = [...mergePick.value, item];
+  mergePick.value = items.slice(0, 2);
+  if (mergePick.value.length === 2) void openMerge(mergePick.value);
+}
+
+// Carga las dos elegidas y abre el editor de unión
+async function openMerge(items) {
+  const pObj = currentProfile.value;
+  if (!pObj || joining.value) return;
+  joining.value = true;
+  try {
+    ensureAudioContext();
+    const tracks = [];
+    for (const item of items) {
+      const { taper } = item;
+      const file = item.file || (await getPlayableFile(taper));
+      if (!file) throw new Error(`"${taper.name}" no tiene audio`);
+      const buffer = await audioRef.value.decode(
+        file,
+        fileKeyOf(taper) || `${file.name}-${file.size}`
+      );
+      const end = taper.duration?.end / 1000 || buffer.duration;
+      tracks.push({
+        name: taper.name,
+        buffer,
+        start: (taper.duration?.start || 0) / 1000,
+        end: Math.min(end, buffer.duration),
+        rate: taper.speed ?? 1,
+        volume: taper.volume ?? 1
+      });
+    }
+    stopAllAudio();
+    mergePick.value = null;
+    mergeData.value = {
+      tracks,
+      context: audioCtx,
+      desks: pObj.desks.map((d, i) => ({
+        label: `Hoja ${deskLabel(d, i)}`,
+        used: d.tapers.filter(t => t.name).map(t => t.index)
+      })),
+      current: currentDeskIndex.value
+    };
+  } catch (e) {
+    console.warn("No se pudieron abrir las canciones:", e);
+    showToast(e?.message || "No se pudieron abrir las canciones");
+    mergeError.value = `No se pudo abrir: ${e?.message || e?.name || e}`;
+    if (mergePick.value) mergePick.value = mergePick.value.slice(0, 1);
+  } finally {
+    joining.value = false;
+  }
+}
+
+// El "Unir" de la barra Siguiente abre esas dos directamente
+function joinLoaded() {
+  const a = activeTaperRef.value;
+  const q = queuedTrack.value;
+  if (!a || !q || !waveFile.value) return;
+  void openMerge([
+    { taper: a, file: waveFile.value },
+    { taper: q.taper, file: q.fileObj }
+  ]);
+}
+
+// Guarda la unión en la hoja y botón elegidos
+async function saveMerge({ file, name, desk, slot }) {
+  const target = currentProfile.value?.desks[desk];
+  if (!target) return;
+  try {
+    const filename = `${Date.now()}_${file.name}`;
+    audioFilesMap.set(filename, file);
+    const hash = await registerAudioForSync(file, getCurrentShowId());
+    const buffer = await audioRef.value.decode(file, hash || filename);
+    target.tapers = target.tapers.filter(t => t.index !== slot);
+    target.tapers.push({
+      id: `slot-${Date.now()}`,
+      index: slot,
+      name,
+      color: "#ffffff",
+      volume: 1,
+      speed: 1,
+      loop: false,
+      delaySec: 0,
+      fadeInSec: 0,
+      fadeOutSec: 0,
+      effect: "none",
+      duration: { start: 0, end: Math.round(buffer.duration * 1000) },
+      hotCues: [null, null, null, null, null],
+      file: { filename, originalName: file.name, hash }
+    });
+    persistState(true);
+    mergeData.value = null;
+    showToast(`✅ "${name}" guardada`);
+    void prewarmDesk();
+  } catch (e) {
+    console.warn("No se pudo guardar la unión:", e);
+    showToast("No se pudo guardar la unión");
+  }
+}
+
 async function playNextTrack() {
+  if (automixEnabled.value && (await mixToNext())) return;
   if (launchQueued()) return;
   const list = getCurrentPlaylist();
   if (!list.length) return;
@@ -4280,6 +4545,17 @@ function onAudioTimeUpdate() {
   const endLimit = activeTrackBounds.end || audio.duration || 0;
   const startLimit = activeTrackBounds.start || 0;
 
+  if (
+    automixEnabled.value &&
+    !mixing &&
+    !audio.paused &&
+    !audio.loop &&
+    endLimit - startLimit > MIX_SEC * 2 &&
+    endLimit - cur <= MIX_SEC + 0.3
+  ) {
+    void mixToNext();
+  }
+
   if (activeTrackBounds.end && cur >= activeTrackBounds.end && !audio.paused) {
     if (audio.loop) {
       audio.currentTime = startLimit;
@@ -4310,8 +4586,9 @@ function onAudioTimeUpdate() {
 }
 
 async function onAudioEnded() {
+  cancelMix(); // si la mezcla no llegó a tiempo, se pasa normal
   if (launchQueued()) return; // la que se dejó cargada entra sola
-  if (autoplayEnabled.value) {
+  if (autoplayEnabled.value || automixEnabled.value) {
     await playNextTrack();
   } else {
     bannerText.value = activeTaperRef.value
@@ -4522,6 +4799,7 @@ function stopAllSamplers() {
 
 // Al tocar se activa el audio del iPad dentro del gesto del usuario
 function onSamplerDown(e) {
+  if (mergePick.value) return;
   if (paintMode.value) {
     startPaintStroke(e);
     return;
@@ -4530,6 +4808,12 @@ function onSamplerDown(e) {
 }
 
 async function onSamplerClick(idx) {
+  if (mergePick.value) {
+    const chosen = getTaperAtSlot("sampler", idx);
+    if (chosen?.file) chooseForMerge({ taper: chosen });
+    else mergeError.value = "Ese sampler no tiene audio";
+    return;
+  }
   if (reorderMode.value || paintMode.value) return;
   if (editMode.value) {
     await openButtonEditorModal("sampler", idx);
